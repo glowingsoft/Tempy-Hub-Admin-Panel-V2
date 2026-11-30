@@ -19,8 +19,6 @@ export default function Page() {
       <StaffProfileDetailView
         pathsConfig={{
           dashboardRoot: paths.dashboard.root,
-          root: paths.dashboard.staffProfiles.root,
-          edit: paths.dashboard.staffProfiles.edit,
         }}
       />
     </>

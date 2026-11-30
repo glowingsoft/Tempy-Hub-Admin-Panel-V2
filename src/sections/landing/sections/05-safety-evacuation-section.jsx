@@ -230,7 +230,18 @@ export function SafetyEvacuationSection() {
                   />
 
                   {/* Room Pins with Interactive Pulse Waves */}
-                  {FLOOR_PLAN_PINS.map((pin) => (
+                  {FLOOR_PLAN_PINS.map((pin) => {
+                    const topPercent = parseFloat(pin.top);
+                    const leftPercent = parseFloat(pin.left);
+                    const openBelow = Number.isFinite(topPercent) && topPercent < 40;
+                    const horizontalAlign =
+                      Number.isFinite(leftPercent) && leftPercent < 25
+                        ? { left: 0 }
+                        : Number.isFinite(leftPercent) && leftPercent > 75
+                          ? { right: 0 }
+                          : { left: '50%', transform: 'translateX(-50%)' };
+
+                    return (
                     <Box
                       key={pin.id}
                       onMouseEnter={() => setActivePin(pin.id)}
@@ -319,8 +330,8 @@ export function SafetyEvacuationSection() {
                         <Box
                           sx={{
                             position: 'absolute',
-                            bottom: '100%',
-                            mb: 1.5,
+                            ...(openBelow ? { top: '100%', mt: 1.5 } : { bottom: '100%', mb: 1.5 }),
+                            ...horizontalAlign,
                             p: 1.5,
                             borderRadius: 2,
                             bgcolor: 'rgba(14, 16, 32, 0.96)',
@@ -328,6 +339,7 @@ export function SafetyEvacuationSection() {
                             backdropFilter: 'blur(16px)',
                             boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
                             minWidth: 200,
+                            maxWidth: 240,
                             pointerEvents: 'none',
                             zIndex: 30,
                             animation: 'fadeIn 0.2s ease-out',
@@ -345,7 +357,8 @@ export function SafetyEvacuationSection() {
                         </Box>
                       )}
                     </Box>
-                  ))}
+                    );
+                  })}
                 </Box>
               )}
 
@@ -435,8 +448,8 @@ export function SafetyEvacuationSection() {
           }
         }
         @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(6px); }
-          to { opacity: 1; transform: translateY(0); }
+          from { opacity: 0; }
+          to { opacity: 1; }
         }
       `}</style>
     </Box>

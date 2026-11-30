@@ -177,12 +177,20 @@ export function StaffProfileNewEditForm({
   const resolvedPaths = useMemo(
     () => ({
       dashboardRoot: isOwner ? paths.owner.root : paths.dashboard.root,
-      root: isOwner ? paths.owner.staffProfiles.root : paths.dashboard.staffProfiles.root,
+      root: isOwner
+        ? paths.owner.staffProfiles.root
+        : currentOrgId
+          ? `${paths.dashboard.organizations.detail(currentOrgId)}?tab=staff-profiles`
+          : paths.dashboard.organizations.root,
       detail: (id) =>
-        isOwner ? paths.owner.staffProfiles.detail(id) : paths.dashboard.staffProfiles.detail(id),
+        isOwner
+          ? paths.owner.staffProfiles.detail(id)
+          : currentOrgId
+            ? `${paths.dashboard.staffProfiles.detail(id)}?orgId=${currentOrgId}`
+            : paths.dashboard.staffProfiles.detail(id),
       ...pathsConfig,
     }),
-    [isOwner, pathsConfig]
+    [isOwner, currentOrgId, pathsConfig]
   );
 
   const isEdit = !!currentStaffProfile;
