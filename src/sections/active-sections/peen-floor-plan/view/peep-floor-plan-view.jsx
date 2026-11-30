@@ -23,7 +23,7 @@ import { useBoolean } from 'src/hooks/use-boolean';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useParams, useSearchParams, useRouter } from 'src/routes/hooks';
 import { paths } from 'src/routes/paths';
-import { useGetPeepRecordsQuery } from 'src/store/Reducer/peep-floor-plan-api';
+import { useGetResidentsQuery } from 'src/store/Reducer/residents-api';
 import {
   useCreateFloorPlanPinMutation,
   useDeleteFloorPlanPinMutation,
@@ -32,7 +32,7 @@ import {
 import { RouterLink } from 'src/routes/components';
 import { toast } from 'src/components/snackbar';
 import { mockBranches } from 'src/sections/branch/mocks/data';
-import { FloorPlanViewer } from '../floor-plan-viewer';
+import { FloorPlanViewer, mapBranchResident } from '../floor-plan-viewer';
 import { ResidentPeepDrawer } from '../resident-peep-drawer';
 import { UploadFloorPlanDialog } from '../upload-floor-plan-dialog';
 
@@ -62,7 +62,7 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
 
   const floorPlanBranchId = apiFloorPlan?.branchId || siteId;
   const residentPickerContextKey = `${organizationId || ''}:${floorPlanBranchId || ''}:${floorPlanId || ''}`;
-  const { data: apiPeepRecords } = useGetPeepRecordsQuery(
+  const { data: apiResidentsData } = useGetResidentsQuery(
     {
       organizationId,
       branchId: floorPlanBranchId,
@@ -74,10 +74,10 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
 
   const apiResidents = useMemo(
     () =>
-      Array.isArray(apiPeepRecords?.data)
-        ? apiPeepRecords.data.map(mapPeepRecord).filter(Boolean)
+      Array.isArray(apiResidentsData?.data)
+        ? apiResidentsData.data.map(mapBranchResident).filter(Boolean)
         : [],
-    [apiPeepRecords]
+    [apiResidentsData]
   );
   const [additionalApiResidentState, setAdditionalApiResidentState] = useState({
     contextKey: residentPickerContextKey,
@@ -452,45 +452,21 @@ function getTrustedS3Url(value) {
   }
 }
 
-function mapPeepRecord(record) {
-  const resident = record?.resident && typeof record.resident === 'object' ? record.resident : {};
-  const rawResidentId =
-    resident._id ||
-    resident.id ||
-    record?.residentId ||
-    (typeof record?.resident === 'string' ? record.resident : null);
-  const residentId =
-    typeof rawResidentId === 'object'
-      ? rawResidentId?._id || rawResidentId?.id || null
-      : rawResidentId;
-  const recordId = record?._id || record?.id;
-  const id = residentId || recordId;
-
-  if (!id) return null;
-
-  const residentName = `${resident.firstName || ''} ${resident.lastName || ''}`.trim();
-
-  return {
-    ...record,
-    id: String(id),
-    residentId: residentId ? String(residentId) : null,
-    peepRecordId: recordId || null,
-    name: record?.name || record?.residentName || resident.name || residentName || '—',
-    email: record?.email || resident.email || '',
-    image: resident.avatar || resident.imageUrl || resident.image || record?.image || '',
-    roomNumber: record?.roomNumber || resident.roomNumber || record?.room?.number || record?.room || '—',
-    peepLevel: String(record?.peepLevel || record?.level || 'low').trim().toLowerCase(),
-    peepSummary: record?.supportNeeds || record?.peepSummary || '',
-  };
-}
-
 function mapFloorPlanPins(pins, residents) {
   if (!Array.isArray(pins)) return [];
 
   const residentIds = new Set(residents.map((resident) => resident.id));
 
   return pins.flatMap((pin, index) => {
-    const residentId = typeof pin?.residentId === 'string' ? pin.residentId : '';
+    const rawResidentId =
+      (typeof pin?.residentId === 'string' && pin.residentId) ||
+      pin?.residentId?._id ||
+      pin?.residentId?.id ||
+      (typeof pin?.resident === 'string' && pin.resident) ||
+      pin?.resident?._id ||
+      pin?.resident?.id ||
+      '';
+    const residentId = rawResidentId ? String(rawResidentId) : '';
     const x = Number(pin?.x);
     const y = Number(pin?.y);
 
