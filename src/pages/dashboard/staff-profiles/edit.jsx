@@ -26,8 +26,6 @@ export default function Page() {
         staffProfile={currentStaffProfile}
         pathsConfig={{
           dashboardRoot: paths.dashboard.root,
-          root: paths.dashboard.staffProfiles.root,
-          detail: paths.dashboard.staffProfiles.detail,
         }}
       />
     </>

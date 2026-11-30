@@ -53,25 +53,6 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
   const { organizationId: resolvedOrgId, isOwner, organizationName: resolvedOrgName } =
     useCurrentOrganization(propOrgId);
 
-  const resolvedPaths = useMemo(
-    () => ({
-      dashboardRoot: isOwner ? paths.owner.root : paths.dashboard.root,
-      root: isOwner
-        ? paths.owner.staffProfiles.root
-        : resolvedOrgId
-          ? `${paths.dashboard.organizations.detail(resolvedOrgId)}?tab=staff-profiles`
-          : paths.dashboard.staffProfiles.root,
-      edit: (profileId) =>
-        isOwner
-          ? paths.owner.staffProfiles.edit(profileId)
-          : resolvedOrgId
-            ? `${paths.dashboard.staffProfiles.edit(profileId)}?orgId=${resolvedOrgId}`
-            : paths.dashboard.staffProfiles.edit(profileId),
-      ...pathsConfig,
-    }),
-    [isOwner, pathsConfig, resolvedOrgId]
-  );
-
   const {
     data: apiProfile,
     isLoading,
@@ -89,6 +70,25 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
     (typeof profile?.organizationId === 'object'
       ? profile.organizationId._id
       : profile?.organizationId) || resolvedOrgId;
+
+  const resolvedPaths = useMemo(
+    () => ({
+      dashboardRoot: isOwner ? paths.owner.root : paths.dashboard.root,
+      root: isOwner
+        ? paths.owner.staffProfiles.root
+        : orgIdForLookups
+          ? `${paths.dashboard.organizations.detail(orgIdForLookups)}?tab=staff-profiles`
+          : paths.dashboard.organizations.root,
+      edit: (profileId) =>
+        isOwner
+          ? paths.owner.staffProfiles.edit(profileId)
+          : orgIdForLookups
+            ? `${paths.dashboard.staffProfiles.edit(profileId)}?orgId=${orgIdForLookups}`
+            : paths.dashboard.staffProfiles.edit(profileId),
+      ...pathsConfig,
+    }),
+    [isOwner, pathsConfig, orgIdForLookups]
+  );
 
   const rawSupervisorId =
     typeof profile?.supervisorStaffId === 'string'

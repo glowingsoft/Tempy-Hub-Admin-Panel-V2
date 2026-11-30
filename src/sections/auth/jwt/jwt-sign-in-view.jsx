@@ -31,6 +31,7 @@ import { getPasswordResetHref } from './password-reset-flow';
 export const SignInSchema = zod.object({
   email: zod
     .string()
+    .trim()
     .min(1, { message: 'Email is required!' })
     .email({ message: 'Email must be a valid email address!' }),
   password: zod
@@ -106,7 +107,7 @@ export function JwtSignInView({
       email: data.email.trim().toLowerCase(),
       password: data.password,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi',
-      userType: data.email.includes('admin') ? 'admin' : 'user',
+      userType: 'user',
       deviceType: deviceType || 'desktop',
       deviceId: '123',
     };

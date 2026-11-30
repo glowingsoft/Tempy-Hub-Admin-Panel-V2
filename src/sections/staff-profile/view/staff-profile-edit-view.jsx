@@ -31,31 +31,42 @@ export function StaffProfileEditView({ staffProfile: propStaffProfile, pathsConf
 
   const currentStaffProfile = apiProfile || propStaffProfile;
 
+  const effectiveOrgId =
+    (typeof currentStaffProfile?.organizationId === 'object'
+      ? currentStaffProfile.organizationId._id
+      : currentStaffProfile?.organizationId) || organizationId;
+
   const resolvedPaths = useMemo(
     () => ({
       dashboardRoot: isOwner ? paths.owner.root : paths.dashboard.root,
-      root: isOwner ? paths.owner.staffProfiles.root : paths.dashboard.staffProfiles.root,
+      root: isOwner
+        ? paths.owner.staffProfiles.root
+        : effectiveOrgId
+          ? `${paths.dashboard.organizations.detail(effectiveOrgId)}?tab=staff-profiles`
+          : paths.dashboard.organizations.root,
       detail: (detailId) =>
         isOwner
           ? paths.owner.staffProfiles.detail(detailId)
-          : organizationId
-            ? `${paths.dashboard.staffProfiles.detail(detailId)}?orgId=${organizationId}`
+          : effectiveOrgId
+            ? `${paths.dashboard.staffProfiles.detail(detailId)}?orgId=${effectiveOrgId}`
             : paths.dashboard.staffProfiles.detail(detailId),
       ...pathsConfig,
     }),
-    [isOwner, pathsConfig, organizationId]
+    [isOwner, pathsConfig, effectiveOrgId]
   );
+
+  const baseBreadcrumbs = [
+    { name: 'Dashboard', href: resolvedPaths.dashboardRoot },
+    ...(!isOwner ? [{ name: 'Organizations', href: paths.dashboard.organizations.root }] : []),
+    { name: 'Staff Profiles', href: resolvedPaths.root },
+  ];
 
   if (isLoading || isFetching) {
     return (
       <DashboardContent>
         <CustomBreadcrumbs
           heading="Edit staff profile"
-          links={[
-            { name: 'Dashboard', href: resolvedPaths.dashboardRoot },
-            { name: 'Staff Profiles', href: resolvedPaths.root },
-            { name: 'Loading...' },
-          ]}
+          links={[...baseBreadcrumbs, { name: 'Loading...' }]}
           sx={{ mb: { xs: 3, md: 5 } }}
         />
         <LoadingScreen sx={{ py: 10 }} />
@@ -68,15 +79,14 @@ export function StaffProfileEditView({ staffProfile: propStaffProfile, pathsConf
       <CustomBreadcrumbs
         heading="Edit staff profile"
         links={[
-          { name: 'Dashboard', href: resolvedPaths.dashboardRoot },
-          { name: 'Staff Profiles', href: resolvedPaths.root },
+          ...baseBreadcrumbs,
           { name: currentStaffProfile?.userId?.name || currentStaffProfile?.user?.name || 'Edit' },
         ]}
         sx={{ mb: { xs: 3, md: 5 } }}
       />
 
       <StaffProfileNewEditForm
-        organizationId={currentStaffProfile?.organizationId || organizationId}
+        organizationId={effectiveOrgId}
         currentStaffProfile={currentStaffProfile}
         pathsConfig={resolvedPaths}
       />

@@ -29,6 +29,7 @@ import { AppSurface } from 'src/auth/constants';
 export const SignInSchema = zod.object({
   email: zod
     .string()
+    .trim()
     .min(1, { message: 'Email is required!' })
     .email({ message: 'Email must be a valid email address!' }),
   password: zod
