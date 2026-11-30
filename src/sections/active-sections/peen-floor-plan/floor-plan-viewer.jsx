@@ -11,7 +11,7 @@ import { Iconify } from 'src/components/iconify';
 import { InfiniteAutocomplete } from 'src/components/infinite-autocomplete';
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
-import { useGetPeepRecordsQuery } from 'src/store/Reducer/peep-floor-plan-api';
+import { useGetResidentsQuery } from 'src/store/Reducer/residents-api';
 import { convertPdfToImage } from 'src/utils/pdf-to-image';
 
 import { FloorPlanPin } from './floor-plan-pin';
@@ -89,7 +89,7 @@ export function FloorPlanViewer({
   );
   const residentOptions = residents.map((resident) => mapResidentOption(resident, pins));
   const mapResidentRecordOption = useCallback(
-    (record) => mapPeepRecordOption(record, pins),
+    (resident) => mapResidentQueryOption(resident, pins),
     [pins]
   );
   const handleResidentChange = useCallback(
@@ -144,7 +144,7 @@ export function FloorPlanViewer({
           key={`${organizationId || 'no-organization'}-${branchId || 'no-branch'}-${floorPlanId || 'mock'}`}
           value={selectedResidentOption}
           onChange={handleResidentChange}
-          useQuery={useGetPeepRecordsQuery}
+          useQuery={useGetResidentsQuery}
           queryArgs={{ organizationId, branchId }}
           mapOption={mapResidentRecordOption}
           extraOptions={residentOptions}
@@ -351,44 +351,49 @@ function mapResidentOption(resident, pins) {
 
   return {
     value: id,
-    label: `Room ${resident.roomNumber || '—'} - ${resident.name || '—'}${isPinned ? ' (pinned)' : ''}`,
-    resident,
     label: `Room ${resident.roomNumber || '—'} - ${resName || '—'}${isPinned ? ' (pinned)' : ''}`,
     resident: { ...resident, name: resName || resident.name },
   };
 }
 
-function mapPeepRecordOption(record, pins) {
-  const resident =
-    record?.resident && typeof record.resident === 'object' ? record.resident : {};
-  const rawResidentId =
-    resident._id ||
-    resident.id ||
-    record?.residentId ||
-    (typeof record?.resident === 'string' ? record.resident : null);
-  const residentId =
-    typeof rawResidentId === 'object'
-      ? rawResidentId?._id || rawResidentId?.id || null
-      : rawResidentId;
-  const id = residentId || record?._id || record?.id;
+export function mapBranchResident(resident) {
+  if (!resident || typeof resident !== 'object') return null;
 
-  if (!id) return null;
+  const rawId = resident._id || resident.id;
+  if (!rawId) return null;
 
-  const residentName = `${resident.firstName || ''} ${resident.lastName || ''}`.trim();
+  const id = String(rawId);
+  const fullName = `${resident.firstName || ''} ${resident.lastName || ''}`.trim();
+  const peepRecord =
+    (resident.peep && typeof resident.peep === 'object' ? resident.peep : null) ||
+    (resident.peepRecord && typeof resident.peepRecord === 'object' ? resident.peepRecord : null);
 
-  const recordId = record?._id || record?.id;
-  const mappedResident = {
-    ...record,
-    id: String(id),
-    residentId: residentId ? String(residentId) : null,
-    peepRecordId: recordId || null,
-    name: record?.name || record?.residentName || resident.name || residentName || '—',
-    roomNumber:
-      record?.roomNumber || resident.roomNumber || record?.room?.number || record?.room || '—',
-    peepLevel: String(record?.peepLevel || record?.level || 'low').trim().toLowerCase(),
+  return {
+    ...resident,
+    id,
+    residentId: id,
+    peepRecordId: resident.peepRecordId || peepRecord?._id || peepRecord?.id || null,
+    name: resident.name || fullName || '—',
+    email: resident.email || '',
+    image: resident.photoUrl || resident.avatar || resident.imageUrl || resident.image || '',
+    roomNumber: resident.roomNumber || resident.room?.number || resident.room || '—',
+    peepLevel: String(
+      peepRecord?.peepLevel ||
+        peepRecord?.level ||
+        resident.peepLevel ||
+        resident.careLevel ||
+        'low'
+    )
+      .trim()
+      .toLowerCase(),
+    peepSummary: peepRecord?.supportNeeds || resident.peepSummary || '',
   };
+}
 
-  return mapResidentOption(mappedResident, pins);
+function mapResidentQueryOption(resident, pins) {
+  const mapped = mapBranchResident(resident);
+  if (!mapped) return null;
+  return mapResidentOption(mapped, pins);
 }
 
 export function PdfImageFallback({ plan, onConverted }) {
