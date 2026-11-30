@@ -24,6 +24,7 @@ export function DataUsageSummaryCard({
   ...other
 }) {
   const theme = useTheme();
+  const safeColor = theme.vars?.palette?.[color]?.mainChannel ? color : 'primary';
 
   if (loading) {
     return <Skeleton variant="rounded" height={124} sx={{ borderRadius: 2, ...sx }} />;
@@ -98,7 +99,7 @@ export function DataUsageSummaryCard({
             width: 36,
             height: 36,
             position: 'absolute',
-            background: `linear-gradient(135deg, ${theme.vars.palette[color].main} 0%, ${theme.vars.palette[color].dark} 100%)`,
+            background: `linear-gradient(135deg, ${theme.vars.palette[safeColor].main} 0%, ${theme.vars.palette[safeColor].dark} 100%)`,
           }}
         />
       ) : (
@@ -113,8 +114,8 @@ export function DataUsageSummaryCard({
             position: 'absolute',
             alignItems: 'center',
             justifyContent: 'center',
-            color: `${color}.main`,
-            bgcolor: varAlpha(theme.vars.palette[color].mainChannel, 0.12),
+            color: `${safeColor}.main`,
+            bgcolor: varAlpha(theme.vars.palette[safeColor].mainChannel, 0.12),
           }}
         >
           <Iconify icon={icon || 'solar:database-bold-duotone'} width={26} />
@@ -133,7 +134,7 @@ export function DataUsageSummaryCard({
           borderRadius: 3,
           position: 'absolute',
           transform: 'rotate(40deg)',
-          background: `linear-gradient(to right, ${theme.vars.palette[color].main} 0%, ${varAlpha(theme.vars.palette[color].mainChannel, 0)} 100%)`,
+          background: `linear-gradient(to right, ${theme.vars.palette[safeColor].main} 0%, ${varAlpha(theme.vars.palette[safeColor].mainChannel, 0)} 100%)`,
         }}
       />
     </Card>
