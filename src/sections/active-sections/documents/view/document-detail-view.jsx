@@ -32,8 +32,14 @@ import UploadDocumentModal from '../upload-document-modal';
 import ReplaceDocumentModal from '../replace-document-modal';
 import {
   useGetDocumentByIdQuery,
+  useGetAppDocumentByIdQuery,
   useDeleteDocumentMutation,
+  useSignStaffDocumentMutation,
+  useAcknowledgeStaffDocumentMutation,
 } from 'src/store/Reducer/documents-api';
+import { useUploadFileMutation } from 'src/store/Reducer/upload-api';
+import { base64ToFile } from 'src/utils/signature';
+import { SignaturePad } from 'src/sections/staff/documents/signature-pad';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { useCanManage } from 'src/auth/hooks';
@@ -162,14 +168,27 @@ export function DocumentDetailView({ ownerDashboard = false, basePath, isStaff: 
 
   const isStaff = Boolean(isStaffProp || pathname.startsWith('/staff'));
 
-  const { data: apiResponse, isLoading, isError } = useGetDocumentByIdQuery(
+  // Staff read their own copy (incl. signed state) from /app; managers/owners use /admin
+  const adminDocQuery = useGetDocumentByIdQuery(
     { documentId: id, organizationId },
-    {
-      skip: !id || !organizationId,
-    }
+    { skip: isStaff || !id || !organizationId }
   );
+  const appDocQuery = useGetAppDocumentByIdQuery(
+    { documentId: id, organizationId },
+    { skip: !isStaff || !id || !organizationId }
+  );
+  const { data: apiResponse, isLoading } = isStaff ? appDocQuery : adminDocQuery;
 
   const [deleteDocument, { isLoading: isDeleting }] = useDeleteDocumentMutation();
+  const [uploadFile, { isLoading: isUploadingSignature }] = useUploadFileMutation();
+  const [acknowledgeStaffDocument, { isLoading: isAcknowledging }] =
+    useAcknowledgeStaffDocumentMutation();
+  const [signStaffDocument, { isLoading: isSigningDocument }] = useSignStaffDocumentMutation();
+  const isSubmittingSignature = isUploadingSignature || isSigningDocument || isAcknowledging;
+
+  // Holds the result of a successful sign/acknowledge so the UI flips immediately,
+  // even if the document GET response doesn't expose the staff's signature state.
+  const [localStatus, setLocalStatus] = useState(null);
 
   const apiDoc = apiResponse?.data || apiResponse?.document || apiResponse;
   const mockDoc = getDocumentById(id);
@@ -181,6 +200,13 @@ export function DocumentDetailView({ ownerDashboard = false, basePath, isStaff: 
         fileData.url ||
         apiDoc.fileUrl ||
         (fileData.key ? `${import.meta.env.VITE_BASE_URL || ''}/files/${fileData.key}` : '');
+      // GET /app/documents/:id → signed, signedAt, signatureUrl, signerName
+      const signature =
+        apiDoc.signatureUrl || apiDoc.signature || localStatus?.signature || null;
+      const signedAt = apiDoc.signedAt || localStatus?.signedAt || null;
+      const isSigned = Boolean(apiDoc.signed || localStatus?.signed);
+      const acknowledgedAt = localStatus?.acknowledgedAt || null;
+      const acknowledged = Boolean(isSigned || localStatus?.acknowledged);
 
       return {
         id: apiDoc._id || apiDoc.id,
@@ -196,17 +222,22 @@ export function DocumentDetailView({ ownerDashboard = false, basePath, isStaff: 
         fileType: fileData.mimeType?.includes('pdf') || fileData.key?.endsWith('.pdf') ? 'pdf' : (apiDoc.fileType || 'pdf'),
         version: typeof apiDoc.version === 'object' ? apiDoc.version?.version : (apiDoc.version || 'v1'),
         updatedAt: apiDoc.updatedAt || apiDoc.createdAt || '',
-        uploadedBy: apiDoc.uploadedBy?.name || apiDoc.uploadedBy || 'Administrator',
+        uploadedBy:
+          apiDoc.uploadedBy?.name || apiDoc.version?.uploadedBy?.name || apiDoc.uploadedBy || 'Administrator',
         assignedTo: apiDoc.assignedTo?.name || apiDoc.assignedTo || null,
         audiences: apiDoc.audiences || [],
         requiresSignature: apiDoc.requiresSignature ?? false,
-        signature: apiDoc.signature || null,
-        signedAt: apiDoc.signedAt || null,
+        signature,
+        signedAt,
+        signerName: apiDoc.signerName || '',
+        isSigned,
+        acknowledged,
+        acknowledgedAt,
         description: apiDoc.description || '',
       };
     }
     return mockDoc;
-  }, [apiDoc, mockDoc]);
+  }, [apiDoc, mockDoc, localStatus]);
 
   const replaceModal = useBoolean();
   const deleteModal = useBoolean();
@@ -223,6 +254,72 @@ export function DocumentDetailView({ ownerDashboard = false, basePath, isStaff: 
     } catch (err) {
       console.error('Failed to delete document:', err);
       toast.error(err?.data?.message || err?.message || 'Failed to delete document!');
+    }
+  };
+
+  const getErrorMessage = (err, fallback) =>
+    err?.data?.message || err?.data?.msg || err?.error || err?.message || fallback;
+
+  // Staff signature flow — same method as appraisal sign-off:
+  // draw → base64ToFile → S3 upload → POST { signatureUrl } to /app/documents/:id/sign
+  const handleStaffSign = async (dataUrl) => {
+    if (!isStaff || isSubmittingSignature) return;
+    if (document_?.isSigned) return;
+
+    try {
+      const signatureFile = base64ToFile(dataUrl, `staff-document-signature-${id}.png`);
+      const uploadResult = await uploadFile(signatureFile).unwrap();
+      const signatureUrl =
+        uploadResult?.url ||
+        uploadResult?.location ||
+        uploadResult?.key ||
+        uploadResult?.fileKey ||
+        uploadResult?.path;
+
+      if (!signatureUrl) {
+        throw new Error('Signature upload succeeded but returned no S3 URL or object key.');
+      }
+
+      const response = await signStaffDocument({
+        organizationId,
+        documentId: id,
+        signatureUrl,
+      }).unwrap();
+
+      const now = new Date().toISOString();
+      setLocalStatus({
+        signed: true,
+        acknowledged: true,
+        signature:
+          response?.staffSignatureUrl || response?.signatureUrl || uploadResult?.url || signatureUrl,
+        signedAt: response?.staffSignedAt || response?.signedAt || now,
+        acknowledgedAt: response?.acknowledgedAt || now,
+      });
+
+      toast.success(response?.message || 'Document signed successfully.');
+    } catch (err) {
+      console.error('Failed to sign document:', err);
+      toast.error(getErrorMessage(err, 'Failed to sign document.'));
+    }
+  };
+
+  const handleStaffAcknowledge = async () => {
+    if (!isStaff || isSubmittingSignature || document_?.acknowledged) return;
+
+    try {
+      const response = await acknowledgeStaffDocument({
+        organizationId,
+        documentId: id,
+      }).unwrap();
+      setLocalStatus((prev) => ({
+        ...prev,
+        acknowledged: true,
+        acknowledgedAt: response?.acknowledgedAt || new Date().toISOString(),
+      }));
+      toast.success(response?.message || 'Document acknowledged successfully.');
+    } catch (err) {
+      console.error('Failed to acknowledge document:', err);
+      toast.error(getErrorMessage(err, 'Failed to acknowledge document.'));
     }
   };
 
@@ -407,6 +504,99 @@ export function DocumentDetailView({ ownerDashboard = false, basePath, isStaff: 
               />
             </Card>
           )}
+
+          {/* Staff Action Card — sign (signature pad) or read & acknowledge */}
+          {isStaff && (
+            <Card sx={{ p: { xs: 2, md: 3 } }}>
+              {(document_.actionType === 'sign' ? isSigned : document_.acknowledged) ? (
+                <Stack spacing={2} alignItems="center" sx={{ py: 1 }}>
+                  <Iconify icon="solar:check-circle-bold-duotone" width={48} sx={{ color: 'success.main' }} />
+                  <Typography variant="h6" textAlign="center">
+                    {isSigned ? 'Document signed' : 'Document acknowledged'}
+                  </Typography>
+                  {(document_.signedAt || document_.acknowledgedAt) && (
+                    <Typography variant="body2" color="text.secondary" textAlign="center">
+                      {isSigned ? 'Signed on ' : 'Acknowledged on '}
+                      {fDateTime(document_.signedAt || document_.acknowledgedAt)}
+                      {isSigned && document_.signerName ? ` by ${document_.signerName}` : ''}
+                    </Typography>
+                  )}
+                  {document_.signature && (
+                    <Box
+                      component="img"
+                      src={document_.signature}
+                      alt="Your signature"
+                      sx={{
+                        maxHeight: 80,
+                        maxWidth: 260,
+                        objectFit: 'contain',
+                        bgcolor: '#ffffff',
+                        p: 0.75,
+                        borderRadius: 1,
+                        border: (theme) => `1px solid ${theme.palette.divider}`,
+                      }}
+                    />
+                  )}
+                </Stack>
+              ) : document_.actionType === 'sign' ? (
+                <Stack spacing={2}>
+                  <Typography variant="subtitle1">Sign document</Typography>
+
+                  <Box sx={{ position: 'relative' }}>
+                    <SignaturePad onSign={handleStaffSign} />
+
+                    {isSubmittingSignature && (
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          inset: 0,
+                          bgcolor: (theme) =>
+                            theme.palette.mode === 'light'
+                              ? 'rgba(255, 255, 255, 0.85)'
+                              : 'rgba(0, 0, 0, 0.75)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          zIndex: 10,
+                          borderRadius: 1.5,
+                          backdropFilter: 'blur(2px)',
+                        }}
+                      >
+                        <CircularProgress size={36} sx={{ mb: 1.5 }} />
+                        <Typography variant="body2" fontWeight={600} color="text.primary">
+                          {isUploadingSignature
+                            ? 'Uploading signature to secure storage...'
+                            : 'Submitting signature...'}
+                        </Typography>
+                      </Box>
+                    )}
+                  </Box>
+                </Stack>
+              ) : (
+                <Stack spacing={2}>
+                  <Stack spacing={0.5}>
+                    <Typography variant="subtitle1">Acknowledge document</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Please read the document above carefully, then confirm you have read and
+                      understood its contents.
+                    </Typography>
+                  </Stack>
+                  <LoadingButton
+                    fullWidth
+                    variant="contained"
+                    color="success"
+                    size="large"
+                    loading={isAcknowledging}
+                    startIcon={<Iconify icon="solar:check-circle-bold" />}
+                    onClick={handleStaffAcknowledge}
+                  >
+                    I have read and acknowledge this document
+                  </LoadingButton>
+                </Stack>
+              )}
+            </Card>
+          )}
         </Stack>
 
         {/* Right Column: Metadata Panel */}
@@ -445,7 +635,7 @@ export function DocumentDetailView({ ownerDashboard = false, basePath, isStaff: 
                 </MetaRow>
               )}
 
-              {!isStaff && document_.actionType === 'sign' && (
+              {document_.actionType === 'sign' && (
                 <MetaRow icon={isSigned ? 'solar:check-circle-bold' : 'solar:clock-circle-bold'} label="Signature status">
                   {isSigned ? (
                     <Label variant="soft" color="success">
@@ -453,7 +643,7 @@ export function DocumentDetailView({ ownerDashboard = false, basePath, isStaff: 
                     </Label>
                   ) : (
                     <Label variant="soft" color="warning">
-                      Pending staff signature
+                      {isStaff ? 'Pending signature' : 'Pending staff signature'}
                     </Label>
                   )}
                 </MetaRow>

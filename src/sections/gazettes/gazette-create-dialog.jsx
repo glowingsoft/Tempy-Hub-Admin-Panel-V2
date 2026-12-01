@@ -8,7 +8,9 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
 import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { Iconify } from 'src/components/iconify';
@@ -44,7 +46,7 @@ export function GazetteCreateDialog({
     if (defaultBranchId) {
       setSelectedBranch({
         value: defaultBranchId,
-        label: defaultBranchName || 'Selected site',
+        label: defaultBranchName || 'Your site',
       });
       return;
     }
@@ -92,20 +94,39 @@ export function GazetteCreateDialog({
       <DialogContent dividers sx={{ py: 3 }}>
         <Stack spacing={2}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Choose the site to generate the current family journal issue.
+            {isOwner
+              ? 'Choose the site to generate the current family journal issue.'
+              : 'Family journals will be generated for your site.'}
           </Typography>
 
-          <InfiniteAutocomplete
-            value={selectedBranch}
-            onChange={setSelectedBranch}
-            useQuery={useGetBranchesQuery}
-            queryArgs={branchQueryArgs}
-            mapOption={mapBranchOption}
-            enabled={open && isOwner && Boolean(organizationId)}
-            disabled={!isOwner || isLoading}
-            label="Site"
-            placeholder="Select site"
-          />
+          {isOwner ? (
+            <InfiniteAutocomplete
+              value={selectedBranch}
+              onChange={setSelectedBranch}
+              useQuery={useGetBranchesQuery}
+              queryArgs={branchQueryArgs}
+              mapOption={mapBranchOption}
+              enabled={open && Boolean(organizationId)}
+              disabled={isLoading}
+              label="Site"
+              placeholder="Select site"
+            />
+          ) : (
+            <TextField
+              fullWidth
+              disabled
+              label="Site"
+              value={defaultBranchName || 'Your site'}
+              InputProps={{
+                readOnly: true,
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Iconify icon="solar:buildings-bold" width={20} />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          )}
         </Stack>
       </DialogContent>
 

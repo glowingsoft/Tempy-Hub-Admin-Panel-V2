@@ -35,7 +35,7 @@ import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/u
 import { UserTableFiltersResult } from 'src/sections/user/user-table-filters-result';
 import { getUserBranchId } from 'src/utils/organization';
 import { getListStatusTabCount } from 'src/utils/table-utils';
-import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
+import { useGetBranchesQuery, useGetBranchQuery } from 'src/store/Reducer/branches-api';
 import {
   useDownloadAllFamilyGazettesMutation,
   useGetFamilyGazettesQuery,
@@ -94,8 +94,14 @@ export function GazettesView() {
     { skip: !isOwner || !organizationId }
   );
   const branches = branchesData?.data ?? [];
-  const selectedBranchName =
-    branches.find((branch) => branch._id === branchId)?.name || user?.branch?.name || '';
+  // Staff/managers: fetch their site (from getUserBranchId) to show its name
+  const { data: staffBranch } = useGetBranchQuery(
+    { branchId: staffBranchId, organizationId },
+    { skip: isOwner || !staffBranchId || !organizationId }
+  );
+  const selectedBranchName = isOwner
+    ? branches.find((branch) => branch._id === branchId)?.name || ''
+    : staffBranch?.name || user?.branch?.name || '';
 
   useEffect(() => {
     if (!isOwner || !branches.length) return;

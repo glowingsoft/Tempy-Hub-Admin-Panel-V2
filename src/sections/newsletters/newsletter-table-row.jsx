@@ -64,8 +64,11 @@ export function NewsletterTableRow({ serialNumber, row, onEdit, onPreview, onDel
           {row.status || '—'}
         </Label>
       </TableCell>
-      <TableCell align="center">
-        <Box onClick={(event) => event.stopPropagation()}>
+      <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
+        <Box
+          onClick={(event) => event.stopPropagation()}
+          sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+        >
           <GenericTableRowActions actions={actions} />
         </Box>
       </TableCell>
