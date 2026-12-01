@@ -1,4 +1,9 @@
 export const API_ROUTES = {
+    NOTIFICATIONS: {
+        LIST: '/notifications',
+        READ_ALL: '/notifications/read-all',
+        READ: (id) => `/notifications/${encodeURIComponent(id)}/read`,
+    },
     // File uploads
     UPLOAD_S3: '/upload/s3',
     AUTH: {

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 
 import { isEqual } from 'src/utils/helper';
 import { localStorageGetItem } from 'src/utils/storage-available';
@@ -6,23 +6,16 @@ import { localStorageGetItem } from 'src/utils/storage-available';
 // ----------------------------------------------------------------------
 
 export function useLocalStorage(key, initialState) {
-  const [state, set] = useState(initialState);
-
   const multiValue = initialState && typeof initialState === 'object';
 
-  const canReset = !isEqual(state, initialState);
-
-  useEffect(() => {
+  const [state, set] = useState(() => {
     const restoredValue = getStorage(key);
 
-    if (restoredValue) {
-      if (multiValue) {
-        set((prevValue) => ({ ...prevValue, ...restoredValue }));
-      } else {
-        set(restoredValue);
-      }
-    }
-  }, [key, multiValue]);
+    if (restoredValue == null) return initialState;
+    return multiValue ? { ...initialState, ...restoredValue } : restoredValue;
+  });
+
+  const canReset = !isEqual(state, initialState);
 
   const setState = useCallback(
     (updateState) => {

@@ -27,7 +27,7 @@ import { createCustomFetchBaseQuery } from "../baseQuery";
 //   {
 //     "email": "superadmin@tempyhub.com",
 //     "password": "...",
-//     "deviceId": "123",
+//     "deviceId": "<FCM registration token or browser ID>",
 //     "deviceType": "desktop",
 //     "timezone": "Asia/Karachi"
 //   }

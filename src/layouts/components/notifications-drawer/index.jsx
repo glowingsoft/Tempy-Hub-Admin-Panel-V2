@@ -1,52 +1,83 @@
 import { m } from 'framer-motion';
-import { useState, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 
-import Tab from '@mui/material/Tab';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Badge from '@mui/material/Badge';
 import Drawer from '@mui/material/Drawer';
-import Button from '@mui/material/Button';
 import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 
 import { useBoolean } from 'src/hooks/use-boolean';
+import { selectUser } from 'src/store/slices/userSlice';
+import {
+  useGetNotificationsInfiniteQuery,
+  useMarkNotificationReadMutation,
+  useMarkAllNotificationsReadMutation,
+} from 'src/store/Reducer/notifications-api';
 
-import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { varHover } from 'src/components/animate';
 import { Scrollbar } from 'src/components/scrollbar';
-import { CustomTabs } from 'src/components/custom-tabs';
 
 import { NotificationItem } from './notification-item';
 
 // ----------------------------------------------------------------------
 
-const TABS = [
-  { value: 'all', label: 'All', count: 22 },
-  { value: 'unread', label: 'Unread', count: 12 },
-  { value: 'archived', label: 'Archived', count: 10 },
-];
-
-// ----------------------------------------------------------------------
-
-export function NotificationsDrawer({ data = [], sx, ...other }) {
+export function NotificationsDrawer({ sx, ...other }) {
   const drawer = useBoolean();
+  const signedIn = useSelector((state) => Boolean(selectUser(state)?.token));
+  const scrollRef = useRef(null);
+  const loadMoreRef = useRef(null);
+  const {
+    data,
+    isFetching,
+    isError,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+    refetch,
+  } = useGetNotificationsInfiniteQuery(undefined, {
+    skip: !signedIn,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
+  const [markRead, { isLoading: isMarkingRead }] = useMarkNotificationReadMutation();
+  const [markAllRead, { isLoading: isMarkingAllRead }] = useMarkAllNotificationsReadMutation();
 
-  const [currentTab, setCurrentTab] = useState('all');
+  const notifications = Array.from(
+    new Map(data?.pages.flatMap((page) => page.data.map((item) => [item._id, item]))).values()
+  );
+  const totalUnread = data?.pages[0]?.meta?.unread ?? 0;
+  const isUpdating = isMarkingRead || isMarkingAllRead;
 
-  const handleChangeTab = useCallback((event, newValue) => {
-    setCurrentTab(newValue);
-  }, []);
+  useEffect(() => {
+    const root = scrollRef.current;
+    const target = loadMoreRef.current;
+    if (!drawer.value || !root || !target || !hasNextPage || isFetching || isUpdating || isError) {
+      return undefined;
+    }
 
-  const [notifications, setNotifications] = useState(data);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) fetchNextPage();
+      },
+      { root, rootMargin: '0px 0px 160px 0px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [drawer.value, fetchNextPage, hasNextPage, isError, isFetching, isUpdating]);
 
-  const totalUnRead = notifications.filter((item) => item.isUnRead === true).length;
-
-  const handleMarkAllAsRead = () => {
-    setNotifications(notifications.map((notification) => ({ ...notification, isUnRead: false })));
+  const handleOpen = () => {
+    drawer.onTrue();
+    if (signedIn) refetch();
   };
 
   const renderHead = (
@@ -55,60 +86,81 @@ export function NotificationsDrawer({ data = [], sx, ...other }) {
         Notifications
       </Typography>
 
-      {!!totalUnRead && (
-        <Tooltip title="Mark all as read">
-          <IconButton color="primary" onClick={handleMarkAllAsRead}>
+      <Tooltip title="Mark all as read">
+        <span>
+          <IconButton
+            size="small"
+            color="primary"
+            aria-label="Mark all as read"
+            disabled={!totalUnread || isUpdating || isFetching}
+            onClick={() => markAllRead()}
+          >
             <Iconify icon="eva:done-all-fill" />
           </IconButton>
-        </Tooltip>
-      )}
+        </span>
+      </Tooltip>
 
-      <IconButton onClick={drawer.onFalse} sx={{ display: { xs: 'inline-flex', sm: 'none' } }}>
+      <IconButton size="small" aria-label="Close notifications" onClick={drawer.onFalse}>
         <Iconify icon="mingcute:close-line" />
-      </IconButton>
-
-      <IconButton>
-        <Iconify icon="solar:settings-bold-duotone" />
       </IconButton>
     </Stack>
   );
 
-  const renderTabs = (
-    <CustomTabs variant="fullWidth" value={currentTab} onChange={handleChangeTab}>
-      {TABS.map((tab) => (
-        <Tab
-          key={tab.value}
-          iconPosition="end"
-          value={tab.value}
-          label={tab.label}
-          icon={
-            <Label
-              variant={((tab.value === 'all' || tab.value === currentTab) && 'filled') || 'soft'}
-              color={
-                (tab.value === 'unread' && 'info') ||
-                (tab.value === 'archived' && 'success') ||
-                'default'
-              }
-            >
-              {tab.count}
-            </Label>
-          }
-        />
-      ))}
-    </CustomTabs>
-  );
+  const renderList = () => {
+    if (isError && !data) {
+      return (
+        <Alert severity="error" action={<Button onClick={refetch}>Retry</Button>}>
+          Could not load notifications.
+        </Alert>
+      );
+    }
 
-  const renderList = (
-    <Scrollbar>
-      <Box component="ul">
-        {notifications?.map((notification) => (
-          <Box component="li" key={notification.id} sx={{ display: 'flex' }}>
-            <NotificationItem notification={notification} />
-          </Box>
-        ))}
-      </Box>
-    </Scrollbar>
-  );
+    if (!data && isFetching) {
+      return <CircularProgress aria-label="Loading notifications" size={24} sx={{ m: 3 }} />;
+    }
+
+    if (!notifications.length && !hasNextPage) {
+      return (
+        <Typography variant="body2" color="text.secondary" sx={{ p: 3 }}>
+          No notifications yet.
+        </Typography>
+      );
+    }
+
+    return (
+      <Scrollbar ref={scrollRef}>
+        <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+          {notifications.map((notification) => (
+            <Box component="li" key={notification._id}>
+              <NotificationItem
+                notification={notification}
+                disabled={isUpdating || isFetching}
+                onClick={() => markRead(notification._id)}
+              />
+            </Box>
+          ))}
+        </Box>
+        {isError && (
+          <Alert
+            severity="error"
+            action={
+              <Button onClick={isFetchNextPageError ? () => fetchNextPage() : refetch}>
+                Retry
+              </Button>
+            }
+          >
+            {isFetchNextPageError
+              ? 'Could not load more notifications.'
+              : 'Could not refresh notifications.'}
+          </Alert>
+        )}
+        {isFetchingNextPage && (
+          <CircularProgress aria-label="Loading more notifications" size={20} sx={{ m: 2 }} />
+        )}
+        {hasNextPage && <Box ref={loadMoreRef} aria-hidden sx={{ height: 1 }} />}
+      </Scrollbar>
+    );
+  };
 
   return (
     <>
@@ -117,11 +169,12 @@ export function NotificationsDrawer({ data = [], sx, ...other }) {
         whileTap="tap"
         whileHover="hover"
         variants={varHover(1.05)}
-        onClick={drawer.onTrue}
+        onClick={handleOpen}
+        aria-label="Open notifications"
         sx={sx}
         {...other}
       >
-        <Badge badgeContent={totalUnRead} color="error">
+        <Badge badgeContent={totalUnread} color="error">
           <SvgIcon>
             {/* https://icon-sets.iconify.design/solar/bell-bing-bold-duotone/ */}
             <path
@@ -146,15 +199,7 @@ export function NotificationsDrawer({ data = [], sx, ...other }) {
       >
         {renderHead}
 
-        {renderTabs}
-
-        {renderList}
-
-        <Box sx={{ p: 1 }}>
-          <Button fullWidth size="large">
-            View all
-          </Button>
-        </Box>
+        {renderList()}
       </Drawer>
     </>
   );

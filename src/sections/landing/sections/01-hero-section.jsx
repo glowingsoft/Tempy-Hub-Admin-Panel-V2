@@ -189,7 +189,7 @@ export function HeroSection() {
               component="img"
               src={LANDING_IMAGES.heroCareHome3d}
               alt="Tempy Hub Care Home 3D Digital Twin"
-              fetchPriority="high"
+              fetchpriority="high"
               width={2000}
               height={1250}
               decoding="async"

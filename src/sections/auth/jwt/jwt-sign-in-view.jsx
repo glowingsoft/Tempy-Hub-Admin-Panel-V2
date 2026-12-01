@@ -24,6 +24,7 @@ import { useDispatch } from 'react-redux';
 import { useLoginMutation } from 'src/store/Reducer/auth';
 import { setUser } from 'src/store/slices/userSlice';
 import { getDeviceType } from 'src/utils/getDeviceType';
+import { getLoginDeviceId } from 'src/lib/firebase-messaging';
 import { getPasswordResetHref } from './password-reset-flow';
 
 // ----------------------------------------------------------------------
@@ -109,11 +110,11 @@ export function JwtSignInView({
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi',
       userType: 'user',
       deviceType: deviceType || 'desktop',
-      deviceId: '123',
     };
 
     try {
-      const response = await login(payload).unwrap();
+      const deviceId = await getLoginDeviceId();
+      const response = await login({ ...payload, deviceId }).unwrap();
       const user = response?.data ?? response;
 
       if (!user) {

@@ -14,6 +14,7 @@ import { signOut as jwtSignOut } from 'src/auth/context/jwt/action';
 import { signOut as supabaseSignOut } from 'src/auth/context/supabase/action';
 import { useAuthContext } from 'src/auth/hooks';
 import { logout } from 'src/store/slices/userSlice';
+import { persistor } from 'src/store/store';
 import { walletsApi } from 'src/store/Reducer/wallets-api';
 import { categoriesApi } from 'src/store/Reducer/categories-api';
 import { authApi } from 'src/store/Reducer/auth';
@@ -45,8 +46,10 @@ export function SignOutButton({ onClose, ...other }) {
       // Logout user
       dispatch(logout());
 
-      // Clear localStorage
-      localStorage.clear();
+      await persistor.purge();
+      localStorage.removeItem('activeOrganizationId');
+      localStorage.removeItem('activeOrganizationName');
+      localStorage.removeItem('app-checkout');
 
       // Close modal if open
       onClose?.();

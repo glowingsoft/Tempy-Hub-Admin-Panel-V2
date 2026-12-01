@@ -22,6 +22,7 @@ import { useDispatch } from 'react-redux';
 import { useAdminLoginMutation } from 'src/store/Reducer/auth';
 import { setUser } from 'src/store/slices/userSlice';
 import { getDeviceType } from 'src/utils/getDeviceType';
+import { getLoginDeviceId } from 'src/lib/firebase-messaging';
 import { AppSurface } from 'src/auth/constants';
 
 // ----------------------------------------------------------------------
@@ -91,13 +92,13 @@ export function AdminSignInView() {
       email: data.email.trim().toLowerCase(),
       password: data.password,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi',
-      deviceId: '123',
       deviceType: deviceType || 'desktop',
       surface: AppSurface.PLATFORM_ADMIN,
     };
 
     try {
-      const response = await adminLogin(payload).unwrap();
+      const deviceId = await getLoginDeviceId();
+      const response = await adminLogin({ ...payload, deviceId }).unwrap();
 
       const user = response?.data ?? response;
 
