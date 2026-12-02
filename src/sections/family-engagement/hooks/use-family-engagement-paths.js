@@ -22,6 +22,7 @@ export function useFamilyEngagementPaths() {
         settings: paths.owner.familyEngagement.settings,
         familyMemberships: paths.owner.familyEngagement.memberships,
         directory: paths.owner.directory.root,
+        directoryVisits: paths.owner.directory.visitorInvitation,
         residents: paths.owner.residents.root,
       };
     }
@@ -76,6 +77,7 @@ export function useFamilyEngagementPaths() {
       familyGroups: paths.siteManager.familyEngagement.familyGroups,
       familyMemberships: paths.siteManager.familyEngagement.memberships,
       directory: paths.siteManager.directory.root,
+      directoryVisits: paths.siteManager.directory.visitorInvitation,
       residents: paths.siteManager.residents.root,
       feedback: paths.siteManager.feedback,
       fireDrills: paths.siteManager.fireDrills,

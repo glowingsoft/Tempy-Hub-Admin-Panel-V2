@@ -25,7 +25,7 @@ import { useCreateAssignmentRecordMutation } from 'src/store/Reducer/assignments
 export const AddRecordSchema = zod.object({
   completedAt: zod.string().min(1, { message: 'Completion date is required!' }),
   notes: zod.string().optional(),
-  file: zod.any().optional(),
+  file: zod.any().refine((val) => !!val, { message: 'Certificate file is required!' }),
 });
 
 // ----------------------------------------------------------------------

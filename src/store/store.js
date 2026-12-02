@@ -3,6 +3,7 @@ import { setupListeners } from '@reduxjs/toolkit/query';
 import { persistReducer, persistStore, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from 'redux-persist';
 import { authApi } from './Reducer/auth';
 import userReducer, { logout } from './slices/userSlice';
+import { notificationsApi } from './Reducer/notifications-api';
 import { walletsApi } from './Reducer/wallets-api';
 import { categoriesApi } from './Reducer/categories-api';
 import { organizationsApi } from './Reducer/organizations-api';
@@ -132,6 +133,7 @@ const apiSlices = [
   reportsApi,
   rotaApi,
   announcementsApi,
+  notificationsApi,
 ];
 
 const clearApiCachesOnLogout = ({ dispatch }) => (next) => (action) => {
@@ -150,6 +152,7 @@ const persistedUserReducer = persistReducer(persistConfig, userReducer);
 // Create the Redux store with the persisted reducer for the user slice
 export const store = configureStore({
   reducer: {
+    [notificationsApi.reducerPath]: notificationsApi.reducer,
     [categoriesApi.reducerPath]: categoriesApi.reducer,
     [walletsApi.reducerPath]: walletsApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
@@ -251,6 +254,7 @@ export const store = configureStore({
       reportsApi.middleware,
       rotaApi.middleware,
       announcementsApi.middleware,
+      notificationsApi.middleware,
       clearApiCachesOnLogout,
     ),
 });

@@ -73,7 +73,7 @@ export function HeaderBase({
     workspaces = true,
     menuButton = true,
     localization = true,
-    notifications = true,
+    notifications = false,
   } = {},
 
   ...other
@@ -153,9 +153,9 @@ export function HeaderBase({
               {/* {localization && <LanguagePopover data-slot="localization" data={data?.langs} />} */}
 
               {/* -- Notifications popover -- */}
-              {/* {notifications && (
-                <NotificationsDrawer data-slot="notifications" data={data?.notifications} />
-              )} */}
+              {notifications && (
+                <NotificationsDrawer data-slot="notifications" />
+              )}
 
               {/* -- Contacts popover -- */}
               {/* {contacts && <ContactsPopover data-slot="contacts" data={data?.contacts} />} */}

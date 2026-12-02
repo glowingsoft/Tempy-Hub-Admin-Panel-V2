@@ -1,5 +1,7 @@
 import 'src/global.css';
 
+import { useEffect } from 'react';
+
 // ----------------------------------------------------------------------
 
 import { Router } from 'src/routes/sections';
@@ -7,6 +9,7 @@ import { Router } from 'src/routes/sections';
 import { useScrollToTop } from 'src/hooks/use-scroll-to-top';
 
 import { CONFIG } from 'src/config-global';
+import { listenForForegroundMessages } from 'src/lib/firebase-messaging';
 import { LocalizationProvider } from 'src/locales';
 import { I18nProvider } from 'src/locales/i18n-provider';
 import { ThemeProvider } from 'src/theme/theme-provider';
@@ -39,6 +42,10 @@ const AuthProvider =
 
 export default function App() {
   useScrollToTop();
+
+  useEffect(() => {
+    listenForForegroundMessages();
+  }, []);
 
   return (
     <I18nProvider>

@@ -6,6 +6,47 @@
     <meta name="theme-color" content="#000000" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tempy Hub Admin Panel</title>
+    <script>
+      // Restore the MUI color scheme before the browser paints the app shell.
+      (() => {
+        const modeKey = 'theme-mode';
+        const settingsKey = 'app-settings';
+        const isMode = (value) => value === 'light' || value === 'dark';
+        let mode = 'light';
+
+        try {
+          const storedMode = localStorage.getItem(modeKey);
+          if (isMode(storedMode)) mode = storedMode;
+
+          let settings;
+          try {
+            settings = JSON.parse(localStorage.getItem(settingsKey));
+          } catch {
+            // A malformed settings entry cannot supply a fallback mode.
+          }
+
+          if (!isMode(storedMode) && isMode(settings?.colorScheme)) {
+            mode = settings.colorScheme;
+          }
+
+          if (storedMode !== mode) localStorage.setItem(modeKey, mode);
+          if (settings && !Array.isArray(settings) && typeof settings === 'object' &&
+              settings.colorScheme !== mode) {
+            localStorage.setItem(settingsKey, JSON.stringify({ ...settings, colorScheme: mode }));
+          }
+        } catch {
+          // Storage can be unavailable in restricted browsing contexts.
+        }
+
+        document.documentElement.setAttribute('data-mui-color-scheme', mode);
+      })();
+    </script>
+    <style>
+      html[data-mui-color-scheme="dark"] {
+        color-scheme: dark;
+        background-color: var(--palette-background-default, #141a21);
+      }
+    </style>
   </head>
 
   <body>
