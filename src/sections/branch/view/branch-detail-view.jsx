@@ -177,8 +177,12 @@ export function BranchDetailView() {
             }
           />
           <DetailItem label="Assembly point" value={branch.assemblyPoint || '—'} />
+          <DetailItem label="Carer call phone" value={branch.carerCallPhone || '—'} />
           <DetailItem label="Address" value={branch.address || '—'} />
-          <DetailItem label="Organization" value={branch.organization?.name || '—'} />
+          <DetailItem
+            label="Organization"
+            value={branch.organizationName || branch.organization?.name || '—'}
+          />
           <DetailItem label="Created At" value={fDateTime(branch.createdAt)} />
           <DetailItem label="Updated At" value={fDateTime(branch.updatedAt)} />
         </DetailCard>
