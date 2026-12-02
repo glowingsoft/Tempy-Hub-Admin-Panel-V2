@@ -19,10 +19,14 @@ export function FamilyDashboardCards({ navigationPaths, sx, ...other }) {
   const handleNavigate = (target) => {
     if (!navigationPaths) return;
     if (target === 'onSite') {
-      if (navigationPaths.directory) router.push(navigationPaths.directory);
+      // General Directory → People tab, pre-filtered to "On Site"
+      if (navigationPaths.directoryVisits) router.push(`${navigationPaths.directory}?siteStatus=onSite`);
+      else if (navigationPaths.directory) router.push(navigationPaths.directory);
       else if (navigationPaths.dashboardRoot) router.push(navigationPaths.dashboardRoot);
     } else if (target === 'visitors') {
-      if (navigationPaths.directory) router.push(navigationPaths.directory);
+      // General Directory → Visit invitations tab
+      if (navigationPaths.directoryVisits) router.push(navigationPaths.directoryVisits);
+      else if (navigationPaths.directory) router.push(navigationPaths.directory);
       else if (navigationPaths.feedback) router.push(navigationPaths.feedback);
       else if (navigationPaths.dashboardRoot) router.push(navigationPaths.dashboardRoot);
     }

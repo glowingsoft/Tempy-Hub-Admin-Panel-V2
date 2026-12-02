@@ -2,6 +2,7 @@ import { z as zod } from 'zod';
 import { useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { isPossiblePhoneNumber } from 'react-phone-number-input/input';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -51,6 +52,10 @@ export const BranchSchema = zod.object({
     ),
   address: zod.string().optional(),
   assemblyPoint: zod.string().optional(),
+  carerCallPhone: zod
+    .string({ required_error: 'Phone number is required!' })
+    .min(1, { message: 'Phone number is required!' })
+    .refine((val) => isPossiblePhoneNumber(val), { message: 'Invalid phone number!' }),
   // Settings
   enableBreaks: zod.boolean(),
   enableLeaveRequests: zod.boolean(),
@@ -114,6 +119,7 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
       code: currentBranch?.code || '',
       address: currentBranch?.address || '',
       assemblyPoint: currentBranch?.assemblyPoint || '',
+      carerCallPhone: currentBranch?.carerCallPhone || '',
       enableBreaks: currentBranch?.settings?.enableBreaks ?? DEFAULT_BRANCH_SETTINGS.enableBreaks,
       enableLeaveRequests:
         currentBranch?.settings?.enableLeaveRequests ?? DEFAULT_BRANCH_SETTINGS.enableLeaveRequests,
@@ -197,6 +203,7 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
         timezone: currentBranch?.timezone || getBrowserTimezone(),
         address: data.address || undefined,
         assemblyPoint: data.assemblyPoint || undefined,
+        carerCallPhone: data.carerCallPhone,
         settings,
       };
 
@@ -285,6 +292,11 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
               }}
             />
             <Field.Text name="assemblyPoint" label="Assembly point" />
+            <Field.Phone
+              name="carerCallPhone"
+              label="Phone number"
+              placeholder="Enter phone number"
+            />
 
             <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
               <Field.Text name="address" label="Address" multiline rows={2} />

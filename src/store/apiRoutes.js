@@ -306,6 +306,13 @@ export const API_ROUTES = {
         `/admin/documents/${documentId}/versions`,
     DELETE_DOCUMENT: (documentId) =>
         `/admin/documents/${documentId}`,
+    APP_DOCUMENTS: '/app/documents',
+    APP_DOCUMENT_BY_ID: (documentId) =>
+        `/app/documents/${documentId}`,
+    APP_DOCUMENT_ACKNOWLEDGE: (documentId) =>
+        `/app/documents/${documentId}/acknowledge`,
+    APP_DOCUMENT_SIGN: (documentId) =>
+        `/app/documents/${documentId}/sign`,
 
     // Document Categories
     ORGANIZATION_DOCUMENT_CATEGORIES: (organizationId) =>

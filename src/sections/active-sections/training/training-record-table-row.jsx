@@ -112,7 +112,7 @@ export function TrainingRecordTableRow({
               </Tooltip>
             )}
 
-            {!readOnly && (
+            {!readOnly && status !== 'completed' && (
               <Tooltip title="Add Record" placement="top" arrow>
                 <IconButton color="primary" onClick={() => onAddRecord?.(row)}>
                   <Iconify icon="mingcute:add-line" />

@@ -139,8 +139,8 @@ export function PhotoUploadCreateDialog({ open, onClose, organizationId, branchI
         </IconButton>
       </DialogTitle>
 
-      <DialogContent dividers>
-        <Stack spacing={2.5}>
+      <DialogContent dividers sx={{ pt: 2 }}>
+        <Stack spacing={2.5} sx={{ pt: 1 }}>
           <InfiniteAutocomplete
             value={resident}
             onChange={setResident}

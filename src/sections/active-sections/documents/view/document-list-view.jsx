@@ -34,7 +34,11 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { InfiniteAutocomplete } from 'src/components/infinite-autocomplete';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
-import { useGetDocumentsQuery, useDeleteDocumentMutation } from 'src/store/Reducer/documents-api';
+import {
+  useGetDocumentsQuery,
+  useGetAppDocumentsQuery,
+  useDeleteDocumentMutation,
+} from 'src/store/Reducer/documents-api';
 import UploadDocumentModal from '../upload-document-modal';
 import ReplaceDocumentModal from '../replace-document-modal';
 import {
@@ -136,7 +140,8 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
     [table]
   );
 
-  const { data: documentsData, isLoading, isFetching } = useGetDocumentsQuery(
+  // Staff list their own documents from /app; managers/owners use the org-scoped /admin list
+  const adminDocsQuery = useGetDocumentsQuery(
     {
       organizationId,
       branchId,
@@ -145,8 +150,13 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
       keyword: keyword || undefined,
       scope: queryScope,
     },
-    { skip: !organizationId }
+    { skip: isStaff || !organizationId }
   );
+  const appDocsQuery = useGetAppDocumentsQuery(
+    { organizationId, page: table.page + 1, limit: table.rowsPerPage },
+    { skip: !isStaff || !organizationId }
+  );
+  const { data: documentsData, isLoading, isFetching } = isStaff ? appDocsQuery : adminDocsQuery;
 
   const apiDocuments = useMemo(() => {
     if (Array.isArray(documentsData?.data)) {
@@ -406,12 +416,15 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
           getCount={getCategoryCount}
         />
 
-        <FlexibleTableToolbar
-          filterFields={toolbarFilterFields}
-          filterValues={filters.state}
-          onFilterChange={handleFilterChange}
-          onSearchChange={handleSearchChange}
-        />
+        {/* /app/documents only supports page & limit — hide search/scope for staff */}
+        {!isStaff && (
+          <FlexibleTableToolbar
+            filterFields={toolbarFilterFields}
+            filterValues={filters.state}
+            onFilterChange={handleFilterChange}
+            onSearchChange={handleSearchChange}
+          />
+        )}
 
         <Box sx={{ position: 'relative', width: 1, minWidth: 0 }}>
           <Scrollbar sx={{ width: 1 }}>

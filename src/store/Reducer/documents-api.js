@@ -88,6 +88,52 @@ export const documentsApi = createApi({
       }),
       invalidatesTags: ['Documents'],
     }),
+
+    getAppDocuments: builder.query({
+      query: ({ organizationId, page = 1, limit = 10 } = {}) => ({
+        url: API_ROUTES.APP_DOCUMENTS,
+        params: { page, limit },
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+      }),
+      providesTags: ['Documents'],
+    }),
+
+    getAppDocumentById: builder.query({
+      query: ({ documentId, organizationId }) => ({
+        url: API_ROUTES.APP_DOCUMENT_BY_ID(documentId),
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+      }),
+      transformResponse: (res) => res?.data ?? res,
+      providesTags: (result, error, { documentId }) => [{ type: 'Documents', id: documentId }],
+    }),
+
+    signStaffDocument: builder.mutation({
+      query: ({ organizationId, documentId, signatureUrl }) => ({
+        url: API_ROUTES.APP_DOCUMENT_SIGN(documentId),
+        method: 'POST',
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+        body: { signatureUrl },
+      }),
+      transformResponse: (res) => res?.data ?? res,
+      invalidatesTags: (result, error, { documentId }) => [
+        'Documents',
+        { type: 'Documents', id: documentId },
+      ],
+    }),
+
+    acknowledgeStaffDocument: builder.mutation({
+      query: ({ organizationId, documentId, signatureUrl }) => ({
+        url: API_ROUTES.APP_DOCUMENT_ACKNOWLEDGE(documentId),
+        method: 'POST',
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+        body: signatureUrl ? { signatureUrl } : {},
+      }),
+      transformResponse: (res) => res?.data ?? res,
+      invalidatesTags: (result, error, { documentId }) => [
+        'Documents',
+        { type: 'Documents', id: documentId },
+      ],
+    }),
   }),
 });
 
@@ -98,4 +144,8 @@ export const {
   useUpdateDocumentMutation,
   useReplaceDocumentVersionMutation,
   useDeleteDocumentMutation,
+  useGetAppDocumentsQuery,
+  useGetAppDocumentByIdQuery,
+  useSignStaffDocumentMutation,
+  useAcknowledgeStaffDocumentMutation,
 } = documentsApi;

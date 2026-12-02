@@ -16,7 +16,7 @@ import LoadingButton from '@mui/lab/LoadingButton';
 import { useCanManage } from 'src/auth/hooks';
 import { ModuleSlug } from 'src/auth/permissions';
 import { paths } from 'src/routes/paths';
-import { useRouter } from 'src/routes/hooks';
+import { useRouter, useSearchParams } from 'src/routes/hooks';
 
 import { useBoolean } from 'src/hooks/use-boolean';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
@@ -168,9 +168,13 @@ export function UserListView() {
     [basePath, router]
   );
 
+  // Allow deep-linking a status tab, e.g. ?siteStatus=onSite from Family Overview
+  const searchParams = useSearchParams();
+  const initialSiteStatus = searchParams.get('siteStatus');
+
   const filters = useSetState({
     search: '',
-    siteStatus: 'all',
+    siteStatus: ['onSite', 'offSite'].includes(initialSiteStatus) ? initialSiteStatus : 'all',
     branchId: 'all',
     departmentId: 'all',
     userType: 'all',
