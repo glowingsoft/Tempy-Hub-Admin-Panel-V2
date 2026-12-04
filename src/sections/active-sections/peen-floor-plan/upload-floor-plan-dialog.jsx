@@ -16,12 +16,21 @@ import Typography from '@mui/material/Typography';
 
 import { Field, Form } from 'src/components/hook-form';
 import { toast } from 'src/components/snackbar';
-import { isAllowedFloorPlanFile, isPdfFile } from 'src/sections/floor-plans/utils';
+import {
+  FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE,
+  MAX_FLOOR_PLAN_FILE_SIZE,
+  isAllowedFloorPlanFile,
+  isFloorPlanFileTooLarge,
+  isPdfFile,
+} from 'src/sections/floor-plans/utils';
 import { convertPdfToImage } from 'src/utils/pdf-to-image';
 
 // ----------------------------------------------------------------------
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
+
+// Diagnostics helper for the floor plan upload console logs.
+const formatMB = (bytes) => `${((bytes || 0) / (1024 * 1024)).toFixed(2)} MB`;
 
 const UploadFloorPlanSchema = zod.object({
   floorPlan: zod
@@ -78,9 +87,20 @@ export function UploadFloorPlanDialog({
       const file = acceptedFiles?.[0];
       if (!file) return;
 
+      console.log(
+        `[Floor plan upload] Upload Plan — file dropped: ${file.name} | type: ${file.type || 'unknown'} | size: ${formatMB(file.size)} | PDF: ${isPdfFile(file)}`
+      );
+
       if (!(await isAllowedFloorPlanFile(file))) {
         setValue('floorPlan', null);
         toast.error('Only JPG, PNG, WebP images or PDF files are allowed.');
+        return;
+      }
+
+      // Size check on the selected file, before a PDF is converted.
+      if (isFloorPlanFileTooLarge(file)) {
+        setValue('floorPlan', null);
+        toast.error(FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE);
         return;
       }
 
@@ -89,6 +109,11 @@ export function UploadFloorPlanDialog({
         try {
           const result = await convertPdfToImage(file);
           if (!result?.blob) throw new Error('PDF conversion failed');
+
+          // Diagnostics: how big the PDF becomes once converted to the PNG we upload.
+          console.log(
+            `[Floor plan upload] Upload Plan — PDF converted: ${formatMB(file.size)} PDF → ${formatMB(result.blob.size)} PNG (×${(result.blob.size / file.size).toFixed(1)}) | pages: ${result.numPages} | ${Math.round(result.width)}×${Math.round(result.height)} px`
+          );
 
           const convertedFile = new File(
             [result.blob],
@@ -150,12 +175,18 @@ export function UploadFloorPlanDialog({
                 'image/webp': ['.webp'],
                 'application/pdf': ['.pdf'],
               }}
-              maxSize={MAX_FILE_SIZE}
+              maxSize={MAX_FLOOR_PLAN_FILE_SIZE}
               onDrop={handleDrop}
+              onDropRejected={(rejections) => {
+                const tooLarge = rejections?.some((rejection) =>
+                  rejection.errors?.some((error) => error.code === 'file-too-large')
+                );
+                if (tooLarge) toast.error(FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE);
+              }}
               onDelete={() => {
                 setValue('floorPlan', null);
               }}
-              helperText="JPG, PNG, WebP image or PDF document (Max 15 MB)"
+              helperText="JPG, PNG, WebP image or PDF document (Max 5 MB)"
               sx={{
                 minHeight: 180,
                 borderRadius: 2,

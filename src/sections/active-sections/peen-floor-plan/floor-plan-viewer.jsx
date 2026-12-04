@@ -32,6 +32,7 @@ export function FloorPlanViewer({
   onResidentChange = () => {},
   onPlanClick = () => {},
   onPinClick = () => {},
+  onPinDoubleClick,
   onPinMove = () => {},
   onDeletePin = () => {},
   isDeletingPin = false,
@@ -41,6 +42,8 @@ export function FloorPlanViewer({
   pinPlacementBusy = false,
 }) {
   const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState('idle');
   const [naturalAspectRatio, setNaturalAspectRatio] = useState(null);
   const containerRef = useRef(null);
   const [draggingPin, setDraggingPin] = useState(null);
@@ -102,6 +105,7 @@ export function FloorPlanViewer({
 
   useEffect(() => {
     setImgError(false);
+    setImgLoaded(false);
     setNaturalAspectRatio(null);
   }, [floorPlan?.imageUrl]);
 
@@ -109,10 +113,16 @@ export function FloorPlanViewer({
     floorPlan?.imageUrl && !imgError && !isPlaceholderImageUrl(floorPlan.imageUrl)
   );
   const hasPdf = Boolean(floorPlan?.url || floorPlan?.file);
-  const hasPreviewMedia = Boolean(floorPlan && (hasValidImage || hasPdf));
+  // Only allow resident selection / pin placement once the plan is actually visible:
+  // a loaded image, or a PDF that finished rendering (not loading, not failed).
+  const isPdfFallback = !hasValidImage && hasPdf;
+  const isPlanRendered = Boolean(
+    floorPlan && ((hasValidImage && imgLoaded) || (isPdfFallback && pdfStatus === 'ready'))
+  );
+  const canPlacePins = placementMode && isPlanRendered && !pinPlacementDisabled && !pinPlacementBusy;
 
   const handleClick = (event) => {
-    if (!placementMode || !hasPreviewMedia || pinPlacementDisabled || pinPlacementBusy) return;
+    if (!canPlacePins) return;
 
     const rect = event.currentTarget.getBoundingClientRect();
 
@@ -148,8 +158,8 @@ export function FloorPlanViewer({
           queryArgs={{ organizationId, branchId }}
           mapOption={mapResidentRecordOption}
           extraOptions={residentOptions}
-          enabled={Boolean(hasPreviewMedia && floorPlanId && organizationId && branchId)}
-          disabled={!hasPreviewMedia || pinPlacementDisabled}
+          enabled={Boolean(isPlanRendered && floorPlanId && organizationId && branchId)}
+          disabled={!isPlanRendered || pinPlacementDisabled}
           limit={100}
           label="Room / resident"
           placeholder="Select a resident"
@@ -250,6 +260,29 @@ export function FloorPlanViewer({
               overflow: 'hidden',
             }}
           >
+            {hasValidImage && !imgLoaded && (
+              // Cover the image until it has loaded and the container has its real aspect
+              // ratio, otherwise it flashes small at the default ratio and then jumps larger.
+              <Box
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: 'grey.50',
+                  gap: 1.5,
+                }}
+              >
+                <CircularProgress size={32} />
+                <Typography variant="caption" color="text.secondary">
+                  Loading floor plan...
+                </Typography>
+              </Box>
+            )}
+
             {hasValidImage ? (
               <Box
                 component="img"
@@ -260,6 +293,7 @@ export function FloorPlanViewer({
                   if (naturalWidth && naturalHeight) {
                     setNaturalAspectRatio(naturalWidth / naturalHeight);
                   }
+                  setImgLoaded(true);
                 }}
                 onError={() => setImgError(true)}
                 sx={{
@@ -271,10 +305,11 @@ export function FloorPlanViewer({
                   bgcolor: 'common.white',
                   userSelect: 'none',
                   pointerEvents: 'none',
+                  visibility: imgLoaded ? 'visible' : 'hidden',
                 }}
               />
             ) : hasPdf ? (
-              <PdfImageFallback plan={floorPlan} />
+              <PdfImageFallback plan={floorPlan} onStatusChange={setPdfStatus} />
             ) : showEmptyWhenMissing ? (
               <Box
                 sx={{
@@ -300,17 +335,12 @@ export function FloorPlanViewer({
               sx={{
                 position: 'absolute',
                 inset: 0,
-                cursor:
-                  placementMode && hasPreviewMedia && !pinPlacementDisabled && !pinPlacementBusy
-                    ? 'crosshair'
-                    : 'default',
-                pointerEvents:
-                  placementMode && hasPreviewMedia && !pinPlacementDisabled && !pinPlacementBusy
-                    ? 'auto'
-                    : 'none',
+                cursor: canPlacePins ? 'crosshair' : 'default',
+                pointerEvents: canPlacePins ? 'auto' : 'none',
               }}
             />
-            {renderedPins.map((pin) => {
+            {/* Pins would float over a blank/loading box until the plan is visible, so hide them. */}
+            {isPlanRendered && renderedPins.map((pin) => {
               const resident = residentsById[pin.residentId];
 
               if (!resident) return null;
@@ -321,7 +351,7 @@ export function FloorPlanViewer({
                   pin={pin}
                   resident={resident}
                   isSelected={pin.residentId === selectedResidentId}
-                  canDrag={!pinPlacementDisabled && !pinPlacementBusy}
+                  canDrag={isPlanRendered && !pinPlacementDisabled && !pinPlacementBusy}
                   onDragMove={handlePinDragMove}
                   onDragEnd={handlePinDragEnd}
                   onDragCancel={handlePinDragCancel}
@@ -329,6 +359,7 @@ export function FloorPlanViewer({
                     event.stopPropagation();
                     onPinClick(resident);
                   }}
+                  onDoubleClick={onPinDoubleClick ? () => onPinDoubleClick(resident) : undefined}
                 />
               );
             })}
@@ -396,10 +427,24 @@ function mapResidentQueryOption(resident, pins) {
   return mapResidentOption(mapped, pins);
 }
 
-export function PdfImageFallback({ plan, onConverted }) {
+/**
+ * Renders a floor plan PDF as an image.
+ * onStatusChange('loading' | 'ready' | 'error') lets callers block pin placement
+ * until the plan is actually visible.
+ */
+export function PdfImageFallback({ plan, onConverted, onStatusChange }) {
   const [imgUrl, setImgUrl] = useState(null);
   const [loading, setLoading] = useState(true);
   const [renderError, setRenderError] = useState(false);
+
+  const onStatusChangeRef = useRef(onStatusChange);
+  onStatusChangeRef.current = onStatusChange;
+
+  const status = loading ? 'loading' : imgUrl ? 'ready' : 'error';
+
+  useEffect(() => {
+    onStatusChangeRef.current?.(status);
+  }, [status]);
 
   useEffect(() => {
     let isMounted = true;
@@ -492,9 +537,15 @@ export function PdfImageFallback({ plan, onConverted }) {
         textAlign: 'center',
       }}
     >
-      <Typography variant="body2" color={renderError ? 'error.main' : 'text.secondary'}>
-        {renderError ? 'Unable to render this floor plan PDF.' : 'No floor plan preview available.'}
-      </Typography>
+      <Stack spacing={0.5} alignItems="center">
+        <Typography variant="body2" color={renderError ? 'error.main' : 'text.secondary'}>
+          {renderError ? 'Unable to render this floor plan PDF.' : 'No floor plan preview available.'}
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          Pins can&apos;t be placed until the floor plan can be displayed. Re-upload the plan as an
+          image or a valid PDF.
+        </Typography>
+      </Stack>
     </Box>
   );
 }

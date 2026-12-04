@@ -22,6 +22,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //         "address": "string",
 //         "status": "active" | "inactive" | "pendingActivation",
 //         "assemblyPoint": "string",
+//         "carerCallPhone": "string",
 //         "settings": {
 //           "enableBreaks": true,
 //           "lateGraceMinutes": 5,
@@ -43,7 +44,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //   }
 //
 // GET  /admin/branches/:branchId
-//   response: { "message": "string", "data": Branch }
+//   response: { "message": "string", "data": Branch & { "organizationName": "string" } }
 //
 // POST /admin/organizations/:organizationId/branches
 //   request:
@@ -51,6 +52,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     "name": "Willow House Test",
 //     "timezone": "Europe/London",
 //     "assemblyPoint": "Front car park test",
+//     "carerCallPhone": "+442323243242",
 //     "settings": { "enableBreaks": true, "lateGraceMinutes": 5, "allowPhoneCheckIn": false },
 //     "manager": {
 //       "email": "manager@example.com", "name": "Site Manager Name",
@@ -61,7 +63,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //   response: { "message": "string", "data": Branch }
 //
 // PUT  /admin/branches/:branchId
-//   request:  Partial<Branch create payload> (name, timezone, address, assemblyPoint, settings, manager)
+//   request:  Partial<Branch create payload> (name, timezone, address, assemblyPoint, carerCallPhone, settings, manager)
 //   response: { "message": "string", "data": Branch }
 // ----------------------------------------------------------------------
 

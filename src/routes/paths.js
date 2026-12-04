@@ -337,10 +337,10 @@ export const paths = {
       //   detail: (id) => `${ROOTS.SITE_MANAGER}/peep-and-Floor-plan/peep-records/${id}`,
       //   edit: (id) => `${ROOTS.SITE_MANAGER}/peep-and-Floor-plan/peep-records/${id}/edit`,
       // },
-      floorPlans: {
-        root: `${ROOTS.SITE_MANAGER}/peep-and-Floor-plan/floor-plans`,
-        bySite: (siteId) => `${ROOTS.SITE_MANAGER}/peep-and-Floor-plan/site/${siteId}/floor-plans`,
-      },
+      // floorPlans: {
+      //   root: `${ROOTS.SITE_MANAGER}/peep-and-Floor-plan/floor-plans`,
+      //   bySite: (siteId) => `${ROOTS.SITE_MANAGER}/peep-and-Floor-plan/site/${siteId}/floor-plans`,
+      // },
     },
     documents: {
       root: `${ROOTS.SITE_MANAGER}/documents`,
@@ -648,13 +648,18 @@ export const paths = {
       //   detail: (id) => `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan/peep-records/${id}`,
       //   edit: (id) => `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan/peep-records/${id}/edit`,
       // },
-      floorPlans: {
-        root: `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan/floor-plans`,
-        bySite: (siteId) => `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan/site/${siteId}/floor-plans`,
-      },
+      // floorPlans: {
+      //   root: `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan/floor-plans`,
+      //   bySite: (siteId) => `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan/site/${siteId}/floor-plans`,
+      // },
       orgRollup: {
         root: `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan`,
       },
+    },
+    peepQuestions: {
+      root: `${ROOTS.OWNER_DASHBOARD}/peep-questions`,
+      new: `${ROOTS.OWNER_DASHBOARD}/peep-questions/new`,
+      edit: (id) => `${ROOTS.OWNER_DASHBOARD}/peep-questions/${id}/edit`,
     },
     documents: {
       root: `${ROOTS.OWNER_DASHBOARD}/documents`,

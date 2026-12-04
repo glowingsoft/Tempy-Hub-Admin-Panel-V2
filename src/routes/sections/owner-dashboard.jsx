@@ -81,9 +81,11 @@ const OwnerSettingsPage = lazy(() => import('src/pages/owner-dashboard/settings.
 // const PeepRecordCreatePage = lazy(() => import('src/pages/owner-dashboard/peep-records/new.jsx'));
 // const PeepRecordDetailPage = lazy(() => import('src/pages/owner-dashboard/peep-records/detail.jsx'));
 // const PeepRecordEditPage = lazy(() => import('src/pages/owner-dashboard/peep-records/edit.jsx'));
-const FloorPlanListPage = lazy(() => import('src/pages/owner-dashboard/floor-plans/list.jsx'));
+// const FloorPlanListPage = lazy(() => import('src/pages/owner-dashboard/floor-plans/list.jsx'));
 const OrgRollupPage = lazy(() => import('src/pages/owner-dashboard/org-rollup.jsx'));
 const SiteDetailPage = lazy(() => import('src/pages/owner-dashboard/peep-and-floor-plan/site-detail.jsx'));
+const PeepQuestionsListPage = lazy(() => import('src/pages/owner-dashboard/peep-and-floor-plan/questions/list.jsx'));
+const PeepQuestionNewEditPage = lazy(() => import('src/pages/owner-dashboard/peep-and-floor-plan/questions/new-edit.jsx'));
 const TempyConnectionPage = lazy(() => import('src/pages/dashboard/active-routes/tempy-connection'));
 const DataUsagePage = lazy(() => import('src/pages/dashboard/active-routes/data-usage'));
 const DataUsageDetailPage = lazy(() => import('src/pages/dashboard/active-routes/data-usage/detail'));
@@ -109,10 +111,10 @@ const FamilyMemberEditPage = lazy(() => import('src/pages/dashboard/active-route
 
 
 // Compatibility redirect helpers for legacy bookmark / link stability
-function LegacySiteRedirect({ target }) {
-  const { siteId } = useParams();
-  return <Navigate to={`/owner-dashboard/peep-and-floor-plan/site/${siteId}/${target}`} replace />;
-}
+// function LegacySiteRedirect({ target }) {
+//   const { siteId } = useParams();
+//   return <Navigate to={`/owner-dashboard/peep-and-floor-plan/site/${siteId}/${target}`} replace />;
+// }
 
 // function LegacyPeepRecordEditRedirect() {
 //   const { id } = useParams();
@@ -221,6 +223,14 @@ export const ownerDashboardRoutes = [
         ],
       },
       {
+        path: 'peep-questions',
+        children: [
+          { index: true, element: <PeepQuestionsListPage /> },
+          { path: 'new', element: <PeepQuestionNewEditPage /> },
+          { path: ':id/edit', element: <PeepQuestionNewEditPage /> },
+        ],
+      },
+      {
         path: 'peep-and-floor-plan',
         children: [
           { index: true, element: <OrgRollupPage /> },
@@ -229,12 +239,12 @@ export const ownerDashboardRoutes = [
           { path: 'site/:siteId/map/add-pin', element: <PeepAddPinPage /> },
           { path: 'site/:siteId/add-pin', element: <PeepAddPinPage /> },
           // { path: 'site/:siteId/peep-records', element: <PeepRecordsListPage /> },
-          { path: 'site/:siteId/floor-plans', element: <FloorPlanListPage /> },
+          // { path: 'site/:siteId/floor-plans', element: <FloorPlanListPage /> },
           // { path: 'peep-records', element: <PeepRecordsListPage /> },
           // { path: 'peep-records/new', element: <PeepRecordCreatePage /> },
           // { path: 'peep-records/:id', element: <PeepRecordDetailPage /> },
           // { path: 'peep-records/:id/edit', element: <PeepRecordEditPage /> },
-          { path: 'floor-plans', element: <FloorPlanListPage /> },
+          // { path: 'floor-plans', element: <FloorPlanListPage /> },
         ],
       },
       // {
@@ -246,13 +256,13 @@ export const ownerDashboardRoutes = [
       //     { path: ':id/edit', element: <LegacyPeepRecordEditRedirect /> },
       //   ],
       // },
-      {
-        path: 'floor-plans',
-        children: [
-          { index: true, element: <Navigate to="/owner-dashboard/peep-and-floor-plan/floor-plans" replace /> },
-          { path: 'site/:siteId', element: <LegacySiteRedirect target="floor-plans" /> },
-        ],
-      },
+      // {
+      //   path: 'floor-plans',
+      //   children: [
+      //     { index: true, element: <Navigate to="/owner-dashboard/peep-and-floor-plan/floor-plans" replace /> },
+      //     { path: 'site/:siteId', element: <LegacySiteRedirect target="floor-plans" /> },
+      //   ],
+      // },
       { path: 'org-rollup', element: <Navigate to="/owner-dashboard/peep-and-floor-plan" replace /> },
       { path: "documents", element: <DocumentsPage ownerDashboard /> },
       { path: "documents/categories", element: <DocumentCategoriesPage ownerDashboard /> },

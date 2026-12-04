@@ -55,6 +55,7 @@ export function PeepAddPinView({ ownerDashboard = true }) {
     const [peep, setPeep] = useState(EMPTY_PEEP);
     const [pendingPoint, setPendingPoint] = useState(null);
     const [imgError, setImgError] = useState(false);
+    const [pdfStatus, setPdfStatus] = useState('idle');
 
     const residentsById = useMemo(
         () => RESIDENTS.reduce((acc, resident) => ({ ...acc, [resident.id]: resident }), {}),
@@ -70,9 +71,18 @@ export function PeepAddPinView({ ownerDashboard = true }) {
 
     const isWhoStepValid =
         mode === 'existing' ? !!residentId : !!(newResident.name.trim() && newResident.roomNumber.trim());
-    const canSave = isWhoStepValid && !!pendingPoint && !!floorPlanFile;
+    // A pin may only be placed on a plan the user can actually see.
+    const hasImage = Boolean(floorPlanFile?.imageUrl && !imgError);
+    const hasPdf = Boolean(floorPlanFile?.url || floorPlanFile?.file);
+    const pdfRenderFailed = !hasImage && hasPdf && pdfStatus === 'error';
+    const planRendered = Boolean(
+        floorPlanFile && (hasImage || (hasPdf ? pdfStatus === 'ready' : true))
+    );
+
+    const canSave = isWhoStepValid && !!pendingPoint && !!floorPlanFile && planRendered;
 
     const handlePlanClick = (event) => {
+        if (!planRendered) return;
         const rect = event.currentTarget.getBoundingClientRect();
         setPendingPoint({
             x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
@@ -289,7 +299,7 @@ export function PeepAddPinView({ ownerDashboard = true }) {
                                     aspectRatio: '1.55',
                                     bgcolor: 'common.white',
                                     boxShadow: (theme) => theme.customShadows?.z8,
-                                    cursor: 'crosshair',
+                                    cursor: planRendered ? 'crosshair' : 'default',
                                     overflow: 'hidden',
                                     borderRadius: 1,
                                 }}
@@ -312,12 +322,12 @@ export function PeepAddPinView({ ownerDashboard = true }) {
                                         }}
                                     />
                                 ) : floorPlanFile.url || floorPlanFile.file ? (
-                                    <PdfImageFallback plan={floorPlanFile} />
+                                    <PdfImageFallback plan={floorPlanFile} onStatusChange={setPdfStatus} />
                                 ) : (
                                     <FloorPlanDrawing />
                                 )}
 
-                                {currentPins.map((pin) => {
+                                {planRendered && currentPins.map((pin) => {
                                     const resident = residentsById[pin.residentId];
                                     if (!resident) return null;
                                     return (
@@ -330,7 +340,7 @@ export function PeepAddPinView({ ownerDashboard = true }) {
                                     );
                                 })}
 
-                                {pendingPoint && (
+                                {planRendered && pendingPoint && (
                                     <FloorPlanPin
                                         pin={{
                                             id: 'pending-point-pin',
@@ -355,10 +365,16 @@ export function PeepAddPinView({ ownerDashboard = true }) {
                                 )}
                             </Box>
 
-                            {!pendingPoint && (
-                                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                                    Click anywhere on the plan to drop the pin.
-                                </Typography>
+                            {pdfRenderFailed ? (
+                                <Alert severity="error" sx={{ mt: 1.5 }}>
+                                    This floor plan couldn&apos;t be displayed, so a pin can&apos;t be placed.
+                                </Alert>
+                            ) : (
+                                !pendingPoint && (
+                                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                                        Click anywhere on the plan to drop the pin.
+                                    </Typography>
+                                )
                             )}
                         </>
                     )}

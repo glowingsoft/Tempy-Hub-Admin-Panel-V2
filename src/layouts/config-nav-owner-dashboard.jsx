@@ -76,6 +76,12 @@ export const navDataOwner = [
         icon: ICONS.plan,
         moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN,
       },
+      {
+        title: 'PEEP Questions',
+        path: paths.owner.peepQuestions.root,
+        icon: ICONS.check,
+        moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN,
+      },
       { title: 'Fire Drills', path: paths.owner.fireDrills, icon: ICONS.compliance, moduleSlug: ModuleSlug.FIRE_DRILL_EVACUATION },
       { title: 'Documents', path: paths.owner.documents.root, icon: ICONS.document, moduleSlug: ModuleSlug.DOCUMENTS_ESIGN },
       { title: 'Leave Requests', path: paths.owner.leaveRequests.root, icon: ICONS.calendar, moduleSlug: ModuleSlug.LEAVE },

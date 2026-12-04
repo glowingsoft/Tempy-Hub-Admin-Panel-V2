@@ -41,6 +41,7 @@ import { competenciesApi } from './Reducer/competencies-api';
 import { assignmentsApi } from './Reducer/assignments-api';
 import { visitorApi } from './Reducer/visitor-api';
 import { visitorSurveyApi } from './Reducer/visitor-survey-api';
+import { peepQuestionsApi } from './Reducer/peep-questions-api';
 import { chatsApi } from './Reducer/chats-api';
 import { billingApi } from './Reducer/billing-api';
 import { settingsApi } from './Reducer/settings-api';
@@ -126,6 +127,7 @@ const apiSlices = [
   assignmentsApi,
   visitorApi,
   visitorSurveyApi,
+  peepQuestionsApi,
   chatsApi,
   billingApi,
   settingsApi,
@@ -192,6 +194,7 @@ export const store = configureStore({
     [assignmentsApi.reducerPath]: assignmentsApi.reducer,
     [visitorApi.reducerPath]: visitorApi.reducer,
     [visitorSurveyApi.reducerPath]: visitorSurveyApi.reducer,
+    [peepQuestionsApi.reducerPath]: peepQuestionsApi.reducer,
     [chatsApi.reducerPath]: chatsApi.reducer,
     [billingApi.reducerPath]: billingApi.reducer,
     [settingsApi.reducerPath]: settingsApi.reducer,
@@ -247,6 +250,7 @@ export const store = configureStore({
       assignmentsApi.middleware,
       visitorApi.middleware,
       visitorSurveyApi.middleware,
+      peepQuestionsApi.middleware,
       chatsApi.middleware,
       billingApi.middleware,
       settingsApi.middleware,
