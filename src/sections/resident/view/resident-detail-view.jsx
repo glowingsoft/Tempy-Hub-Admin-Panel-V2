@@ -4,9 +4,12 @@ import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
 
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { EmptyContent } from 'src/components/empty-content';
@@ -21,8 +24,9 @@ import { paths } from 'src/routes/paths';
 import { fDateTime } from 'src/utils/format-time';
 
 import { useGetResidentQuery } from 'src/store/Reducer/residents-api';
-import { useGetPeepRecordsQuery } from 'src/store/Reducer/peep-floor-plan-api';
+import { useGetResidentPeepRecordQuery } from 'src/store/Reducer/peep-floor-plan-api';
 import { getPeepLevelMeta, getPeepRecordById, PEEP_RECORDS } from 'src/sections/peep-records/mocks/data';
+import { PeepQuestionOptionsPreview } from 'src/sections/peep-questions/peep-question-form';
 
 import {
     getMockResidentById,
@@ -55,13 +59,12 @@ export function ResidentDetailView() {
         { skip: !organizationId || !id }
     );
 
-    // Fetch PEEP records from PEEP records API
     const {
-        data: apiPeepData,
+        data: apiPeepRecord,
         isLoading: isPeepLoading,
         isFetching: isPeepFetching,
-    } = useGetPeepRecordsQuery(
-        { organizationId, residentId: id, limit: 100 },
+    } = useGetResidentPeepRecordQuery(
+        { organizationId, residentId: id },
         { skip: !organizationId || !id }
     );
 
@@ -97,23 +100,14 @@ export function ResidentDetailView() {
         );
     }, [id, resident?._id, peepRecordId]);
 
-    const peepRecord = useMemo(() => {
-        if (apiPeepData?.data && Array.isArray(apiPeepData.data)) {
-            const found = apiPeepData.data.find((item) => {
-                const itemResidentId =
-                    (typeof item.resident === 'object' ? (item.resident?._id || item.resident?.id) : null) ||
-                    item.residentId ||
-                    (typeof item.resident === 'string' ? item.resident : null);
-                return String(itemResidentId) === String(id) || String(item._id) === String(id);
-            });
-            if (found) return found;
-        }
-        return (
+    const peepRecord = useMemo(
+        () =>
+            (apiPeepRecord && typeof apiPeepRecord === 'object' ? apiPeepRecord : null) ||
             (typeof resident?.peepRecord === 'object' && resident?.peepRecord ? resident.peepRecord : null) ||
             (typeof resident?.peep === 'object' && resident?.peep ? resident.peep : null) ||
-            mockPeepRecord
-        );
-    }, [apiPeepData, id, resident?.peepRecord, resident?.peep, mockPeepRecord]);
+            mockPeepRecord,
+        [apiPeepRecord, resident?.peepRecord, resident?.peep, mockPeepRecord]
+    );
 
     // This view is mounted under three different dashboards (site manager,
     // line manager, owner) — resolve the right breadcrumb/back links from the
@@ -365,17 +359,39 @@ export function ResidentDetailView() {
                             }
                         />
                         <DetailItem label="Consent Status" value={formatStatus(peepRecord.consentStatus)} />
+                        <DetailItem
+                            label="PEEP Status"
+                            value={
+                                peepRecord.status ? (
+                                    <Label variant="soft" color={peepRecord.status === 'draft' ? 'default' : 'info'}>
+                                        {formatStatus(peepRecord.status)}
+                                    </Label>
+                                ) : null
+                            }
+                        />
+                        <DetailItem label="Zone" value={peepRecord.zone} />
+                        <DetailItem label="Score" value={peepRecord.score} />
                         <DetailItem label="Review Due" value={formatDate(peepRecord.reviewDueAt)} />
                         <DetailItem label="Last Reviewed" value={formatDate(peepRecord.lastReviewedAt)} />
-                        <DetailItem label="Primary Route" value={peepRecord.primaryRoute} />
-                        <DetailItem label="Secondary Route" value={peepRecord.secondaryRoute} />
-                        <DetailItem label="Equipment Required" value={peepRecord.equipmentRequired} />
-                        <DetailItem label="Responsible Staff" value={peepRecord.responsibleStaff} />
-                        <DetailItem
-                            label="Support Needs"
-                            value={peepRecord.supportNeeds || peepRecord.peepSummary}
-                            sx={{ gridColumn: { sm: 'span 2' } }}
-                        />
+                        {peepRecord.primaryRoute && (
+                            <DetailItem label="Primary Route" value={peepRecord.primaryRoute} />
+                        )}
+                        {peepRecord.secondaryRoute && (
+                            <DetailItem label="Secondary Route" value={peepRecord.secondaryRoute} />
+                        )}
+                        {peepRecord.equipmentRequired && (
+                            <DetailItem label="Equipment Required" value={peepRecord.equipmentRequired} />
+                        )}
+                        {peepRecord.responsibleStaff && (
+                            <DetailItem label="Responsible Staff" value={peepRecord.responsibleStaff} />
+                        )}
+                        {(peepRecord.supportNeeds || peepRecord.peepSummary) && (
+                            <DetailItem
+                                label="Support Needs"
+                                value={peepRecord.supportNeeds || peepRecord.peepSummary}
+                                sx={{ gridColumn: { sm: 'span 2' } }}
+                            />
+                        )}
                         {peepRecord.mcaBestInterestNotes && (
                             <DetailItem
                                 label="MCA Best-Interest Notes"
@@ -383,6 +399,8 @@ export function ResidentDetailView() {
                                 sx={{ gridColumn: { sm: 'span 2' } }}
                             />
                         )}
+
+                        <PeepAnswers answers={peepRecord.answers} />
                     </Box>
                 ) : (
                     <EmptyContent
@@ -444,6 +462,133 @@ function DetailItem({ label, value, sx }) {
                 {content}
             </Typography>
         </Stack>
+    );
+}
+
+const ANSWER_TYPE_LABELS = {
+    text: 'Text answer',
+    singleSelect: 'Single choice',
+    multiSelect: 'Multiple choice',
+};
+
+function humanizeKey(value) {
+    if (value === null || value === undefined || value === '') return '';
+    if (/^n[\s_/-]?a$/i.test(String(value))) return 'N/A';
+    const text = String(value)
+        .replace(/[_-]+/g, ' ')
+        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+        .trim();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function PeepAnswers({ answers }) {
+    const list = Array.isArray(answers) ? answers : [];
+
+    const answerOptions = (answer, selected) => {
+        const options = Array.isArray(answer?.options) ? answer.options : [];
+        if (options.length) return options;
+        return selected.map((key) => ({ key, label: humanizeKey(key) }));
+    };
+
+    return (
+        <Box sx={{ gridColumn: { sm: 'span 2' } }}>
+            <Divider sx={{ mb: 2.5, borderStyle: 'dashed' }} />
+
+            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
+                <Typography variant="subtitle1">PEEP questions</Typography>
+                {list.length > 0 && (
+                    <Label variant="soft" color="info">
+                        {list.length} answered
+                    </Label>
+                )}
+            </Stack>
+
+            {!list.length && (
+                <Typography variant="body2" color="text.secondary">
+                    No PEEP questions have been answered for this resident yet.
+                </Typography>
+            )}
+
+            {list.length > 0 && (
+                <Stack spacing={2}>
+                    {list.map((answer, index) => {
+                        const { type } = answer;
+                        const values = Array.isArray(answer.value) ? answer.value : [answer.value];
+                        const filled = values.filter((value) => value !== null && value !== undefined && value !== '');
+
+                        return (
+                            <Card
+                                key={answer.questionId || index}
+                                variant="outlined"
+                                sx={{ overflow: 'hidden', boxShadow: 'none' }}
+                            >
+                                <Stack
+                                    direction="row"
+                                    spacing={1.5}
+                                    alignItems="center"
+                                    sx={{
+                                        px: 2.5,
+                                        py: 1.75,
+                                        bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
+                                        borderLeft: (theme) => `4px solid ${theme.palette.primary.main}`,
+                                    }}
+                                >
+                                    <Label variant="soft" color="primary" sx={{ minWidth: 28, height: 26 }}>
+                                        {index + 1}
+                                    </Label>
+                                    <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        flexWrap="wrap"
+                                        sx={{ flex: 1, minWidth: 0, columnGap: 1.5, rowGap: 0.75 }}
+                                    >
+                                        <Typography variant="h6" color="primary.main">
+                                            {answer.prompt || 'Question'}
+                                        </Typography>
+                                        {ANSWER_TYPE_LABELS[type] && (
+                                            <Label variant="soft" color="info">
+                                                {ANSWER_TYPE_LABELS[type]}
+                                            </Label>
+                                        )}
+                                    </Stack>
+                                </Stack>
+
+                                <Box sx={{ px: 2.5, py: 2, pl: 7 }}>
+                                    {type === 'text' ? (
+                                        <TextField
+                                            size="small"
+                                            disabled
+                                            multiline
+                                            value={filled.length ? filled.join(', ') : '—'}
+                                            sx={{
+                                                width: { xs: 1, sm: 360 },
+                                                '& .MuiInputBase-input.Mui-disabled': {
+                                                    WebkitTextFillColor: 'inherit',
+                                                    color: 'text.primary',
+                                                },
+                                            }}
+                                        />
+                                    ) : (
+                                        <PeepQuestionOptionsPreview
+                                            type={type}
+                                            options={answerOptions(answer, filled)}
+                                            selected={filled}
+                                            dense
+                                        />
+                                    )}
+
+                                    {answer.otherText && (
+                                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                                            Other: {answer.otherText}
+                                        </Typography>
+                                    )}
+                                </Box>
+                            </Card>
+                        );
+                    })}
+                </Stack>
+            )}
+        </Box>
     );
 }
 

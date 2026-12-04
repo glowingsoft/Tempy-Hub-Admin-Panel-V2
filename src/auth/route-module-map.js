@@ -9,6 +9,7 @@ const MODULE_PREFIXES = [
   { prefix: '/messages', moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
   { prefix: '/peep-and-floor-plan', moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN },
   { prefix: '/peep-and-Floor-plan', moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN },
+  { prefix: '/peep-questions', moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN },
   { prefix: '/peep-records', moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN },
   { prefix: '/floor-plans', moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN },
   { prefix: '/org-rollup', moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN },

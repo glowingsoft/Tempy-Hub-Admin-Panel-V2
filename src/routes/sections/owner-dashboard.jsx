@@ -84,6 +84,8 @@ const OwnerSettingsPage = lazy(() => import('src/pages/owner-dashboard/settings.
 // const FloorPlanListPage = lazy(() => import('src/pages/owner-dashboard/floor-plans/list.jsx'));
 const OrgRollupPage = lazy(() => import('src/pages/owner-dashboard/org-rollup.jsx'));
 const SiteDetailPage = lazy(() => import('src/pages/owner-dashboard/peep-and-floor-plan/site-detail.jsx'));
+const PeepQuestionsListPage = lazy(() => import('src/pages/owner-dashboard/peep-and-floor-plan/questions/list.jsx'));
+const PeepQuestionNewEditPage = lazy(() => import('src/pages/owner-dashboard/peep-and-floor-plan/questions/new-edit.jsx'));
 const TempyConnectionPage = lazy(() => import('src/pages/dashboard/active-routes/tempy-connection'));
 const DataUsagePage = lazy(() => import('src/pages/dashboard/active-routes/data-usage'));
 const DataUsageDetailPage = lazy(() => import('src/pages/dashboard/active-routes/data-usage/detail'));
@@ -218,6 +220,14 @@ export const ownerDashboardRoutes = [
         children: [
           { index: true, element: <KioskListPage ownerDashboard /> },
           { path: ':id', element: <KioskDetailPage ownerDashboard /> },
+        ],
+      },
+      {
+        path: 'peep-questions',
+        children: [
+          { index: true, element: <PeepQuestionsListPage /> },
+          { path: 'new', element: <PeepQuestionNewEditPage /> },
+          { path: ':id/edit', element: <PeepQuestionNewEditPage /> },
         ],
       },
       {

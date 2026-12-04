@@ -656,6 +656,11 @@ export const paths = {
         root: `${ROOTS.OWNER_DASHBOARD}/peep-and-floor-plan`,
       },
     },
+    peepQuestions: {
+      root: `${ROOTS.OWNER_DASHBOARD}/peep-questions`,
+      new: `${ROOTS.OWNER_DASHBOARD}/peep-questions/new`,
+      edit: (id) => `${ROOTS.OWNER_DASHBOARD}/peep-questions/${id}/edit`,
+    },
     documents: {
       root: `${ROOTS.OWNER_DASHBOARD}/documents`,
       categories: `${ROOTS.OWNER_DASHBOARD}/documents/categories`,

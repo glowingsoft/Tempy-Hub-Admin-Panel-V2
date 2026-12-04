@@ -14,16 +14,26 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     "email": "james.taylor@example.com",
 //     "phone": "+447700900001",
 //     "photoUrl": "",
-//     "careLevel": "low" | "medium" | "high",
+//     "careLevel": "low" | "medium" | "high" | "incomplete",
 //     "admissionStatus": "admitted" | "pending" | "discharged",
 //     "visitorPasscode": "48213",
+//     "admittedAt": "2026-12-04",
 //     "photographyConsent": true,
-//     "peep": { "peepLevel": "high", "supportNeeds": "...", "primaryRoute": "...", ... }
+//     "peep": {
+//       "peepLevel": "high",
+//       "status": "draft",
+//       "zone": "Ground",
+//       "answers": [
+//         { "questionId": "<text question _id>", "value": "Ground floor west" },
+//         { "questionId": "<singleSelect question _id>", "value": "<option key>" },
+//         { "questionId": "<multiSelect question _id>", "value": ["<option key>"], "otherText": "" }
+//       ]
+//     }
 //   }
 //   response: { "message": "string", "data": Resident }
 //
 // PATCH /admin/residents/:residentId
-//   request: { "careLevel": "low" | "medium" | "high", "roomNumber": "string", "admissionStatus": "admitted" | "pending" | "discharged" }
+//   request: { "careLevel": "low" | "medium" | "high" | "incomplete", "roomNumber": "string", "admissionStatus": "admitted" | "pending" | "discharged" }
 //   response: { "message": "string", "data": Resident }
 //
 // PUT /admin/residents/:residentId/visitor-passcode

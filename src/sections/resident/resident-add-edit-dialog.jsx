@@ -1,5 +1,6 @@
+import dayjs from 'dayjs';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z as zod } from 'zod';
 import { isValidPhoneNumber, isPossiblePhoneNumber } from 'react-phone-number-input/input';
@@ -21,6 +22,11 @@ import { useCreateResidentMutation, useUpdateResidentMutation } from 'src/store/
 import { PEEP_LEVELS } from 'src/sections/active-sections/peen-floor-plan/mocks/data';
 
 import { RESIDENT_ADMISSION_STATUS_OPTIONS } from './mocks/data';
+import {
+    PEEP_ANSWERS_FIELD,
+    ResidentPeepQuestions,
+    getPeepAnswer,
+} from './resident-peep-questions';
 
 // ----------------------------------------------------------------------
 
@@ -29,7 +35,12 @@ const lookupOptionSchema = zod.object({
     label: zod.string(),
 });
 
-const digitsOnly = (value) => String(value || '').replace(/\D/g, '').slice(0, 32);
+const RESIDENT_PEEP_LEVELS = {
+    ...PEEP_LEVELS,
+    incomplete: { label: 'Incomplete PEEP' },
+};
+
+const digitsOnly =(value) => String(value || '').replace(/\D/g, '').slice(0, 32);
 
 const getResidentSchema = (isEdit, ownerDashboard = true) =>
     zod.object({
@@ -70,16 +81,18 @@ const getResidentSchema = (isEdit, ownerDashboard = true) =>
             : zod
                 .string()
                 .trim()
-                .min(1, { message: 'Visitor passcode is required' })
-                .regex(/^\d+$/, { message: 'Passcode must contain numbers only' })
-                .min(4, { message: 'Passcode must be at least 4 digits' })
-                .max(32, { message: 'Passcode cannot exceed 32 digits' }),
+                .refine((value) => !value || /^\d+$/.test(value), {
+                    message: 'Passcode must contain numbers only',
+                })
+                .refine((value) => !value || value.length >= 4, {
+                    message: 'Passcode must be at least 4 digits',
+                })
+                .refine((value) => !value || value.length <= 32, {
+                    message: 'Passcode cannot exceed 32 digits',
+                }),
         admissionStatus: zod.string().min(1, { message: 'Admission status is required' }),
-        supportNeeds: zod.string().optional().or(zod.literal('')),
-        primaryRoute: zod.string().optional().or(zod.literal('')),
-        secondaryRoute: zod.string().optional().or(zod.literal('')),
-        equipmentRequired: zod.string().optional().or(zod.literal('')),
-        responsibleStaff: zod.string().optional().or(zod.literal('')),
+        admissionDate: zod.union([zod.string(), zod.null()]).optional(),
+        [PEEP_ANSWERS_FIELD]: zod.record(zod.any()).optional(),
     });
 
 const mapLookupOption = (item) => ({
@@ -159,17 +172,15 @@ export function ResidentAddEditDialog({
             admissionStatus:
                 currentResident?.admissionStatus ||
                 (currentResident?.status === 'inactive' ? 'discharged' : 'admitted'),
-            supportNeeds: '',
-            primaryRoute: '',
-            secondaryRoute: '',
-            equipmentRequired: '',
-            responsibleStaff: '',
+            admissionDate: currentResident?.admissionDate || null,
+            [PEEP_ANSWERS_FIELD]: {},
         }),
         [currentResident, defaultBranchId, defaultBranchName, ownerDashboard]
     );
 
     const methods = useForm({
-        mode: 'onTouched',
+        mode: 'onSubmit',
+        reValidateMode: 'onChange',
         resolver: zodResolver(schema),
         defaultValues,
     });
@@ -178,9 +189,12 @@ export function ResidentAddEditDialog({
     const [updateResident, { isLoading: isUpdating }] = useUpdateResidentMutation();
     const isSaving = methods.formState.isSubmitting || isCreating || isUpdating;
 
+    const [peepQuestions, setPeepQuestions] = useState([]);
+
     useEffect(() => {
         if (open) {
             methods.reset(defaultValues);
+            setPeepQuestions([]);
         }
     }, [open, defaultValues, methods]);
 
@@ -213,6 +227,25 @@ export function ResidentAddEditDialog({
                 return;
             }
 
+            const answers = [];
+            let zone;
+
+            peepQuestions.forEach((question) => {
+                const answer = getPeepAnswer(data[PEEP_ANSWERS_FIELD], question._id) || {};
+                const value = typeof answer.value === 'string' ? answer.value.trim() : answer.value;
+                const hasValue = Array.isArray(value) ? value.length > 0 : Boolean(value);
+
+                if (!hasValue) return;
+
+                if (question.key === 'zone' && typeof value === 'string') zone = value;
+
+                answers.push({
+                    questionId: question._id,
+                    value,
+                    ...(question.allowOther && { otherText: (answer.otherText || '').trim() }),
+                });
+            });
+
             const result = await createResident({
                 organizationId,
                 branchId:
@@ -224,14 +257,16 @@ export function ResidentAddEditDialog({
                 roomNumber: data.roomNumber.trim(),
                 careLevel: data.careLevel,
                 admissionStatus: data.admissionStatus || 'admitted',
-                visitorPasscode: data.visitorPasscode.trim(),
+                ...(data.visitorPasscode?.trim() && { visitorPasscode: data.visitorPasscode.trim() }),
+                ...(data.admissionDate &&
+                    dayjs(data.admissionDate).isValid() && {
+                        admittedAt: dayjs(data.admissionDate).format('YYYY-MM-DD'),
+                    }),
                 peep: {
                     peepLevel: data.careLevel,
-                    supportNeeds: (data.supportNeeds || '').trim(),
-                    primaryRoute: (data.primaryRoute || '').trim(),
-                    secondaryRoute: (data.secondaryRoute || '').trim(),
-                    equipmentRequired: (data.equipmentRequired || '').trim(),
-                    responsibleStaff: (data.responsibleStaff || '').trim(),
+                    status: 'draft',
+                    ...(zone && { zone }),
+                    ...(answers.length && { answers }),
                 },
             }).unwrap();
 
@@ -246,7 +281,23 @@ export function ResidentAddEditDialog({
     });
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+        <Dialog
+            open={open}
+            onClose={handleClose}
+            maxWidth="md"
+            fullWidth
+            scroll="paper"
+            PaperProps={{
+                sx: {
+                    '& > form': {
+                        display: 'flex',
+                        flexDirection: 'column',
+                        minHeight: 0,
+                        overflow: 'hidden',
+                    },
+                },
+            }}
+        >
             <Form methods={methods} onSubmit={onSubmit}>
                 <DialogTitle>
                     {isEdit
@@ -261,6 +312,7 @@ export function ResidentAddEditDialog({
                                 <Field.Text
                                     name="name"
                                     label="Full Name"
+                                    required
                                     placeholder="e.g. James Taylor"
                                     allowNumbers={false}
                                 />
@@ -271,7 +323,7 @@ export function ResidentAddEditDialog({
                             <Grid xs={12}>
                                 <Field.Text
                                     name="email"
-                                    label="Email Address"
+                                    label="Email Address (optional)"
                                     type="email"
                                     placeholder="e.g. james.taylor@example.com"
                                 />
@@ -282,7 +334,7 @@ export function ResidentAddEditDialog({
                             <Grid xs={12} sm={6}>
                                 <Field.Phone
                                     name="phone"
-                                    label="Phone number"
+                                    label="Phone number (optional)"
                                 />
                             </Grid>
                         )}
@@ -291,6 +343,7 @@ export function ResidentAddEditDialog({
                             <Field.Text
                                 name="roomNumber"
                                 label="Room Number"
+                                required
                                 placeholder="e.g. 106"
                             />
                         </Grid>
@@ -300,7 +353,7 @@ export function ResidentAddEditDialog({
                                 {ownerDashboard ? (
                                     <Field.InfiniteAutocomplete
                                         name="branchId"
-                                        label="Site"
+                                        label="Site *"
                                         placeholder="Search sites"
                                         useQuery={useGetBranchesQuery}
                                         queryArgs={lookupQueryArgs}
@@ -330,17 +383,17 @@ export function ResidentAddEditDialog({
                         )}
 
                         <Grid xs={12} sm={6}>
-                            <Field.Select name="careLevel" label="PEEP Level">
-                                {Object.entries(PEEP_LEVELS).map(([value, level]) => (
+                            <Field.Select name="careLevel" label="PEEP Level" required>
+                                {Object.entries(RESIDENT_PEEP_LEVELS).map(([value, level]) => (
                                     <MenuItem key={value} value={value}>
-                                        {level.label} - {level.description}
+                                        {level.description ? `${level.label} - ${level.description}` : level.label}
                                     </MenuItem>
                                 ))}
                             </Field.Select>
                         </Grid>
 
                         <Grid xs={12} sm={6}>
-                            <Field.Select name="admissionStatus" label="Admission Status">
+                            <Field.Select name="admissionStatus" label="Admission Status" required>
                                 {RESIDENT_ADMISSION_STATUS_OPTIONS.map((option) => (
                                     <MenuItem key={option.value} value={option.value}>
                                         {option.label}
@@ -351,12 +404,12 @@ export function ResidentAddEditDialog({
 
                         {!isEdit && (
                             <>
-                                <Grid xs={12}>
+                                <Grid xs={12} sm={6}>
                                     <Field.Text
                                         name="visitorPasscode"
-                                        label="Visitor Passcode / Security PIN"
+                                        label="Visitor Passcode / Security PIN (optional)"
                                         placeholder={randomPlaceholder}
-                                        helperText="Numbers only (4–32 digits). Required for visitor verification"
+                                        helperText="Numbers only (4–32 digits). Used for visitor verification"
                                         inputProps={{
                                             inputMode: 'numeric',
                                             pattern: '[0-9]*',
@@ -366,7 +419,7 @@ export function ResidentAddEditDialog({
                                         onChange={(event) => {
                                             methods.setValue('visitorPasscode', digitsOnly(event.target.value), {
                                                 shouldDirty: true,
-                                                shouldValidate: true,
+                                                shouldValidate: methods.formState.isSubmitted,
                                             });
                                         }}
                                         onKeyDown={(event) => {
@@ -382,48 +435,18 @@ export function ResidentAddEditDialog({
                                     />
                                 </Grid>
 
+                                <Grid xs={12} sm={6}>
+                                    <Field.DatePicker
+                                        name="admissionDate"
+                                        label="Date of admission (optional)"
+                                        disablePast={false}
+                                    />
+                                </Grid>
+
                                 <Grid xs={12}>
-                                    <Field.Text
-                                        name="supportNeeds"
-                                        label="Support needs"
-                                        multiline
-                                        rows={3}
-                                    />
-                                </Grid>
-
-                                <Grid xs={12} sm={6}>
-                                    <Field.Text
-                                        name="primaryRoute"
-                                        label="Primary route"
-                                        multiline
-                                        rows={3}
-                                    />
-                                </Grid>
-
-                                <Grid xs={12} sm={6}>
-                                    <Field.Text
-                                        name="secondaryRoute"
-                                        label="Secondary route"
-                                        multiline
-                                        rows={3}
-                                    />
-                                </Grid>
-
-                                <Grid xs={12} sm={6}>
-                                    <Field.Text
-                                        name="equipmentRequired"
-                                        label="Equipment required"
-                                        multiline
-                                        rows={3}
-                                    />
-                                </Grid>
-
-                                <Grid xs={12} sm={6}>
-                                    <Field.Text
-                                        name="responsibleStaff"
-                                        label="Responsible staff"
-                                        multiline
-                                        rows={3}
+                                    <ResidentPeepQuestions
+                                        organizationId={organizationId}
+                                        onQuestionsChange={setPeepQuestions}
                                     />
                                 </Grid>
                             </>

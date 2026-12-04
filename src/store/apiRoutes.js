@@ -45,6 +45,10 @@ export const API_ROUTES = {
         `/admin/organizations/${organizationId}/visitor-survey-settings`,
     ORGANIZATION_VISITOR_SURVEY_QUESTIONS: (organizationId) =>
         `/admin/organizations/${organizationId}/visitor-survey-questions`,
+    ORGANIZATION_PEEP_QUESTIONS: (organizationId) =>
+        `/admin/organizations/${organizationId}/peep-questions`,
+    ORGANIZATION_PEEP_QUESTION_BY_ID: (organizationId, peepQuestionId) =>
+        `/admin/organizations/${organizationId}/peep-questions/${peepQuestionId}`,
     ORGANIZATION_VISITOR_FEEDBACK: (organizationId) =>
         `/admin/organizations/${organizationId}/visitor-survey-responses`,
     ORGANIZATION_VISITOR_SURVEY_RESPONSES: (organizationId) =>
@@ -191,6 +195,8 @@ export const API_ROUTES = {
     ORGANIZATION_PEEP_RECORDS: (organizationId) =>
         `/admin/organizations/${organizationId}/peep-records`,
     // PEEP_RECORD_BY_ID: (peepRecordId) => `/admin/peep-records/${peepRecordId}`,
+    ORGANIZATION_RESIDENT_PEEP_RECORD: (organizationId, residentId) =>
+        `/admin/organizations/${organizationId}/residents/${residentId}/peep-record`,
     ORGANIZATION_FLOOR_PLANS: (organizationId) =>
         `/admin/organizations/${organizationId}/floor-plans`,
     FLOOR_PLAN_BY_ID: (floorPlanId) => `/admin/floor-plans/${floorPlanId}`,
