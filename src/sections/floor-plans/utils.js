@@ -5,6 +5,15 @@ const ALLOWED_IMAGE_TYPES = {
   '.webp': 'image/webp',
 };
 
+// Max size of the floor plan file the user selects (PDF or image), checked before any PDF conversion.
+export const MAX_FLOOR_PLAN_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+export const FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE =
+  'The file is larger than 5 MB. Please upload a PDF or image of 5 MB or less.';
+
+export function isFloorPlanFileTooLarge(file) {
+  return Boolean(file) && file.size > MAX_FLOOR_PLAN_FILE_SIZE;
+}
+
 export function isPdfFile(file) {
   if (!file) return false;
   const name = file?.name?.toLowerCase() || '';

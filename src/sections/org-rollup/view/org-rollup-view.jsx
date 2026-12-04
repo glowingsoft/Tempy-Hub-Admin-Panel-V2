@@ -470,7 +470,7 @@ export function OrgRollupView({ ownerDashboard = true }) {
                             View PEEP Records
                         </Button> */}
 
-                        <Button
+                        {/* <Button
                             component={RouterLink}
                             href={
                                 branchId && branchId !== ALL_BRANCHES_VALUE
@@ -484,7 +484,7 @@ export function OrgRollupView({ ownerDashboard = true }) {
                             startIcon={<Iconify icon="solar:layers-bold" />}
                         >
                             View Floor Plans
-                        </Button>
+                        </Button> */}
                     </Stack>
                 }
                 sx={{ mb: { xs: 3, md: 5 } }}

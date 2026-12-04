@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
@@ -9,6 +9,8 @@ import Grid from '@mui/material/Unstable_Grid2';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import { useCanManage } from 'src/auth/hooks';
+import { ModuleSlug } from 'src/auth/permissions';
 import { useParams } from 'src/routes/hooks';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -18,12 +20,15 @@ import { Iconify } from 'src/components/iconify';
 import { Label } from 'src/components/label';
 import { LoadingScreen } from 'src/components/loading-screen';
 
+import { useBoolean } from 'src/hooks/use-boolean';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { getOwnerOrganizationId } from 'src/sections/branch/utils';
 import { useGetPeepFloorSummaryQuery } from 'src/store/Reducer/peep-floor-plan-api';
 import { mockBranches } from 'src/sections/branch/mocks/data';
 import { PEEP_RECORDS } from 'src/sections/peep-records/mocks/data';
-import { mockFloors, getFloorStatusMeta } from 'src/sections/floor-plans/mocks/data';
+import { createMockFloor, mockFloors, getFloorStatusMeta } from 'src/sections/floor-plans/mocks/data';
+import { FloorCreateModal } from 'src/sections/floor-plans/floor-create-modal';
+import { FloorPlanTableCard } from 'src/sections/floor-plans/floor-plan-table-card';
 import { AnalyticsCurrentVisits } from 'src/sections/overview/analytics/analytics-current-visits';
 import { getAssignedBranch } from './utils';
 
@@ -34,10 +39,10 @@ const EMPTY_LEVELS = { low: 0, medium: 0, high: 0, total: 0 };
 export function OrgRollupSiteDetail({
   site: siteProp,
   levels: levelsProp,
-  floorsSummary: floorsSummaryProp,
   ownerDashboard = true,
 }) {
   const theme = useTheme();
+  const canManagePeep = useCanManage(ModuleSlug.PEEP_FLOOR_PLAN);
   const params = useParams();
   const currentSiteId = siteProp?._id || params.siteId;
   const base = ownerDashboard ? paths.owner : paths.siteManager;
@@ -51,7 +56,7 @@ export function OrgRollupSiteDetail({
     ownerDashboard || Boolean(assignedBranchId && currentSiteId === assignedBranchId);
 
   // Fetch site-scoped PEEP & floor summary
-  const { data: summaryData, isLoading } = useGetPeepFloorSummaryQuery(
+  const { data: summaryData, isLoading, refetch: refetchSummary } = useGetPeepFloorSummaryQuery(
     {
       organizationId,
       branchId: currentSiteId,
@@ -103,7 +108,6 @@ export function OrgRollupSiteDetail({
   }, [levelsProp, summaryData, currentSiteId, ownerDashboard]);
 
   const floorPlansList = useMemo(() => {
-    if (floorsSummaryProp?.floors) return floorsSummaryProp.floors;
     if (Array.isArray(summaryData?.floorPlans)) {
       return summaryData.floorPlans;
     }
@@ -117,7 +121,24 @@ export function OrgRollupSiteDetail({
     if (!ownerDashboard) return [];
 
     return mockFloors.filter((f) => f.branchId === currentSiteId);
-  }, [floorsSummaryProp, summaryData, currentSiteId, ownerDashboard]);
+  }, [summaryData, currentSiteId, ownerDashboard]);
+
+  // --- Add floor ------------------------------------------------------------
+  const createOpen = useBoolean();
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Mirrors the Floor Plans page: the table refreshes via the FloorPlans tag,
+  // the summary (right-side floor list) lives in another slice so refetch it.
+  const handleCreateSuccess = useCallback(
+    (payload) => {
+      createMockFloor(payload);
+      setReloadKey((key) => key + 1);
+      if (organizationId && currentSiteId && siteManagerSiteAllowed) {
+        refetchSummary();
+      }
+    },
+    [organizationId, currentSiteId, siteManagerSiteAllowed, refetchSummary]
+  );
 
   if (!siteManagerSiteAllowed) {
     return (
@@ -204,27 +225,26 @@ export function OrgRollupSiteDetail({
           { name: site.name },
         ]}
         action={
-          <Stack direction={{ md: 'row', xs: 'column' }} spacing={1.5}>
-            {/* <Button
-              component={RouterLink}
-              href={base.peepAndFloorPlans.records.bySite(site._id || currentSiteId)}
-              variant="outlined"
-              color="primary"
-              startIcon={<Iconify icon="solar:users-group-rounded-bold" />}
-            >
-              View PEEP Records
-            </Button> */}
+          canManagePeep && (
             <Button
-              component={RouterLink}
-              href={base.peepAndFloorPlans.floorPlans.bySite(site._id || currentSiteId)}
               variant="contained"
               color="primary"
-              startIcon={<Iconify icon="solar:layers-bold" />}
+              onClick={createOpen.onTrue}
+              startIcon={<Iconify icon="mingcute:add-line" />}
             >
-              View Floor Plans
+              Add Floor
             </Button>
-          </Stack>
+          )
         }
+      />
+
+      <FloorPlanTableCard
+        ownerDashboard={ownerDashboard}
+        organizationId={organizationId}
+        branchId={site._id || currentSiteId}
+        canManage={canManagePeep}
+        reloadKey={reloadKey}
+        sx={{ mb: 3 }}
       />
 
       <Card>
@@ -288,6 +308,16 @@ export function OrgRollupSiteDetail({
           </Grid>
         </Box>
       </Card>
+
+      <FloorCreateModal
+        open={createOpen.value}
+        onClose={createOpen.onFalse}
+        siteOptions={[{ value: site._id || currentSiteId, label: site.name }]}
+        defaultBranchId={site._id || currentSiteId}
+        ownerDashboard={ownerDashboard}
+        lockSite
+        onSuccess={handleCreateSuccess}
+      />
     </DashboardContent>
   );
 }

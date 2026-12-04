@@ -53,9 +53,9 @@ export const BranchSchema = zod.object({
   address: zod.string().optional(),
   assemblyPoint: zod.string().optional(),
   carerCallPhone: zod
-    .string({ required_error: 'Phone number is required!' })
-    .min(1, { message: 'Phone number is required!' })
-    .refine((val) => isPossiblePhoneNumber(val), { message: 'Invalid phone number!' }),
+    .string({ required_error: 'Carer call phone is required!' })
+    .min(1, { message: 'Carer call phone is required!' })
+    .refine((val) => isPossiblePhoneNumber(val), { message: 'Invalid carer call phone!' }),
   // Settings
   enableBreaks: zod.boolean(),
   enableLeaveRequests: zod.boolean(),
@@ -294,8 +294,10 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
             <Field.Text name="assemblyPoint" label="Assembly point" />
             <Field.Phone
               name="carerCallPhone"
-              label="Phone number"
-              placeholder="Enter phone number"
+              label="Carer call phone"
+              placeholder="Enter carer call phone"
+              international
+              withCountryCallingCode
             />
 
             <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
