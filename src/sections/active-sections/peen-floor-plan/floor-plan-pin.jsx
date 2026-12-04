@@ -20,10 +20,13 @@ export function FloorPlanPin({
   onDragEnd,
   onDragCancel,
   onClick,
+  onDoubleClick,
 }) {
   const [isDragging, setIsDragging] = useState(false);
   const dragStateRef = useRef(null);
   const lastWasMovedRef = useRef(false);
+  // Time the last drag ended, so a drag followed by a quick click never counts as a double-click.
+  const lastDragEndAtRef = useRef(0);
 
   const normalizedPeepLevel = String(resident?.peepLevel || '').trim().toLowerCase();
   const color = PIN_COLORS[normalizedPeepLevel] || 'grey.500';
@@ -81,6 +84,7 @@ export function FloorPlanPin({
     setIsDragging(false);
 
     if (wasMoved) {
+      lastDragEndAtRef.current = Date.now();
       if (onDragEnd) {
         onDragEnd(pin, event.clientX, event.clientY);
       }
@@ -118,15 +122,31 @@ export function FloorPlanPin({
     }
   };
 
+  const handleDoubleClick = (event) => {
+    event.stopPropagation();
+    if (!onDoubleClick) return;
+
+    const dragInProgress = isDragging || dragStateRef.current?.hasMoved;
+    const draggedRecently = Date.now() - lastDragEndAtRef.current < 600;
+    if (dragInProgress || draggedRecently) return;
+
+    onDoubleClick(event);
+  };
+
+  const tooltipTitle = `Room ${resident.roomNumber} · ${resident.name}${
+    onDoubleClick ? ' — double-click to open resident' : ''
+  }`;
+
   return (
     <Tooltip
-      title={`Room ${resident.roomNumber} · ${resident.name}`}
+      title={tooltipTitle}
       placement="top"
       open={isDragging ? false : undefined}
       disableHoverListener={isDragging}
     >
       <Box
         onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

@@ -232,6 +232,15 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
     setSelectedResident(resident);
   };
 
+  // Double-click a pin → resident detail. Only for real (API) floor plans in the
+  // owner / site-manager dashboards, where the pin's resident id is the API _id.
+  const canOpenResident = Boolean(base?.residents?.detail && floorPlanId);
+  const handlePinDoubleClick = (resident) => {
+    const residentId = resident?.residentId || resident?.id;
+    if (!canOpenResident || !residentId) return;
+    router.push(base.residents.detail(residentId));
+  };
+
   const handlePinMove = async ({ pin, x, y }) => {
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) {
       toast.error('Pin coordinates are invalid.');
@@ -376,6 +385,7 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
           }}
           onPlanClick={handlePlanClick}
           onPinClick={handlePinClick}
+          onPinDoubleClick={canOpenResident ? handlePinDoubleClick : undefined}
           onPinMove={canManagePeep ? handlePinMove : undefined}
           onDeletePin={canManagePeep ? setPinToDelete : undefined}
           isDeletingPin={isDeletingPin}

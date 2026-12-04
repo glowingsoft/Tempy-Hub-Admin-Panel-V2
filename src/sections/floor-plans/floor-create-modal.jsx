@@ -21,7 +21,13 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useCreateFloorMutation } from 'src/store/Reducer/floor-plans-api';
 import { useUploadFileMutation } from 'src/store/Reducer/upload-api';
-import { isAllowedFloorPlanFile, isPdfFile } from 'src/sections/floor-plans/utils';
+import {
+  FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE,
+  MAX_FLOOR_PLAN_FILE_SIZE,
+  isAllowedFloorPlanFile,
+  isFloorPlanFileTooLarge,
+  isPdfFile,
+} from 'src/sections/floor-plans/utils';
 import { convertPdfToImage } from 'src/utils/pdf-to-image';
 
 // ----------------------------------------------------------------------
@@ -43,7 +49,22 @@ const FloorSchema = zod.object({
 
 // A floor requires a name and site. An optional floor-plan image (PNG/JPG/WebP)
 // is uploaded to S3 first, then its object key is stored with the floor record.
-export function FloorCreateModal({ open, onClose, siteOptions, defaultBranchId, onSuccess, ownerDashboard = true }) {
+// Diagnostics helper for the floor plan upload console logs.
+const formatMB = (bytes) => `${((bytes || 0) / (1024 * 1024)).toFixed(2)} MB`;
+
+/**
+ * @param {boolean} lockSite - keep the Site field fixed to defaultBranchId (e.g. when opened from a site's own page)
+ */
+export function FloorCreateModal({
+  open,
+  onClose,
+  siteOptions,
+  defaultBranchId,
+  onSuccess,
+  ownerDashboard = true,
+  lockSite = false,
+}) {
+  const siteSelectable = ownerDashboard && !lockSite;
   // Resolve organizationId the same way every other modal does —
   // from the authenticated user context, not as a prop.
   const { organizationId } = useCurrentOrganization();
@@ -94,11 +115,24 @@ export function FloorCreateModal({ open, onClose, siteOptions, defaultBranchId, 
     const file = acceptedFiles?.[0];
     if (!file) return;
 
+    console.log(
+      `[Floor plan upload] Add Floor — file dropped: ${file.name} | type: ${file.type || 'unknown'} | size: ${formatMB(file.size)} | PDF: ${isPdfFile(file)}`
+    );
+
     if (!(await isAllowedFloorPlanFile(file))) {
       setUploadedFile(null);
       setOriginalPdfFile(null);
       setFileError('Choose a valid JPG, PNG, or WebP image, or a PDF document.');
       toast.error('Only JPG, PNG, WebP image files or PDF documents are allowed.');
+      return;
+    }
+
+    // Size check on the selected file, before a PDF is converted.
+    if (isFloorPlanFileTooLarge(file)) {
+      setUploadedFile(null);
+      setOriginalPdfFile(null);
+      setFileError(FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE);
+      toast.error(FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE);
       return;
     }
 
@@ -110,6 +144,11 @@ export function FloorCreateModal({ open, onClose, siteOptions, defaultBranchId, 
         if (!result?.blob) {
           throw new Error('Failed to convert PDF to image.');
         }
+
+        // Diagnostics: how big the PDF becomes once converted to the PNG we upload.
+        console.log(
+          `[Floor plan upload] Add Floor — PDF converted: ${formatMB(file.size)} PDF → ${formatMB(result.blob.size)} PNG (×${(result.blob.size / file.size).toFixed(1)}) | pages: ${result.numPages} | ${Math.round(result.width)}×${Math.round(result.height)} px`
+        );
 
         const convertedFile = new File(
           [result.blob],
@@ -154,6 +193,9 @@ export function FloorCreateModal({ open, onClose, siteOptions, defaultBranchId, 
       let imageUrl;
 
       if (uploadedFile) {
+        console.log(
+          `[Floor plan upload] Add Floor — sending to /upload/s3: ${uploadedFile.name} | type: ${uploadedFile.type} | size: ${formatMB(uploadedFile.size)}`
+        );
         const uploadResult = await uploadFile(uploadedFile).unwrap();
         imageUrl = uploadResult.key ?? '';
       }
@@ -191,8 +233,8 @@ export function FloorCreateModal({ open, onClose, siteOptions, defaultBranchId, 
               useQuery={useGetBranchesQuery}
               queryArgs={{ organizationId }}
               mapOption={mapBranchOption}
-              enabled={open && Boolean(organizationId) && ownerDashboard}
-              disabled={!ownerDashboard}
+              enabled={open && Boolean(organizationId) && siteSelectable}
+              disabled={!siteSelectable}
             />
 
             {/* Floor name */}
@@ -213,11 +255,19 @@ export function FloorCreateModal({ open, onClose, siteOptions, defaultBranchId, 
                   'image/webp': ['.webp'],
                   'application/pdf': ['.pdf'],
                 }}
+                maxSize={MAX_FLOOR_PLAN_FILE_SIZE}
                 onDrop={handleDrop}
-                onDropRejected={() => {
+                onDropRejected={(rejections) => {
                   setUploadedFile(null);
                   setOriginalPdfFile(null);
-                  setFileError('Choose a JPG, PNG, or WebP image, or a PDF file.');
+                  const tooLarge = rejections?.some((rejection) =>
+                    rejection.errors?.some((error) => error.code === 'file-too-large')
+                  );
+                  setFileError(
+                    tooLarge
+                      ? FLOOR_PLAN_FILE_TOO_LARGE_MESSAGE
+                      : 'Choose a JPG, PNG, or WebP image, or a PDF file.'
+                  );
                 }}
                 onDelete={handleRemoveFile}
                 helperText={
@@ -227,7 +277,7 @@ export function FloorCreateModal({ open, onClose, siteOptions, defaultBranchId, 
                   >
                     {fileError
                       ? fileError
-                      : 'Choose an image (*.jpeg, *.jpg, *.png, *.webp) or PDF (*.pdf)'}
+                      : 'Choose an image (*.jpeg, *.jpg, *.png, *.webp) or PDF (*.pdf), max 5 MB'}
                   </Typography>
                 }
               />
