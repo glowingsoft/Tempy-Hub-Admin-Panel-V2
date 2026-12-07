@@ -14,13 +14,12 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     "email": "james.taylor@example.com",
 //     "phone": "+447700900001",
 //     "photoUrl": "",
-//     "careLevel": "low" | "medium" | "high" | "incomplete",
 //     "admissionStatus": "admitted" | "pending" | "discharged",
 //     "visitorPasscode": "48213",
 //     "admittedAt": "2026-12-04",
 //     "photographyConsent": true,
+//     "peepLevel": "low" | "medium" | "high" | null,   // from the answer to question 13 (dependencyLevel)
 //     "peep": {
-//       "peepLevel": "high",
 //       "status": "draft",
 //       "zone": "Ground",
 //       "answers": [
@@ -32,8 +31,23 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //   }
 //   response: { "message": "string", "data": Resident }
 //
+// GET /admin/residents/:residentId
+//   response: { "message": "string", "data": Resident }
+//   Resident also carries:
+//     "branch": { _id, name, code },
+//     "peep": { _id, peepLevel, status, zone, score, consentStatus, reviewDueAt, lastReviewedAt,
+//       "answers": [{ questionId, key, prompt, type, value, otherText, score }],
+//       "questions": [{ _id, key, prompt, type, options: [{ key, label, score, exclusive }], allowOther, sortOrder }] }
+//
 // PATCH /admin/residents/:residentId
-//   request: { "careLevel": "low" | "medium" | "high" | "incomplete", "roomNumber": "string", "admissionStatus": "admitted" | "pending" | "discharged" }
+//   request (same fields as POST, without branchId / visitorPasscode — the site can't be changed):
+//   {
+//     "name": "string", "email": "string", "phone": "string", "roomNumber": "string",
+//     "admissionStatus": "admitted" | "pending" | "discharged",
+//     "admittedAt": "2026-12-04",
+//     "peepLevel": "low" | "medium" | "high" | null,
+//     "peep": { "status": "draft", "zone"?: "string", "answers"?: [{ questionId, value, otherText? }] }
+//   }
 //   response: { "message": "string", "data": Resident }
 //
 // PUT /admin/residents/:residentId/visitor-passcode

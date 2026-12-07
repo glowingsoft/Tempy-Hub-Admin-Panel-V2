@@ -69,7 +69,10 @@ export function StaffMyResidentDetailView() {
     RESIDENT_ADMISSION_STATUS_OPTIONS.find((option) => option.value === resident?.admissionStatus) ||
     null;
   const careLevel =
-    RESIDENT_CARE_LEVEL_OPTIONS.find((option) => option.value === resident?.careLevel) || null;
+    RESIDENT_CARE_LEVEL_OPTIONS.find(
+      (option) =>
+        option.value === (resident?.peep?.level || resident?.peep?.peepLevel || resident?.careLevel)
+    ) || null;
   const familyMembers = resident?.familyMembers || [];
 
   const handleBack = () => router.push(paths.staff.familyEngagement.myResidents);

@@ -37,7 +37,8 @@ export function ResidentTableRow({
     const status =
         RESIDENT_ADMISSION_STATUS_OPTIONS.find((option) => option.value === statusValue) ||
         RESIDENT_STATUS_OPTIONS.find((option) => option.value === statusValue);
-    const careLevel = RESIDENT_CARE_LEVEL_OPTIONS.find((option) => option.value === row.careLevel);
+    const peepLevel = row.peep?.level || row.peep?.peepLevel || row.careLevel;
+    const careLevel = RESIDENT_CARE_LEVEL_OPTIONS.find((option) => option.value === peepLevel);
     const branchName = row.branch?.name || row.branchName || row.branch || '—';
 
     // Shared across the site manager, line manager and owner dashboards, so

@@ -195,8 +195,6 @@ export const API_ROUTES = {
     ORGANIZATION_PEEP_RECORDS: (organizationId) =>
         `/admin/organizations/${organizationId}/peep-records`,
     // PEEP_RECORD_BY_ID: (peepRecordId) => `/admin/peep-records/${peepRecordId}`,
-    ORGANIZATION_RESIDENT_PEEP_RECORD: (organizationId, residentId) =>
-        `/admin/organizations/${organizationId}/residents/${residentId}/peep-record`,
     ORGANIZATION_FLOOR_PLANS: (organizationId) =>
         `/admin/organizations/${organizationId}/floor-plans`,
     FLOOR_PLAN_BY_ID: (floorPlanId) => `/admin/floor-plans/${floorPlanId}`,
