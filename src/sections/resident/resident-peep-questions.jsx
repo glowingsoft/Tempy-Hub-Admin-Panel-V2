@@ -37,7 +37,7 @@ const emptyAnswer = (question) => ({
 
 // ----------------------------------------------------------------------
 
-export function ResidentPeepQuestions({ organizationId, onQuestionsChange }) {
+export function ResidentPeepQuestions({ organizationId, onQuestionsChange, initialQuestions, initialAnswers }) {
   const { control, setValue, getValues } = useFormContext();
 
   const [expanded, setExpanded] = useState(false);
@@ -46,19 +46,37 @@ export function ResidentPeepQuestions({ organizationId, onQuestionsChange }) {
 
   const sortedQuestions = useMemo(() => [...questions].sort(bySortOrder), [questions]);
 
+  const applyQuestions = (list) => {
+    const saved = new Map(
+      (Array.isArray(initialAnswers) ? initialAnswers : []).map((answer) => [String(answer.questionId), answer])
+    );
+
+    const answers = {};
+    list.forEach((question) => {
+      const empty = emptyAnswer(question);
+      const previous = saved.get(String(question._id));
+      answers[`id_${question._id}`] = previous
+        ? {
+            value: previous.value ?? empty.value,
+            otherText: previous.otherText || '',
+          }
+        : empty;
+    });
+
+    setValue(PEEP_ANSWERS_FIELD, answers);
+    setQuestions(list);
+    onQuestionsChange?.(list);
+  };
+
   const loadQuestions = async () => {
+    if (Array.isArray(initialQuestions) && initialQuestions.length) {
+      applyQuestions(initialQuestions.filter((question) => question.active !== false));
+      return;
+    }
+
     try {
       const data = await fetchQuestions({ organizationId, includeInactive: false }, true).unwrap();
-      const list = Array.isArray(data) ? data : [];
-
-      const answers = {};
-      list.forEach((question) => {
-        answers[`id_${question._id}`] = emptyAnswer(question);
-      });
-
-      setValue(PEEP_ANSWERS_FIELD, answers);
-      setQuestions(list);
-      onQuestionsChange?.(list);
+      applyQuestions(Array.isArray(data) ? data : []);
     } catch {
       setQuestions([]);
       onQuestionsChange?.([]);

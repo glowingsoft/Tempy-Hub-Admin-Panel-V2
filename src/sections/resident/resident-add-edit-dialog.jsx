@@ -12,14 +12,18 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
+import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { Field, Form } from 'src/components/hook-form';
 import { toast } from 'src/components/snackbar';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
-import { useCreateResidentMutation, useUpdateResidentMutation } from 'src/store/Reducer/residents-api';
-import { PEEP_LEVELS } from 'src/sections/active-sections/peen-floor-plan/mocks/data';
+import {
+    useCreateResidentMutation,
+    useGetResidentQuery,
+    useUpdateResidentMutation,
+} from 'src/store/Reducer/residents-api';
 
 import { RESIDENT_ADMISSION_STATUS_OPTIONS } from './mocks/data';
 import {
@@ -35,10 +39,16 @@ const lookupOptionSchema = zod.object({
     label: zod.string(),
 });
 
-const RESIDENT_PEEP_LEVELS = {
-    ...PEEP_LEVELS,
-    incomplete: { label: 'Incomplete PEEP' },
-};
+// PEEP question 13 "Select the level of dependency" — its answer is sent as the top-level peepLevel.
+const PEEP_LEVEL_QUESTION_ID = '6b12a0e41460a12b0107fc19';
+const PEEP_LEVEL_QUESTION_KEY = 'dependencyLevel';
+const PEEP_LEVEL_VALUES = ['low', 'medium', 'high'];
+
+const isPeepLevelQuestion = (question) =>
+    String(question?._id ?? question?.questionId) === PEEP_LEVEL_QUESTION_ID ||
+    question?.key === PEEP_LEVEL_QUESTION_KEY;
+
+const toPeepLevel = (value) => (PEEP_LEVEL_VALUES.includes(value) ? value : null);
 
 const digitsOnly =(value) => String(value || '').replace(/\D/g, '').slice(0, 32);
 
@@ -70,12 +80,12 @@ const getResidentSchema = (isEdit, ownerDashboard = true) =>
                 }
             ),
         roomNumber: zod.string().trim().min(1, { message: 'Room number is required' }),
-        careLevel: zod.string().min(1, { message: 'PEEP level is required' }),
         branchId: isEdit || !ownerDashboard
             ? zod.any().optional()
             : lookupOptionSchema.nullable().refine((value) => Boolean(value?.value), {
                 message: 'Site is required',
             }),
+        visitorPinEnabled: zod.boolean().optional(),
         visitorPasscode: isEdit
             ? zod.string().optional()
             : zod
@@ -93,6 +103,15 @@ const getResidentSchema = (isEdit, ownerDashboard = true) =>
         admissionStatus: zod.string().min(1, { message: 'Admission status is required' }),
         admissionDate: zod.union([zod.string(), zod.null()]).optional(),
         [PEEP_ANSWERS_FIELD]: zod.record(zod.any()).optional(),
+    }).superRefine((data, ctx) => {
+        // The passcode is only asked for (and required) when the Visitor PIN toggle is on.
+        if (!isEdit && data.visitorPinEnabled && !data.visitorPasscode?.trim()) {
+            ctx.addIssue({
+                code: zod.ZodIssueCode.custom,
+                path: ['visitorPasscode'],
+                message: 'Visitor passcode is required',
+            });
+        }
     });
 
 const mapLookupOption = (item) => ({
@@ -122,6 +141,35 @@ function resolveBranchOption(resident) {
         branchId;
 
     return { value: branchId, label: branchName };
+}
+
+function buildPeepAnswers(questions, formAnswers) {
+    const answers = [];
+    let zone;
+    let peepLevel = null;
+
+    questions.forEach((question) => {
+        const answer = getPeepAnswer(formAnswers, question._id) || {};
+        const value = typeof answer.value === 'string' ? answer.value.trim() : answer.value;
+        const hasValue = Array.isArray(value) ? value.length > 0 : Boolean(value);
+
+        if (!hasValue) return;
+
+        if (question.key === 'zone' && typeof value === 'string') zone = value;
+        if (isPeepLevelQuestion(question)) peepLevel = toPeepLevel(value);
+
+        answers.push({
+            questionId: question._id,
+            value,
+            ...(question.allowOther && { otherText: (answer.otherText || '').trim() }),
+        });
+    });
+
+    return { answers, zone, peepLevel };
+}
+
+function formatAdmittedAt(value) {
+    return value && dayjs(value).isValid() ? dayjs(value).format('YYYY-MM-DD') : null;
 }
 
 function generateRandom4Digits() {
@@ -158,12 +206,12 @@ export function ResidentAddEditDialog({
             email: currentResident?.email || '',
             phone: currentResident?.phone || '',
             roomNumber: currentResident?.roomNumber || '',
-            careLevel: currentResident?.careLevel || 'low',
             branchId: resolveBranchOption(currentResident) || (
                 !ownerDashboard && defaultBranchId
                     ? { value: defaultBranchId, label: defaultBranchName || defaultBranchId }
                     : null
             ),
+            visitorPinEnabled: false,
             visitorPasscode: digitsOnly(
                 currentResident?.visitorPasscode ||
                 currentResident?.securityPassword ||
@@ -172,7 +220,7 @@ export function ResidentAddEditDialog({
             admissionStatus:
                 currentResident?.admissionStatus ||
                 (currentResident?.status === 'inactive' ? 'discharged' : 'admitted'),
-            admissionDate: currentResident?.admissionDate || null,
+            admissionDate: currentResident?.admittedAt || currentResident?.admissionDate || null,
             [PEEP_ANSWERS_FIELD]: {},
         }),
         [currentResident, defaultBranchId, defaultBranchName, ownerDashboard]
@@ -188,8 +236,18 @@ export function ResidentAddEditDialog({
     const [createResident, { isLoading: isCreating }] = useCreateResidentMutation();
     const [updateResident, { isLoading: isUpdating }] = useUpdateResidentMutation();
     const isSaving = methods.formState.isSubmitting || isCreating || isUpdating;
+    const visitorPinEnabled = methods.watch('visitorPinEnabled');
 
     const [peepQuestions, setPeepQuestions] = useState([]);
+
+    // The residents list only returns a PEEP summary, so load the full resident (cached on the
+    // detail page) to get the saved answers and questions for the edit form.
+    const hasFullPeep = Array.isArray(currentResident?.peep?.questions);
+    const { data: fullResident, isFetching: isLoadingPeep } = useGetResidentQuery(
+        { residentId: currentResident?._id, organizationId },
+        { skip: !open || !isEdit || hasFullPeep || !currentResident?._id || !organizationId }
+    );
+    const editPeep = hasFullPeep ? currentResident.peep : fullResident?.peep;
 
     useEffect(() => {
         if (open) {
@@ -198,6 +256,14 @@ export function ResidentAddEditDialog({
         }
     }, [open, defaultValues, methods]);
 
+    // Turning the Visitor PIN toggle off discards any passcode that was typed.
+    useEffect(() => {
+        if (!visitorPinEnabled) {
+            methods.setValue('visitorPasscode', '');
+            methods.clearErrors('visitorPasscode');
+        }
+    }, [visitorPinEnabled, methods]);
+
     const handleClose = () => {
         onClose();
         methods.reset(defaultValues);
@@ -205,13 +271,31 @@ export function ResidentAddEditDialog({
 
     const onSubmit = methods.handleSubmit(async (data) => {
         try {
+            const { answers, zone, peepLevel } = buildPeepAnswers(peepQuestions, data[PEEP_ANSWERS_FIELD]);
+            const admittedAt = formatAdmittedAt(data.admissionDate);
+
             if (isEdit) {
+                const peepSectionOpened = peepQuestions.length > 0;
+                // PEEP section not opened → keep the saved level (from the saved Q13 answer, else the record).
+                const savedPeepLevel =
+                    toPeepLevel(editPeep?.answers?.find(isPeepLevelQuestion)?.value) ||
+                    toPeepLevel(editPeep?.peepLevel ?? editPeep?.level ?? currentResident?.peep?.level);
+
                 const payload = {
                     residentId: currentResident._id,
                     organizationId,
-                    careLevel: data.careLevel,
+                    name: data.name.trim(),
+                    email: data.email.trim().toLowerCase(),
+                    phone: (data.phone || '').trim(),
                     roomNumber: data.roomNumber.trim(),
                     admissionStatus: data.admissionStatus,
+                    ...(admittedAt && { admittedAt }),
+                    peepLevel: peepSectionOpened ? peepLevel : savedPeepLevel,
+                    peep: {
+                        status: editPeep?.status || currentResident?.peep?.status || 'draft',
+                        // Only send answers when the PEEP section was opened, so other edits keep them.
+                        ...(peepSectionOpened && { answers, ...(zone && { zone }) }),
+                    },
                 };
 
                 const result = await updateResident(payload).unwrap();
@@ -219,32 +303,16 @@ export function ResidentAddEditDialog({
                 onSave?.({
                     ...currentResident,
                     ...result,
-                    careLevel: payload.careLevel,
+                    name: payload.name,
+                    email: payload.email,
+                    phone: payload.phone,
                     roomNumber: payload.roomNumber,
                     admissionStatus: payload.admissionStatus,
+                    ...(admittedAt && { admittedAt }),
                 });
                 handleClose();
                 return;
             }
-
-            const answers = [];
-            let zone;
-
-            peepQuestions.forEach((question) => {
-                const answer = getPeepAnswer(data[PEEP_ANSWERS_FIELD], question._id) || {};
-                const value = typeof answer.value === 'string' ? answer.value.trim() : answer.value;
-                const hasValue = Array.isArray(value) ? value.length > 0 : Boolean(value);
-
-                if (!hasValue) return;
-
-                if (question.key === 'zone' && typeof value === 'string') zone = value;
-
-                answers.push({
-                    questionId: question._id,
-                    value,
-                    ...(question.allowOther && { otherText: (answer.otherText || '').trim() }),
-                });
-            });
 
             const result = await createResident({
                 organizationId,
@@ -255,15 +323,12 @@ export function ResidentAddEditDialog({
                 email: data.email.trim().toLowerCase(),
                 phone: (data.phone || '').trim(),
                 roomNumber: data.roomNumber.trim(),
-                careLevel: data.careLevel,
                 admissionStatus: data.admissionStatus || 'admitted',
-                ...(data.visitorPasscode?.trim() && { visitorPasscode: data.visitorPasscode.trim() }),
-                ...(data.admissionDate &&
-                    dayjs(data.admissionDate).isValid() && {
-                        admittedAt: dayjs(data.admissionDate).format('YYYY-MM-DD'),
-                    }),
+                ...(data.visitorPinEnabled &&
+                    data.visitorPasscode?.trim() && { visitorPasscode: data.visitorPasscode.trim() }),
+                ...(admittedAt && { admittedAt }),
+                peepLevel,
                 peep: {
-                    peepLevel: data.careLevel,
                     status: 'draft',
                     ...(zone && { zone }),
                     ...(answers.length && { answers }),
@@ -307,39 +372,33 @@ export function ResidentAddEditDialog({
 
                 <DialogContent dividers>
                     <Grid container spacing={2} sx={{ pt: 1 }}>
-                        {!isEdit && (
-                            <Grid xs={12}>
-                                <Field.Text
-                                    name="name"
-                                    label="Full Name"
-                                    required
-                                    placeholder="e.g. James Taylor"
-                                    allowNumbers={false}
-                                />
-                            </Grid>
-                        )}
+                        <Grid xs={12}>
+                            <Field.Text
+                                name="name"
+                                label="Full Name"
+                                required
+                                placeholder="e.g. James Taylor"
+                                allowNumbers={false}
+                            />
+                        </Grid>
 
-                        {!isEdit && (
-                            <Grid xs={12}>
-                                <Field.Text
-                                    name="email"
-                                    label="Email Address (optional)"
-                                    type="email"
-                                    placeholder="e.g. james.taylor@example.com"
-                                />
-                            </Grid>
-                        )}
+                        <Grid xs={12}>
+                            <Field.Text
+                                name="email"
+                                label="Email Address (optional)"
+                                type="email"
+                                placeholder="e.g. james.taylor@example.com"
+                            />
+                        </Grid>
 
-                        {!isEdit && (
-                            <Grid xs={12} sm={6}>
-                                <Field.Phone
-                                    name="phone"
-                                    label="Phone number (optional)"
-                                />
-                            </Grid>
-                        )}
+                        <Grid xs={12} sm={6}>
+                            <Field.Phone
+                                name="phone"
+                                label="Phone number (optional)"
+                            />
+                        </Grid>
 
-                        <Grid xs={12} sm={isEdit ? 12 : 6}>
+                        <Grid xs={12} sm={6}>
                             <Field.Text
                                 name="roomNumber"
                                 label="Room Number"
@@ -348,9 +407,8 @@ export function ResidentAddEditDialog({
                             />
                         </Grid>
 
-                        {!isEdit && (
-                            <Grid xs={12}>
-                                {ownerDashboard ? (
+                        <Grid xs={12}>
+                                {ownerDashboard && !isEdit ? (
                                     <Field.InfiniteAutocomplete
                                         name="branchId"
                                         label="Site *"
@@ -364,7 +422,12 @@ export function ResidentAddEditDialog({
                                     <TextField
                                         fullWidth
                                         label="Site"
-                                        value={defaultBranchName || '—'}
+                                        value={
+                                            (isEdit
+                                                ? resolveBranchOption(currentResident)?.label
+                                                : defaultBranchName) || '—'
+                                        }
+                                        helperText={isEdit ? 'The site cannot be changed.' : undefined}
                                         disabled
                                         InputProps={{
                                             readOnly: true,
@@ -379,20 +442,9 @@ export function ResidentAddEditDialog({
                                         }}
                                     />
                                 )}
-                            </Grid>
-                        )}
-
-                        <Grid xs={12} sm={6}>
-                            <Field.Select name="careLevel" label="PEEP Level" required>
-                                {Object.entries(RESIDENT_PEEP_LEVELS).map(([value, level]) => (
-                                    <MenuItem key={value} value={value}>
-                                        {level.description ? `${level.label} - ${level.description}` : level.label}
-                                    </MenuItem>
-                                ))}
-                            </Field.Select>
                         </Grid>
 
-                        <Grid xs={12} sm={6}>
+                        <Grid xs={12}>
                             <Field.Select name="admissionStatus" label="Admission Status" required>
                                 {RESIDENT_ADMISSION_STATUS_OPTIONS.map((option) => (
                                     <MenuItem key={option.value} value={option.value}>
@@ -402,55 +454,70 @@ export function ResidentAddEditDialog({
                             </Field.Select>
                         </Grid>
 
+                        <Grid xs={12}>
+                            <Field.DatePicker
+                                name="admissionDate"
+                                label="Date of admission (optional)"
+                                disablePast={false}
+                            />
+                        </Grid>
+
                         {!isEdit && (
-                            <>
-                                <Grid xs={12} sm={6}>
-                                    <Field.Text
-                                        name="visitorPasscode"
-                                        label="Visitor Passcode / Security PIN (optional)"
-                                        placeholder={randomPlaceholder}
-                                        helperText="Numbers only (4–32 digits). Used for visitor verification"
-                                        inputProps={{
-                                            inputMode: 'numeric',
-                                            pattern: '[0-9]*',
-                                            maxLength: 32,
-                                            autoComplete: 'off',
-                                        }}
-                                        onChange={(event) => {
-                                            methods.setValue('visitorPasscode', digitsOnly(event.target.value), {
-                                                shouldDirty: true,
-                                                shouldValidate: methods.formState.isSubmitted,
-                                            });
-                                        }}
-                                        onKeyDown={(event) => {
-                                            if (
-                                                event.key.length === 1 &&
-                                                !/[0-9]/.test(event.key) &&
-                                                !event.ctrlKey &&
-                                                !event.metaKey
-                                            ) {
-                                                event.preventDefault();
-                                            }
-                                        }}
-                                    />
-                                </Grid>
-
-                                <Grid xs={12} sm={6}>
-                                    <Field.DatePicker
-                                        name="admissionDate"
-                                        label="Date of admission (optional)"
-                                        disablePast={false}
-                                    />
-                                </Grid>
-
-                                <Grid xs={12}>
-                                    <ResidentPeepQuestions
-                                        organizationId={organizationId}
-                                        onQuestionsChange={setPeepQuestions}
-                                    />
-                                </Grid>
-                            </>
+                            <Grid xs={12}>
+                                <Field.Switch
+                                    name="visitorPinEnabled"
+                                    label="Visitor PIN"
+                                    helperText="Turn on to set a visitor passcode for this resident"
+                                />
+                            </Grid>
                         )}
+
+                        {!isEdit && visitorPinEnabled && (
+                            <Grid xs={12}>
+                                <Field.Text
+                                    name="visitorPasscode"
+                                    label="Visitor Passcode"
+                                    required
+                                    placeholder={randomPlaceholder}
+                                    helperText="Numbers only (4–32 digits). Used for visitor verification"
+                                    inputProps={{
+                                        inputMode: 'numeric',
+                                        pattern: '[0-9]*',
+                                        maxLength: 32,
+                                        autoComplete: 'off',
+                                    }}
+                                    onChange={(event) => {
+                                        methods.setValue('visitorPasscode', digitsOnly(event.target.value), {
+                                            shouldDirty: true,
+                                            shouldValidate: methods.formState.isSubmitted,
+                                        });
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (
+                                            event.key.length === 1 &&
+                                            !/[0-9]/.test(event.key) &&
+                                            !event.ctrlKey &&
+                                            !event.metaKey
+                                        ) {
+                                            event.preventDefault();
+                                        }
+                                    }}
+                                />
+                            </Grid>
+                        )}
+
+                        <Grid xs={12}>
+                            {isEdit && isLoadingPeep ? (
+                                <Skeleton variant="rounded" height={72} />
+                            ) : (
+                                <ResidentPeepQuestions
+                                    organizationId={organizationId}
+                                    onQuestionsChange={setPeepQuestions}
+                                    initialQuestions={isEdit ? editPeep?.questions : undefined}
+                                    initialAnswers={isEdit ? editPeep?.answers : undefined}
+                                />
+                            )}
+                        </Grid>
                     </Grid>
                 </DialogContent>
 

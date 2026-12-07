@@ -42,22 +42,6 @@ export const peepFloorPlanApi = createApi({
       keepUnusedDataFor: 30,
     }),
 
-    // GET /admin/organizations/:organizationId/residents/:residentId/peep-record
-    //   response: { "message": "string", "data": PeepRecord }
-    //   PeepRecord: { _id, residentId, branchId, peepLevel, status, zone, score, consentStatus,
-    //     reviewDueAt, lastReviewedAt, answers: [{ questionId, key, prompt, type, value, otherText, score, options: [{ key, label }] }],
-    //     resident: { _id, name, email, roomNumber, ... }, branch: { _id, name, code }, pin?, floor? }
-    getResidentPeepRecord: builder.query({
-      query: ({ organizationId, residentId } = {}) => ({
-        url: API_ROUTES.ORGANIZATION_RESIDENT_PEEP_RECORD(organizationId, residentId),
-        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
-      }),
-      extraOptions: { disableToast: true },
-      transformResponse: (res) => res?.data ?? null,
-      providesTags: (result, error, { residentId } = {}) => [{ type: 'PeepRecords', id: residentId }],
-      keepUnusedDataFor: 30,
-    }),
-
     // createPeepRecord: builder.mutation({
     //   query: ({ organizationId, ...body }) => ({
     //     url: API_ROUTES.ORGANIZATION_PEEP_RECORDS(organizationId),
@@ -93,7 +77,6 @@ export const peepFloorPlanApi = createApi({
 export const {
   useGetPeepFloorSummaryQuery,
   useGetPeepRecordsQuery,
-  useGetResidentPeepRecordQuery,
   // useGetPeepRecordByIdQuery,
   // useCreatePeepRecordMutation,
   // useUpdatePeepRecordMutation,
