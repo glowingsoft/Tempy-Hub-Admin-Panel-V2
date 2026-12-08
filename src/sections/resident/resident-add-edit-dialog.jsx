@@ -39,7 +39,7 @@ const lookupOptionSchema = zod.object({
     label: zod.string(),
 });
 
-// PEEP question 13 "Select the level of dependency" — its answer is sent as the top-level peepLevel.
+// PEEP question 13 "Select the level of dependency" — its answer is sent as peep.peepLevel.
 const PEEP_LEVEL_QUESTION_ID = '6b12a0e41460a12b0107fc19';
 const PEEP_LEVEL_QUESTION_KEY = 'dependencyLevel';
 const PEEP_LEVEL_VALUES = ['low', 'medium', 'high'];
@@ -290,9 +290,9 @@ export function ResidentAddEditDialog({
                     roomNumber: data.roomNumber.trim(),
                     admissionStatus: data.admissionStatus,
                     ...(admittedAt && { admittedAt }),
-                    peepLevel: peepSectionOpened ? peepLevel : savedPeepLevel,
                     peep: {
                         status: editPeep?.status || currentResident?.peep?.status || 'draft',
+                        peepLevel: peepSectionOpened ? peepLevel : savedPeepLevel,
                         // Only send answers when the PEEP section was opened, so other edits keep them.
                         ...(peepSectionOpened && { answers, ...(zone && { zone }) }),
                     },
@@ -327,9 +327,9 @@ export function ResidentAddEditDialog({
                 ...(data.visitorPinEnabled &&
                     data.visitorPasscode?.trim() && { visitorPasscode: data.visitorPasscode.trim() }),
                 ...(admittedAt && { admittedAt }),
-                peepLevel,
                 peep: {
                     status: 'draft',
+                    peepLevel,
                     ...(zone && { zone }),
                     ...(answers.length && { answers }),
                 },

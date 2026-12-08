@@ -33,6 +33,8 @@ import { ResidentDetailSkeleton } from '../resident-detail-skeleton';
 import { ResidentSecurityDialog } from '../resident-security-dialog';
 import { ResidentRestrictionDialog } from '../resident-restriction-dialog';
 import { ResidentOutDialog, isResidentOut } from '../resident-out-dialog';
+import { formatPeepAnswerText } from '../peep-utils';
+import { ResidentPeepHistory } from '../resident-peep-history';
 
 export function ResidentDetailView() {
     const { id } = useParams();
@@ -387,6 +389,20 @@ export function ResidentDetailView() {
                 )}
             </Card>
 
+            {peepRecord && apiResident && (
+                <>
+                    <Typography variant="h6" sx={{ mt: 3, mb: 1.5 }}>
+                        PEEP history
+                    </Typography>
+                    <ResidentPeepHistory
+                        key={resident._id || id}
+                        organizationId={organizationId}
+                        residentId={resident._id || id}
+                        questions={peepRecord.questions}
+                    />
+                </>
+            )}
+
             <ResidentSecurityDialog
                 open={securityDialog.value}
                 resident={resident}
@@ -450,16 +466,6 @@ function DetailItem({ label, value, sx }) {
     );
 }
 
-function humanizeKey(value) {
-    if (value === null || value === undefined || value === '') return '';
-    if (/^n[\s_/-]?a$/i.test(String(value))) return 'N/A';
-    const text = String(value)
-        .replace(/[_-]+/g, ' ')
-        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-        .trim();
-    return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 function PeepAnswers({ answers, questions }) {
     const list = Array.isArray(answers) ? answers : [];
 
@@ -470,11 +476,6 @@ function PeepAnswers({ answers, questions }) {
         );
         return map;
     }, [questions]);
-
-    const optionLabel = (answer, question, key) => {
-        const options = question?.options?.length ? question.options : answer?.options;
-        return options?.find((option) => option.key === key)?.label || humanizeKey(key);
-    };
 
     return (
         <>
@@ -492,13 +493,10 @@ function PeepAnswers({ answers, questions }) {
 
             {list.map((answer, index) => {
                 const question = questionsById.get(String(answer.questionId));
-                const type = answer.type || question?.type;
-                const values = Array.isArray(answer.value) ? answer.value : [answer.value];
-                const filled = values.filter((value) => value !== null && value !== undefined && value !== '');
-                const text =
-                    type === 'text'
-                        ? filled.join(', ')
-                        : filled.map((key) => optionLabel(answer, question, key)).join(', ');
+                const text = formatPeepAnswerText(answer.value, {
+                    type: answer.type || question?.type,
+                    options: question?.options?.length ? question.options : answer.options,
+                });
 
                 return (
                     <DetailItem

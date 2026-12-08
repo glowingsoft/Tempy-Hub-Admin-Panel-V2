@@ -150,6 +150,8 @@ export const API_ROUTES = {
     RESIDENT_VERIFY_PASSCODE: (residentId) => `/admin/residents/${residentId}/verify-passcode`,
     RESIDENT_RESTRICTION: (residentId) => `/admin/residents/${residentId}/restriction`,
     RESIDENT_OUT: (residentId) => `/admin/residents/${residentId}/out`,
+    RESIDENT_PEEP_HISTORY: (organizationId, residentId) =>
+        `/admin/organizations/${organizationId}/residents/${residentId}/peep-history`,
 
     // External people (visitors / contractors / professionals) — General Directory.
     ORGANIZATION_EXTERNAL_PEOPLE: (organizationId) =>

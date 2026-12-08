@@ -18,9 +18,9 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     "visitorPasscode": "48213",
 //     "admittedAt": "2026-12-04",
 //     "photographyConsent": true,
-//     "peepLevel": "low" | "medium" | "high" | null,   // from the answer to question 13 (dependencyLevel)
 //     "peep": {
 //       "status": "draft",
+//       "peepLevel": "low" | "medium" | "high" | null,   // from the answer to question 13 (dependencyLevel)
 //       "zone": "Ground",
 //       "answers": [
 //         { "questionId": "<text question _id>", "value": "Ground floor west" },
@@ -45,8 +45,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     "name": "string", "email": "string", "phone": "string", "roomNumber": "string",
 //     "admissionStatus": "admitted" | "pending" | "discharged",
 //     "admittedAt": "2026-12-04",
-//     "peepLevel": "low" | "medium" | "high" | null,
-//     "peep": { "status": "draft", "zone"?: "string", "answers"?: [{ questionId, value, otherText? }] }
+//     "peep": { "status": "draft", "peepLevel": "low" | "medium" | "high" | null, "zone"?: "string", "answers"?: [{ questionId, value, otherText? }] }
 //   }
 //   response: { "message": "string", "data": Resident }
 //
@@ -59,6 +58,19 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //
 // GET /admin/residents?page=1&limit=10&keyword=&branchId=&admissionStatus=
 //   response: { "message": "string", "data": Resident[], "meta": { currentPage, totalPages, totalRecords, limit, admitted, discharged } }
+//
+// GET /admin/organizations/:organizationId/residents/:residentId/peep-history?page=1&limit=10
+//   response: {
+//     "message": "string",
+//     "data": [{
+//       _id, organizationId, branchId, residentId, actorUserId, entityId, createdAt,
+//       "entity": "peep", "action": "created" | "updated",
+//       "changes": [{ "field": "peepLevel" | "score" | "answers.<questionKey>" | ..., "from": any, "to": any }],
+//       // answers.* from/to are { "value": string | string[], "otherText": "string" }
+//       "actor": { _id, name, photoUrl }
+//     }],
+//     "meta": { currentPage, totalPages, totalRecords, limit }
+//   }
 // ----------------------------------------------------------------------
 
 const listTag = (organizationId) => ({
@@ -69,7 +81,7 @@ const listTag = (organizationId) => ({
 export const residentsApi = createApi({
   reducerPath: 'residentsApi',
   baseQuery: createCustomFetchBaseQuery(),
-  tagTypes: ['Resident'],
+  tagTypes: ['Resident', 'ResidentPeepHistory'],
 
   endpoints: (builder) => ({
     getResidents: builder.query({
@@ -122,8 +134,20 @@ export const residentsApi = createApi({
       transformResponse: (res) => res?.data ?? res,
       invalidatesTags: (result, error, { residentId, organizationId } = {}) => [
         { type: 'Resident', id: residentId },
+        { type: 'ResidentPeepHistory', id: residentId },
         listTag(organizationId),
       ],
+    }),
+
+    getResidentPeepHistory: builder.query({
+      query: ({ organizationId, residentId, page = 1, limit = 10 }) => ({
+        url: API_ROUTES.RESIDENT_PEEP_HISTORY(organizationId, residentId),
+        method: 'GET',
+        params: { page, limit },
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+      }),
+      transformResponse: (res) => ({ data: res?.data ?? [], meta: res?.meta ?? {} }),
+      providesTags: (result, error, { residentId } = {}) => [{ type: 'ResidentPeepHistory', id: residentId }],
     }),
 
     updateResidentVisitorPasscode: builder.mutation({
@@ -200,4 +224,5 @@ export const {
   useVerifyResidentPasscodeMutation,
   useUpdateResidentRestrictionMutation,
   useUpdateResidentOutMutation,
+  useGetResidentPeepHistoryQuery,
 } = residentsApi;
