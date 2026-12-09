@@ -26,7 +26,7 @@ export function FaqSection() {
       sx={{
         py: { xs: 6, md: 8.5 },
         bgcolor: '#FFFFFF',
-        borderTop: '1px solid #E6E7F3',
+        borderTop: '1px solid #E2E8F0',
       }}
     >
       <Container
@@ -40,7 +40,7 @@ export function FaqSection() {
         {/* Left: Static FAQ Header */}
         <Box sx={{ position: 'relative' }}>
           <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--indigo)', boxShadow: '0 0 10px #5458D8' }} />
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--indigo)', boxShadow: '0 0 10px #1D72BD' }} />
             <Typography className="tempy-mono" sx={{ fontSize: 11, color: 'var(--indigo)', letterSpacing: '0.12em', fontWeight: 700 }}>
               CLARITY & ASSURANCE
             </Typography>
@@ -74,19 +74,19 @@ export function FaqSection() {
                 onClick={() => handleToggle(panelId)}
                 sx={{
                   borderRadius: 3,
-                  bgcolor: isOpen ? '#F4F5FD' : '#FFFFFF',
+                  bgcolor: isOpen ? '#F8FAFC' : '#FFFFFF',
                   border: '1.5px solid',
-                  borderColor: isOpen ? '#5458D8' : '#E6E7F3',
+                  borderColor: isOpen ? '#1D72BD' : '#E2E8F0',
                   boxShadow: isOpen
-                    ? '0 12px 32px rgba(84, 88, 216, 0.12)'
+                    ? '0 12px 32px rgba(29, 114, 189, 0.12)'
                     : '0 2px 10px rgba(27, 31, 46, 0.03)',
                   transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                   cursor: 'pointer',
                   p: { xs: 2.5, sm: 3 },
                   overflow: 'hidden',
                   '&:hover': {
-                    borderColor: isOpen ? '#5458D8' : 'rgba(84, 88, 216, 0.4)',
-                    boxShadow: '0 8px 24px rgba(84, 88, 216, 0.08)',
+                    borderColor: isOpen ? '#1D72BD' : 'rgba(29, 114, 189, 0.4)',
+                    boxShadow: '0 8px 24px rgba(29, 114, 189, 0.08)',
                     transform: 'translateY(-1px)',
                   },
                 }}
@@ -114,7 +114,7 @@ export function FaqSection() {
                         fontSize: { xs: 10, sm: 11 },
                         fontWeight: 800,
                         color: isOpen ? '#FFFFFF' : 'var(--indigo)',
-                        bgcolor: isOpen ? 'var(--indigo)' : 'rgba(84, 88, 216, 0.1)',
+                        bgcolor: isOpen ? 'var(--indigo)' : 'rgba(29, 114, 189, 0.1)',
                         py: 0.5,
                         px: { xs: 1, sm: 1.25 },
                         borderRadius: 1.5,
@@ -146,15 +146,15 @@ export function FaqSection() {
                       width: 36,
                       height: 36,
                       borderRadius: '50%',
-                      bgcolor: isOpen ? 'var(--indigo)' : 'rgba(84, 88, 216, 0.08)',
+                      bgcolor: isOpen ? 'var(--indigo)' : 'rgba(29, 114, 189, 0.08)',
                       border: '1px solid',
-                      borderColor: isOpen ? 'var(--indigo)' : 'rgba(84, 88, 216, 0.2)',
+                      borderColor: isOpen ? 'var(--indigo)' : 'rgba(29, 114, 189, 0.2)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
                       color: isOpen ? '#FFFFFF' : 'var(--indigo)',
-                      boxShadow: isOpen ? '0 4px 12px rgba(84, 88, 216, 0.35)' : 'none',
+                      boxShadow: isOpen ? '0 4px 12px rgba(29, 114, 189, 0.35)' : 'none',
                       transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                     }}
                   >

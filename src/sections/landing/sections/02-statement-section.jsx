@@ -15,7 +15,7 @@ export function StatementSection({ imageSrc = null }) {
     <Box
       component="section"
       id="statement"
-      className="tempy-section theme-paper"
+      className="tempy-section theme-night"
       sx={{
         minHeight: { xs: 'auto', md: '80vh' },
         display: 'flex',
@@ -40,10 +40,10 @@ export function StatementSection({ imageSrc = null }) {
               position: 'relative',
               borderRadius: 3,
               overflow: 'hidden',
-              boxShadow: '0 20px 48px rgba(84, 88, 216, 0.14), 0 8px 24px rgba(0,0,0,0.06)',
+              boxShadow: '0 20px 48px rgba(29, 114, 189, 0.14), 0 8px 24px rgba(0,0,0,0.06)',
               border: '1px solid rgba(27, 31, 46, 0.08)',
               aspectRatio: '4 / 3',
-              bgcolor: '#F1F1FC',
+              bgcolor: '#EFF8FD',
             }}
           >
             {imageSrc ? (
@@ -65,7 +65,7 @@ export function StatementSection({ imageSrc = null }) {
                 sx={{
                   width: '100%',
                   height: '100%',
-                  background: 'linear-gradient(135deg, #F1F1FC 0%, #E6E7F3 100%)',
+                  background: 'linear-gradient(135deg, #EFF8FD 0%, #E2E8F0 100%)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -107,7 +107,7 @@ export function StatementSection({ imageSrc = null }) {
             className="tempy-mono"
             sx={{
               fontSize: 11,
-              color: 'var(--indigo)',
+              color: '#74D4FF',
               letterSpacing: '0.12em',
               fontWeight: 600,
               mb: 2,
@@ -119,7 +119,7 @@ export function StatementSection({ imageSrc = null }) {
           <FillInHeadline
             text={content.lead}
             highlightText={content.punch}
-            theme="light"
+            theme="dark"
             sx={{
               fontSize: { xs: '28px', sm: '40px', md: '54px' },
               fontWeight: 800,
@@ -130,7 +130,7 @@ export function StatementSection({ imageSrc = null }) {
             className="tempy-body"
             sx={{
               fontSize: { xs: 16, md: 17 },
-              color: '#5B6075',
+              color: 'rgba(255, 255, 255, 0.78)',
               mt: 2.5,
               maxWidth: 560,
               lineHeight: 1.55,

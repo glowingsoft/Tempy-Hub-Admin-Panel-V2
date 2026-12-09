@@ -5,6 +5,7 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
+import { alpha } from '@mui/material/styles';
 import { Iconify } from 'src/components/iconify';
 import { LANDING_IMAGES } from '../assets';
 import { LANDING_PAGE_DATA } from '../data/landing-page-data';
@@ -29,7 +30,7 @@ export function SafetyEvacuationSection() {
       sx={{
         width: '100%',
         position: 'relative',
-        bgcolor: '#0E1020',
+        bgcolor: '#072A52',
         color: '#FFFFFF',
         overflow: 'hidden',
         py: { xs: 6, md: 8.5 },
@@ -45,7 +46,7 @@ export function SafetyEvacuationSection() {
           width: { xs: 350, md: 800 },
           height: { xs: 350, md: 800 },
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(116, 120, 232, 0.14) 0%, rgba(14, 16, 32, 0) 70%)',
+          background: 'radial-gradient(circle, rgba(116, 212, 255, 0.14) 0%, rgba(7, 42, 82, 0) 70%)',
           filter: 'blur(80px)',
           pointerEvents: 'none',
           zIndex: 1,
@@ -65,12 +66,12 @@ export function SafetyEvacuationSection() {
           <Box sx={{ maxWidth: 520 }}>
             {/* Mono Kicker */}
             <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#7478E8', boxShadow: '0 0 10px #7478E8' }} />
+              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#74D4FF', boxShadow: '0 0 10px #74D4FF' }} />
               <Typography
                 className="tempy-mono"
                 sx={{
                   fontSize: 10.5,
-                  color: '#7478E8',
+                  color: '#74D4FF',
                   letterSpacing: '0.12em',
                   fontWeight: 700,
                   textTransform: 'uppercase',
@@ -109,25 +110,26 @@ export function SafetyEvacuationSection() {
               {evacData.body}
             </Typography>
 
-            {/* 3 Checkmark Bullet Points */}
+            {/* 3 Bullet Points, each with an icon for its topic (alerts, PEEPs/floor plans, drill records) */}
             <Stack spacing={3}>
-              {evacData.checks.map((item, idx) => (
+              {evacData.checks.map((item, idx) => {
+                const accent = item.color || '#74D4FF';
+                return (
                 <Stack key={idx} direction="row" spacing={2} alignItems="flex-start">
                   <Box
                     sx={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: '50%',
-                      bgcolor: 'rgba(116, 120, 232, 0.22)',
-                      border: '1.5px solid #7478E8',
+                      width: 36,
+                      height: 36,
+                      borderRadius: '10px',
+                      bgcolor: alpha(accent, 0.14),
+                      border: `1px solid ${alpha(accent, 0.4)}`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      mt: 0.25,
                       flexShrink: 0,
                     }}
                   >
-                    <Iconify icon="solar:check-read-bold" width={14} sx={{ color: '#7478E8' }} />
+                    <Iconify icon={item.icon || 'solar:check-read-bold'} width={20} sx={{ color: accent }} />
                   </Box>
                   <Box>
                     <Typography component="span" sx={{ fontWeight: 700, color: '#FFFFFF', fontSize: 15.5 }}>
@@ -138,7 +140,8 @@ export function SafetyEvacuationSection() {
                     </Typography>
                   </Box>
                 </Stack>
-              ))}
+                );
+              })}
             </Stack>
           </Box>
 
@@ -148,10 +151,10 @@ export function SafetyEvacuationSection() {
             onMouseLeave={() => setIsPaused(false)}
             sx={{
               width: '100%',
-              bgcolor: '#131628',
+              bgcolor: '#0B3D70',
               borderRadius: '24px',
-              border: '1px solid rgba(84, 88, 216, 0.35)',
-              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(84, 88, 216, 0.2)',
+              border: '1px solid rgba(29, 114, 189, 0.35)',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(29, 114, 189, 0.2)',
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -165,7 +168,7 @@ export function SafetyEvacuationSection() {
                 width: '100%',
                 aspectRatio: '16 / 10',
                 overflow: 'hidden',
-                bgcolor: '#0B0D18',
+                bgcolor: '#020618',
               }}
             >
               {/* Floating Prev / Next Arrow Controls */}
@@ -179,10 +182,10 @@ export function SafetyEvacuationSection() {
                   transform: 'translateY(-50%)',
                   zIndex: 15,
                   color: '#FFFFFF',
-                  bgcolor: 'rgba(14, 16, 32, 0.72)',
+                  bgcolor: 'rgba(7, 42, 82, 0.72)',
                   backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(84, 88, 216, 0.35)',
-                  '&:hover': { bgcolor: 'rgba(84, 88, 216, 0.6)' },
+                  border: '1px solid rgba(29, 114, 189, 0.35)',
+                  '&:hover': { bgcolor: 'rgba(29, 114, 189, 0.6)' },
                   width: 36,
                   height: 36,
                 }}
@@ -200,10 +203,10 @@ export function SafetyEvacuationSection() {
                   transform: 'translateY(-50%)',
                   zIndex: 15,
                   color: '#FFFFFF',
-                  bgcolor: 'rgba(14, 16, 32, 0.72)',
+                  bgcolor: 'rgba(7, 42, 82, 0.72)',
                   backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(84, 88, 216, 0.35)',
-                  '&:hover': { bgcolor: 'rgba(84, 88, 216, 0.6)' },
+                  border: '1px solid rgba(29, 114, 189, 0.35)',
+                  '&:hover': { bgcolor: 'rgba(29, 114, 189, 0.6)' },
                   width: 36,
                   height: 36,
                 }}
@@ -306,7 +309,7 @@ export function SafetyEvacuationSection() {
                           px: 1,
                           py: 0.3,
                           borderRadius: 1,
-                          bgcolor: 'rgba(14, 16, 32, 0.92)',
+                          bgcolor: 'rgba(7, 42, 82, 0.92)',
                           border: `1px solid ${pin.color}`,
                           backdropFilter: 'blur(8px)',
                           boxShadow: '0 4px 12px rgba(0,0,0,0.6)',
@@ -334,7 +337,7 @@ export function SafetyEvacuationSection() {
                             ...horizontalAlign,
                             p: 1.5,
                             borderRadius: 2,
-                            bgcolor: 'rgba(14, 16, 32, 0.96)',
+                            bgcolor: 'rgba(7, 42, 82, 0.96)',
                             border: `1px solid ${pin.color}`,
                             backdropFilter: 'blur(16px)',
                             boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
@@ -409,8 +412,8 @@ export function SafetyEvacuationSection() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 1,
-                bgcolor: 'rgba(14, 16, 32, 0.95)',
-                borderTop: '1px solid rgba(84, 88, 216, 0.15)',
+                bgcolor: 'rgba(7, 42, 82, 0.95)',
+                borderTop: '1px solid rgba(29, 114, 189, 0.15)',
               }}
             >
               {[0, 1, 2].map((idx) => (

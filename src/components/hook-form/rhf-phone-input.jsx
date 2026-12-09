@@ -5,7 +5,7 @@ import { PhoneInput } from '../phone-input';
 // ----------------------------------------------------------------------
 
 export function RHFPhoneInput({ name, helperText, country = 'GB', ...other }) {
-  const { control, setValue } = useFormContext();
+  const { control } = useFormContext();
 
   return (
     <Controller
@@ -17,7 +17,10 @@ export function RHFPhoneInput({ name, helperText, country = 'GB', ...other }) {
           country={country}
           fullWidth
           value={field.value}
-          onChange={(newValue) => setValue(name, newValue, { shouldValidate: true })}
+          // field.onChange follows the form's validation mode (e.g. mode: 'onSubmit' shows
+          // "required" only after a submit attempt, then re-validates as the user types).
+          // setValue(..., { shouldValidate: true }) validated on every change instead.
+          onChange={(newValue) => field.onChange(newValue ?? '')}
           error={!!error}
           helperText={error ? error?.message : helperText}
           {...other}

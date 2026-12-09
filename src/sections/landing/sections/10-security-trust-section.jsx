@@ -20,7 +20,7 @@ export function SecurityTrustSection() {
       className="tempy-section theme-lav"
       sx={{
         py: { xs: 6, md: 8.5 },
-        bgcolor: '#F1F1FC',
+        bgcolor: '#EFF8FD',
       }}
     >
       <Container>
@@ -61,8 +61,8 @@ export function SecurityTrustSection() {
                 bgcolor: '#FFFFFF',
                 borderRadius: 2,
                 p: { xs: 3, md: 4 },
-                border: '1px solid #E6E7F3',
-                boxShadow: '0 4px 16px rgba(84, 88, 216, 0.04)',
+                border: '1px solid #E2E8F0',
+                boxShadow: '0 4px 16px rgba(29, 114, 189, 0.04)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -74,7 +74,7 @@ export function SecurityTrustSection() {
                     width: 44,
                     height: 44,
                     borderRadius: 1.5,
-                    bgcolor: 'rgba(84, 88, 216, 0.1)',
+                    bgcolor: 'rgba(29, 114, 189, 0.1)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -117,7 +117,7 @@ export function SecurityTrustSection() {
         sx={{
           width: '100%',
           overflow: 'hidden',
-          borderTop: '1px solid rgba(84, 88, 216, 0.15)',
+          borderTop: '1px solid rgba(29, 114, 189, 0.15)',
           pt: 3.5,
         }}
       >

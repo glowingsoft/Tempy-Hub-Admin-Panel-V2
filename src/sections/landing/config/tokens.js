@@ -1,28 +1,30 @@
 // Brand Tokens & Configuration for Tempy Hub Marketing Website
 export const TOKENS = {
   colors: {
-    indigo: '#5458D8',
-    indigo2: '#7478E8',
-    indigoGlow: 'rgba(84, 88, 216, 0.35)',
-    lav: '#F1F1FC',
+    // Colours match www.tempy.co.uk (token names kept so imports don't change).
+    indigo: '#1D72BD',
+    indigo2: '#74D4FF',
+    indigoGlow: 'rgba(29, 114, 189, 0.35)',
+    lav: '#EFF8FD',
     paper: '#FFFFFF',
     ink: '#1B1F2E',
-    night: '#0E1020',
+    night: '#072A52',
     mut: '#5B6075',
-    line: '#E6E7F3',
+    line: '#E2E8F0',
     lineDark: 'rgba(255, 255, 255, 0.1)',
     // Safety semantic UI colors
     red: '#FF4842',
     amber: '#FFAB00',
     green: '#22C55E',
     // Fills & translucent
-    ghostIndigo: 'rgba(84, 88, 216, 0.08)',
+    ghostIndigo: 'rgba(29, 114, 189, 0.08)',
     ghostWhite: 'rgba(255, 255, 255, 0.08)',
   },
   fonts: {
-    display: '"Unbounded", -apple-system, BlinkMacSystemFont, sans-serif',
-    body: '"Nunito", -apple-system, BlinkMacSystemFont, sans-serif',
-    mono: '"JetBrains Mono", monospace',
+    // Fonts match www.tempy.co.uk
+    display: '"Barlow", -apple-system, BlinkMacSystemFont, sans-serif',
+    body: '"Public Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+    mono: '"Public Sans", -apple-system, BlinkMacSystemFont, sans-serif',
   },
   radii: {
     card: '14px',
@@ -33,7 +35,7 @@ export const TOKENS = {
   shadows: {
     card: '0 8px 24px rgba(0, 0, 0, 0.08)',
     cardDark: '0 12px 32px rgba(0, 0, 0, 0.4)',
-    glow: '0 0 30px rgba(84, 88, 216, 0.4)',
+    glow: '0 0 30px rgba(29, 114, 189, 0.4)',
   },
   motion: {
     easeExpo: 'expo.out',

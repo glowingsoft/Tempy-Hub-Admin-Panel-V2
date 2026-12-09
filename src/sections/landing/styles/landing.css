@@ -1,20 +1,20 @@
 /* ==========================================================================
    TEMPY HUB MARKETING WEBSITE — CINEMATIC SCROLL STYLES
-   Fonts: Unbounded (Display), Nunito (Body), JetBrains Mono (Tech/Metrics)
+   Fonts (match www.tempy.co.uk): Barlow (Display), Public Sans (Body + Labels).
+   Both are loaded app-wide via @fontsource in src/global.css.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Nunito:wght@400;500;600;700&family=Unbounded:wght@600;700;800;900&display=swap');
-
 :root {
-  --indigo: #5458D8;
-  --indigo-2: #7478E8;
-  --indigo-glow: rgba(84, 88, 216, 0.4);
-  --lav: #F1F1FC;
+  /* Colours match www.tempy.co.uk */
+  --indigo: #1D72BD;
+  --indigo-2: #74D4FF;
+  --indigo-glow: rgba(29, 114, 189, 0.4);
+  --lav: #EFF8FD;
   --paper: #FFFFFF;
   --ink: #1B1F2E;
-  --night: #0E1020;
+  --night: #072A52;
   --mut: #5B6075;
-  --line: #E6E7F3;
+  --line: #E2E8F0;
   --line-dark: rgba(255, 255, 255, 0.12);
 
   /* Safety UI */
@@ -23,9 +23,10 @@
   --green: #22C55E;
 
   /* Typography */
-  --font-display: 'Unbounded', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Public Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Name kept for existing usages; labels/buttons/nav now use Public Sans like the site. */
+  --font-mono: 'Public Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -165,14 +166,16 @@
   cursor: pointer;
   text-decoration: none;
   transition: all 0.3s var(--ease-expo);
-  box-shadow: 0 4px 18px rgba(84, 88, 216, 0.35);
+  box-shadow: 0 4px 18px rgba(29, 114, 189, 0.35);
 }
 
 .tempy-btn-primary:hover {
-  background-color: var(--indigo-2) !important;
+  /* Darker on hover, same as the navbar Login button */
+  background-color: #0B3D70 !important;
+  border-color: #0B3D70;
   color: #FFFFFF !important;
   transform: translateY(-2px);
-  box-shadow: 0 8px 26px rgba(84, 88, 216, 0.55);
+  box-shadow: 0 8px 26px rgba(29, 114, 189, 0.55);
 }
 
 .tempy-btn-ghost {

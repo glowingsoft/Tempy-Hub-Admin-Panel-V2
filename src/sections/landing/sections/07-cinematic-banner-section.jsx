@@ -30,7 +30,7 @@ export function CinematicBannerSection() {
         justifyContent: 'center',
         py: { xs: 7, md: 9 },
         overflow: 'hidden',
-        bgcolor: '#0E1020',
+        bgcolor: '#072A52',
       }}
     >
       {/* Background Image with Ken Burns animation */}
@@ -53,7 +53,7 @@ export function CinematicBannerSection() {
           position: 'absolute',
           inset: 0,
           background:
-            'radial-gradient(ellipse at center, rgba(14, 16, 32, 0.35) 0%, rgba(14, 16, 32, 0.88) 100%)',
+            'radial-gradient(ellipse at center, rgba(7, 42, 82, 0.35) 0%, rgba(7, 42, 82, 0.88) 100%)',
           zIndex: 1,
         }}
       />
@@ -66,7 +66,7 @@ export function CinematicBannerSection() {
           left: 0,
           width: '100%',
           height: { xs: 80, md: 140 },
-          background: 'linear-gradient(to bottom, #0E1020 0%, transparent 100%)',
+          background: 'linear-gradient(to bottom, #072A52 0%, transparent 100%)',
           pointerEvents: 'none',
           zIndex: 2,
         }}
@@ -81,7 +81,7 @@ export function CinematicBannerSection() {
           width: '100%',
           height: { xs: 120, md: 200 },
           background:
-            'linear-gradient(to bottom, transparent 0%, rgba(14, 16, 32, 0.6) 50%, #0E1020 100%)',
+            'linear-gradient(to bottom, transparent 0%, rgba(7, 42, 82, 0.6) 50%, #072A52 100%)',
           pointerEvents: 'none',
           zIndex: 2,
         }}

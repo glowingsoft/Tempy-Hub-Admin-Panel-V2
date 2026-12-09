@@ -128,7 +128,6 @@ export function DepartmentDetailView() {
           }}
         >
           <DetailItem label="Name" value={department.name} />
-          <DetailItem label="Sort Order" value={department.sortOrder ?? '—'} />
           <DetailItem
             label="Status"
             value={

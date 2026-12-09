@@ -51,11 +51,11 @@ export function RoiCalculatorSection() {
         {/* 3D Tilt Calculator Card */}
         <TiltCard
           sx={{
-            bgcolor: '#F1F1FC',
+            bgcolor: '#EFF8FD',
             borderRadius: 3,
-            border: '1px solid #E6E7F3',
+            border: '1px solid #E2E8F0',
             p: { xs: 3, md: 6 },
-            boxShadow: '0 16px 40px rgba(84, 88, 216, 0.08)',
+            boxShadow: '0 16px 40px rgba(29, 114, 189, 0.08)',
           }}
         >
           <Box
@@ -129,7 +129,7 @@ export function RoiCalculatorSection() {
                 bgcolor: '#FFFFFF',
                 borderRadius: 2.25,
                 p: { xs: 3, md: 4.5 },
-                border: '1px solid #E6E7F3',
+                border: '1px solid #E2E8F0',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 3,
@@ -146,7 +146,7 @@ export function RoiCalculatorSection() {
                 </Typography>
               </Box>
 
-              <Box sx={{ borderTop: '1px solid #E6E7F3', pt: 2 }}>
+              <Box sx={{ borderTop: '1px solid #E2E8F0', pt: 2 }}>
                 <Typography className="tempy-mono" sx={{ fontSize: 10, color: '#5B6075' }}>
                   MANAGER ADMIN HOURS RECLAIMED WEEKLY
                 </Typography>
@@ -176,9 +176,9 @@ export function RoiCalculatorSection() {
                   fontSize: 12,
                   fontFamily: 'var(--font-mono)',
                   fontWeight: 700,
-                  boxShadow: '0 4px 18px rgba(84, 88, 216, 0.35)',
+                  boxShadow: '0 4px 18px rgba(29, 114, 189, 0.35)',
                   '&:hover': {
-                    bgcolor: 'var(--indigo-2)',
+                    bgcolor: '#0B3D70',
                   },
                 }}
               >

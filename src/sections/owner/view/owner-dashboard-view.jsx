@@ -60,7 +60,7 @@ export function OwnerDashboardView() {
             color="primary"
             icon={icon('ic-job')}
             loading={loading}
-            onClick={loading ? undefined : () => router.push(paths.owner.directory.root)}
+            onClick={loading ? undefined : () => router.push(paths.owner.staffProfiles.root)}
             sx={{ cursor: loading ? 'default' : 'pointer', width: 1 }}
           />
         </Grid>

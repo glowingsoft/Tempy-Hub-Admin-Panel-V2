@@ -19,14 +19,14 @@ export function WhoItsForSection() {
       sx={{
         py: { xs: 5, sm: 6, md: 8.5 },
         position: 'relative',
-        bgcolor: '#0E1020',
+        bgcolor: '#072A52',
       }}
     >
       <Container>
         <Box sx={{ mb: { xs: 3, md: 4.5 } }}>
           <Typography
             className="tempy-mono"
-            sx={{ fontSize: { xs: 9.5, sm: 10.5 }, color: '#7478E8', letterSpacing: '0.12em' }}
+            sx={{ fontSize: { xs: 9.5, sm: 10.5 }, color: '#74D4FF', letterSpacing: '0.12em' }}
           >
             DESIGNED FOR EVERY STAKEHOLDER
           </Typography>
@@ -73,7 +73,7 @@ export function WhoItsForSection() {
                   font: 'inherit',
                   bgcolor: 'transparent',
                   '&:focus-visible': {
-                    outline: '2px solid #7478E8',
+                    outline: '2px solid #74D4FF',
                     outlineOffset: 3,
                   },
                 }}
@@ -126,7 +126,7 @@ export function WhoItsForSection() {
                       className="tempy-body"
                       sx={{
                         fontSize: { xs: 14, md: 16 },
-                        color: '#7478E8',
+                        color: '#74D4FF',
                         fontWeight: 600,
                         mb: isActive ? 1 : 0,
                         overflowWrap: 'anywhere',

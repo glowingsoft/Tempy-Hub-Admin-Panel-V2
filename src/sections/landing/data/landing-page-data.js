@@ -33,14 +33,14 @@ export const LANDING_PAGE_DATA = {
   hero: {
     kicker: 'Built for care homes · HIPAA compliant',
     h1: 'KNOW WHO IS IN THE BUILDING. EVERY SHIFT, EVERY VISIT.',
+    // End of h1 shown in Tempy blue.
+    h1Highlight: 'EVERY SHIFT, EVERY VISIT.',
     lines: ['KNOW WHO IS IN', 'THE BUILDING. EVERY', 'SHIFT, EVERY VISIT.'],
     body: "TempyHub is the sign-in, staffing and compliance hub for care homes. One platform for the kiosk at reception, the apps your team and visitors carry, and the manager's desk.",
     primaryCta: 'EXPLORE THE ECOSYSTEM',
     cta: 'EXPLORE THE ECOSYSTEM',
     chips: {
       badge: 'LIVE 3D TWIN · ISOMETRIC',
-      bottomLeft: 'SHIFT FILLED IN 4 MIN · TEMPY CONNECT',
-      topRight: '24 / 24 RESIDENTS SAFE',
     },
     badges: [
       'CQC Inspection Ready',
@@ -99,7 +99,7 @@ export const LANDING_PAGE_DATA = {
         desc: 'Drag-and-drop rota, skills matching, shift claims, repeat templates, conflict detection including rest-period rules and overtime caps.',
         icon: 'solar:calendar-bold-duotone',
         badge: 'Core Scheduling',
-        accent: '#7478E8',
+        accent: '#74D4FF',
         colSpan: 7,
         imageKey: 'bento01Rota',
         features: [
@@ -216,14 +216,20 @@ export const LANDING_PAGE_DATA = {
       {
         title: 'Two alert types.',
         desc: 'Smoke alarm for drills and precautions, real fire for emergencies.',
+        icon: 'solar:fire-bold',
+        color: '#FF4842',
       },
       {
         title: 'Resident PEEPs on file.',
         desc: 'Floor plans with room pins, reviewed on a monthly cycle.',
+        icon: 'solar:map-point-bold',
+        color: '#74D4FF',
       },
       {
         title: 'Drill records ready for inspection.',
         desc: 'Drills, compartment drills and events, tracked against yearly targets.',
+        icon: 'solar:clipboard-check-bold',
+        color: '#22C55E',
       },
     ],
     floorPlanPins: [

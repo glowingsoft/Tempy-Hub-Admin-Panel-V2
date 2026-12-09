@@ -9,7 +9,9 @@ import { toast } from 'src/components/snackbar';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
 import { useUpdateExternalPersonMutation } from 'src/store/Reducer/general-directory-api';
+import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
 import { z as zod } from 'zod';
+import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from './person-image';
 
 const EXTERNAL_PERSON_TYPE_OPTIONS = [
     { value: 'visitor', label: 'Visitor' },
@@ -29,6 +31,8 @@ const QuickStatusChangeModal = ({ currentUser, open, onClose }) => {
     });
 
     const defaultValues = useMemo(() => ({
+        // Saved image URL (the row maps photoUrl || image); replaced by a File when a new one is picked.
+        image: currentUser?.image || currentUser?.photoUrl || '',
         name: currentUser?.name || '',
         email: currentUser?.email || '',
         phone: currentUser?.phone || '',
@@ -44,8 +48,10 @@ const QuickStatusChangeModal = ({ currentUser, open, onClose }) => {
 
     // const [updateUser] = useUserStatusChangeMutation();
     const [updateExternalPerson] = useUpdateExternalPersonMutation();
+    const [uploadImage] = useUploadImageMutation();
 
     const schema = zod.object({
+        image: zod.any().optional(),
         name: zod.string().trim().min(1, 'Name is required').regex(/^[^0-9]*$/, 'Name cannot contain numbers'),
         email: zod.string().trim().refine(
             (email) => !email || zod.string().email().safeParse(email).success,
@@ -76,6 +82,16 @@ const QuickStatusChangeModal = ({ currentUser, open, onClose }) => {
     }
 
     const onSubmit = async (data) => {
+        // Only a newly picked image is uploaded (POST /upload/s3) and its S3 key sent as photoUrl;
+        // an unchanged image is left as-is.
+        let photoKey;
+        try {
+            photoKey = await uploadPersonImage(data.image, uploadImage);
+        } catch (error) {
+            toast.error(error?.data?.message || error?.error || error?.message || 'Image upload failed.');
+            return;
+        }
+
         try {
             await updateExternalPerson({
                 externalPersonId: currentUser?.id,
@@ -86,6 +102,7 @@ const QuickStatusChangeModal = ({ currentUser, open, onClose }) => {
                 carRegistration: data.carRegistration,
                 departmentId: data.departmentId,
                 type: data.type,
+                ...(photoKey ? { photoUrl: photoKey } : {}),
             }).unwrap();
 
             toast.success("User updated successfully");
@@ -99,6 +116,8 @@ const QuickStatusChangeModal = ({ currentUser, open, onClose }) => {
             <Form methods={methods} onSubmit={methods.handleSubmit(onSubmit)}>
                 <DialogTitle sx={{ pb: 0 }}>Edit People Details </DialogTitle>
                 <DialogContent>
+                    <Field.UploadAvatar name="image" maxSize={PERSON_IMAGE_MAX_SIZE} sx={{ mt: 2 }} />
+
                     <Field.Text name="name" label="Name" allowNumbers={false} sx={{ mt: 2 }} />
 
                     <Field.Text name="email" label="Email" type="email" sx={{ mt: 2 }} />

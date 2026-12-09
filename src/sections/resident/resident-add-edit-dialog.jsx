@@ -19,6 +19,8 @@ import Grid from '@mui/material/Unstable_Grid2';
 import { Field, Form } from 'src/components/hook-form';
 import { toast } from 'src/components/snackbar';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
+import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
+import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from 'src/sections/user/person-image';
 import {
     useCreateResidentMutation,
     useGetResidentQuery,
@@ -54,6 +56,8 @@ const digitsOnly =(value) => String(value || '').replace(/\D/g, '').slice(0, 32)
 
 const getResidentSchema = (isEdit, ownerDashboard = true) =>
     zod.object({
+        // Saved photo URL (string) or a newly picked File.
+        photo: zod.any().optional(),
         name: zod
             .string()
             .trim()
@@ -202,6 +206,7 @@ export function ResidentAddEditDialog({
 
     const defaultValues = useMemo(
         () => ({
+            photo: currentResident?.photoUrl || currentResident?.image || '',
             name: currentResident?.name || '',
             email: currentResident?.email || '',
             phone: currentResident?.phone || '',
@@ -235,7 +240,8 @@ export function ResidentAddEditDialog({
 
     const [createResident, { isLoading: isCreating }] = useCreateResidentMutation();
     const [updateResident, { isLoading: isUpdating }] = useUpdateResidentMutation();
-    const isSaving = methods.formState.isSubmitting || isCreating || isUpdating;
+    const [uploadImage, { isLoading: isUploadingPhoto }] = useUploadImageMutation();
+    const isSaving = methods.formState.isSubmitting || isCreating || isUpdating || isUploadingPhoto;
     const visitorPinEnabled = methods.watch('visitorPinEnabled');
 
     const [peepQuestions, setPeepQuestions] = useState([]);
@@ -270,6 +276,16 @@ export function ResidentAddEditDialog({
     };
 
     const onSubmit = methods.handleSubmit(async (data) => {
+        // A newly picked photo is uploaded first (POST /upload/s3); only its S3 key is sent as photoUrl.
+        // No new photo → photoUrl is not sent (create: backend default; edit: saved photo kept).
+        let photoKey;
+        try {
+            photoKey = await uploadPersonImage(data.photo, uploadImage);
+        } catch (error) {
+            toast.error(error?.data?.message || error?.error || error?.message || 'Photo upload failed.');
+            return;
+        }
+
         try {
             const { answers, zone, peepLevel } = buildPeepAnswers(peepQuestions, data[PEEP_ANSWERS_FIELD]);
             const admittedAt = formatAdmittedAt(data.admissionDate);
@@ -290,6 +306,7 @@ export function ResidentAddEditDialog({
                     roomNumber: data.roomNumber.trim(),
                     admissionStatus: data.admissionStatus,
                     ...(admittedAt && { admittedAt }),
+                    ...(photoKey && { photoUrl: photoKey }),
                     peep: {
                         status: editPeep?.status || currentResident?.peep?.status || 'draft',
                         peepLevel: peepSectionOpened ? peepLevel : savedPeepLevel,
@@ -324,6 +341,7 @@ export function ResidentAddEditDialog({
                 phone: (data.phone || '').trim(),
                 roomNumber: data.roomNumber.trim(),
                 admissionStatus: data.admissionStatus || 'admitted',
+                ...(photoKey && { photoUrl: photoKey }),
                 ...(data.visitorPinEnabled &&
                     data.visitorPasscode?.trim() && { visitorPasscode: data.visitorPasscode.trim() }),
                 ...(admittedAt && { admittedAt }),
@@ -372,6 +390,10 @@ export function ResidentAddEditDialog({
 
                 <DialogContent dividers>
                     <Grid container spacing={2} sx={{ pt: 1 }}>
+                        <Grid xs={12}>
+                            <Field.UploadAvatar name="photo" maxSize={PERSON_IMAGE_MAX_SIZE} />
+                        </Grid>
+
                         <Grid xs={12}>
                             <Field.Text
                                 name="name"

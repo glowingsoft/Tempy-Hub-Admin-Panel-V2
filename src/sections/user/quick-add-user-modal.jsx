@@ -8,7 +8,9 @@ import { toast } from 'src/components/snackbar';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
 import { useCreateExternalPersonMutation } from 'src/store/Reducer/general-directory-api';
+import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
 import { z as zod } from 'zod';
+import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from './person-image';
 
 const TYPE_OPTIONS = [
     { value: "visitor", label: "Visitor" },
@@ -29,12 +31,14 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
     });
 
     const [createExternalPerson] = useCreateExternalPersonMutation();
+    const [uploadImage] = useUploadImageMutation();
 
     const defaultValues = useMemo(() => ({
         image: currentUser?.image || '',
         name: currentUser?.name || '',
         email: currentUser?.email || '',
         phone: currentUser?.phone || '',
+        carRegistration: currentUser?.carRegistration || '',
         type: currentUser?.type || 'visitor',
         branchId: currentUser?.branchId || '',
         departmentId: currentUser?.departmentId || '',
@@ -45,6 +49,8 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
         name: zod.string().min(1, 'Name is required').regex(/^[^0-9]*$/, 'Name cannot contain numbers'),
         email: zod.string().min(1, 'Email is required').email('Email must be a valid email address'),
         phone: zod.string().min(1, 'Phone is required'),
+        // Same rule as the Edit People Details dialog.
+        carRegistration: zod.string().trim().min(1, 'Car registration is required'),
         type: zod.enum(['visitor', 'contractor', 'professional'], { message: 'Type is required' }),
         branchId: zod.string().min(1, 'Site is required'),
         departmentId: zod.string().min(1, 'Department is required'),
@@ -61,6 +67,15 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
     };
 
     const onSubmit = async (data) => {
+        // Upload a newly picked image first (POST /upload/s3) and send its S3 key as photoUrl.
+        let photoKey;
+        try {
+            photoKey = await uploadPersonImage(data.image, uploadImage);
+        } catch (error) {
+            toast.error(error?.data?.message || error?.error || error?.message || 'Image upload failed.');
+            return;
+        }
+
         try {
             await createExternalPerson({
                 organizationId,
@@ -69,9 +84,10 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
                 name: data.name,
                 email: data.email,
                 phone: data.phone,
+                carRegistration: data.carRegistration.trim(),
                 departmentId: data.departmentId,
-                // A picked File can't go in a JSON body; only an existing URL is sent until upload exists.
-                image: typeof data.image === 'string' ? data.image : '',
+                // No photo picked → omitted, so the backend applies its default image.
+                ...(photoKey ? { photoUrl: photoKey } : {}),
             }).unwrap();
 
             toast.success("User created successfully");
@@ -87,7 +103,7 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
                 <DialogTitle sx={{ pb: 0 }}>Create User </DialogTitle>
 
                 <DialogContent>
-                    <Field.UploadAvatar name="image" />
+                    <Field.UploadAvatar name="image" maxSize={PERSON_IMAGE_MAX_SIZE} />
 
                     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { md: "repeat(1,1fr)", xs: "repeat(1,1fr)" }, mt: 3 }}>
                         <Field.Text name="name" label="Name" allowNumbers={false} />
@@ -95,6 +111,8 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
                         <Field.Text name="email" label="Email" />
 
                         <Field.Phone name="phone" label="Phone" />
+
+                        <Field.Text name="carRegistration" label="Car Registration" />
 
                         <Field.Select name="type" label="Type">
                             {TYPE_OPTIONS.map((option) => (

@@ -24,7 +24,7 @@ export function FooterSection() {
         pb: { xs: 4, md: 5 },
         position: 'relative',
         overflow: 'hidden',
-        borderTop: '1px solid #E6E7F3',
+        borderTop: '1px solid #E2E8F0',
       }}
     >
       <Container sx={{ position: 'relative', zIndex: 2 }}>
@@ -97,7 +97,7 @@ export function FooterSection() {
           alignItems="center"
           spacing={2}
           sx={{
-            borderTop: '1px solid #E6E7F3',
+            borderTop: '1px solid #E2E8F0',
             pt: 4,
           }}
         >

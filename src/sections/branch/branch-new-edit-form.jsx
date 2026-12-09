@@ -1,5 +1,5 @@
 import { z as zod } from 'zod';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isPossiblePhoneNumber } from 'react-phone-number-input/input';
@@ -9,7 +9,9 @@ import Card from '@mui/material/Card';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Switch from '@mui/material/Switch';
 import Divider from '@mui/material/Divider';
+import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -25,6 +27,7 @@ import { Form, Field } from 'src/components/hook-form';
 import { useCreateBranchMutation, useUpdateBranchMutation } from 'src/store/Reducer/branches-api';
 import { DEFAULT_BRANCH_SETTINGS } from './mocks/data';
 import { getBrowserTimezone } from './utils';
+import { blockLeadingDigits, isLetterFirstName } from 'src/utils/name-input';
 
 // ----------------------------------------------------------------------
 
@@ -32,13 +35,7 @@ export const BranchSchema = zod.object({
   name: zod
     .string()
     .trim()
-    .min(1, { message: 'Site name is required!' })
-    .refine((val) => !/^\d+$/.test(val.trim()), {
-      message: 'Site name cannot be only numbers!',
-    })
-    .refine((val) => /\p{L}/u.test(val), {
-      message: 'Site name cannot be only numbers!',
-    }),
+    .min(1, { message: 'Site name is required!' }),
   code: zod
     .string()
     .trim()
@@ -101,7 +98,53 @@ export const BranchSchema = zod.object({
         .min(0, 'Cannot be negative'),
     })
   ),
+  // Site manager — create only (sent as `manager` in the create payload).
+  managerName: zod.string().optional(),
+  managerEmail: zod.string().optional(),
 });
+
+const NAME_RULE_MESSAGE = 'must start with a letter and contain only letters, numbers and spaces!';
+
+function checkSiteName(name, ctx) {
+  if (name && !isLetterFirstName(name)) {
+    ctx.addIssue({ code: 'custom', path: ['name'], message: `Site name ${NAME_RULE_MESSAGE}` });
+  }
+}
+
+// Edit: the name rule applies only when the name is changed, so existing sites with
+// older names can still save their other settings.
+const makeBranchEditSchema = (originalName) =>
+  BranchSchema.superRefine((data, ctx) => {
+    if (data.name !== (originalName || '').trim()) checkSiteName(data.name, ctx);
+  });
+
+// Create adds the letters-only site name and the required Site Manager fields.
+const BranchCreateSchema = BranchSchema.superRefine((data, ctx) => {
+  checkSiteName(data.name, ctx);
+
+  const managerName = data.managerName?.trim() || '';
+  if (!managerName) {
+    ctx.addIssue({ code: 'custom', path: ['managerName'], message: 'Site manager name is required!' });
+  } else if (!isLetterFirstName(managerName)) {
+    ctx.addIssue({ code: 'custom', path: ['managerName'], message: `Name ${NAME_RULE_MESSAGE}` });
+  }
+  const email = data.managerEmail?.trim() || '';
+  if (!email) {
+    ctx.addIssue({ code: 'custom', path: ['managerEmail'], message: 'Email is required!' });
+  } else if (!zod.string().email().safeParse(email).success) {
+    ctx.addIssue({ code: 'custom', path: ['managerEmail'], message: 'Enter a valid email address!' });
+  }
+});
+
+const SITE_DETAIL_FIELDS = [
+  'name',
+  'code',
+  'address',
+  'assemblyPoint',
+  'carerCallPhone',
+  'managerName',
+  'managerEmail',
+];
 
 // ----------------------------------------------------------------------
 
@@ -150,13 +193,20 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
       breakRules: currentBranch?.settings?.breakRules?.length
         ? currentBranch.settings.breakRules
         : DEFAULT_BRANCH_SETTINGS.breakRules,
+      managerName: '',
+      managerEmail: '',
     }),
     [currentBranch]
   );
 
+  const branchEditSchema = useMemo(
+    () => makeBranchEditSchema(currentBranch?.name),
+    [currentBranch?.name]
+  );
+
   const methods = useForm({
     mode: 'onSubmit',
-    resolver: zodResolver(BranchSchema),
+    resolver: zodResolver(isEdit ? branchEditSchema : BranchCreateSchema),
     defaultValues,
   });
 
@@ -168,6 +218,9 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
   } = methods;
 
   const enableBreaks = watch('enableBreaks');
+
+  // UI only: shows/hides the settings card body. Values are submitted either way.
+  const [showSettings, setShowSettings] = useState(false);
 
   const { fields: breakRuleFields, append: appendBreakRule, remove: removeBreakRule } = useFieldArray({
     control,
@@ -205,6 +258,15 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
         assemblyPoint: data.assemblyPoint || undefined,
         carerCallPhone: data.carerCallPhone,
         settings,
+        // Site Manager is assigned on create only (same fields as a Site Manager invitation).
+        ...(!isEdit && {
+          manager: {
+            name: data.managerName.trim(),
+            email: data.managerEmail.trim(),
+            // Not shown in the UI: the manager of a new site is always a Site Manager.
+            role: 'siteManager',
+          },
+        }),
       };
 
       let branchId = currentBranch?._id;
@@ -242,6 +304,10 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
 
       if (typeof errorMessage === 'string') {
         const lower = errorMessage.toLowerCase();
+        if (!isEdit && lower.includes('email')) {
+          methods.setError('managerEmail', { type: 'manual', message: errorMessage });
+          return;
+        }
         if (lower.includes('code')) {
           methods.setError('code', {
             type: 'manual',
@@ -264,6 +330,11 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
 
       toast.error(errorMessage);
     }
+  }, (errors) => {
+    // A hidden settings field failed validation — open the section so the error is visible.
+    if (Object.keys(errors).some((key) => !SITE_DETAIL_FIELDS.includes(key))) {
+      setShowSettings(true);
+    }
   });
 
   return (
@@ -280,10 +351,10 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
             display="grid"
             gridTemplateColumns={{ xs: 'repeat(1, 1fr)', sm: 'repeat(2, 1fr)' }}
           >
-            <Field.Text name="name" label="Site name" />
+            <Field.Text name="name" label="Site name" onKeyDown={blockLeadingDigits} />
             <Field.Text
               name="code"
-              label="Code"
+              label="Branch code / ID"
               placeholder="FH01AB"
               helperText="Branch code must be exactly 6 characters and include both letters and numbers (A–Z, 0–9). Do not use spaces or hyphens. Example: FH01AB"
               inputProps={{
@@ -306,15 +377,54 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="h6">Attendance settings</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-              Configure site check-in rules, grace periods, and shift break policies.
+        {!isEdit && (
+          <Card sx={{ p: 3 }}>
+            <Typography variant="h6">Site manager</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, mb: 2 }}>
+              The site manager will receive an invitation to manage this site.
             </Typography>
+
+            <Box
+              rowGap={3}
+              columnGap={2}
+              display="grid"
+              gridTemplateColumns={{ xs: 'repeat(1, 1fr)', sm: 'repeat(2, 1fr)' }}
+            >
+              <Field.Text
+                name="managerName"
+                label="Name"
+                onKeyDown={blockLeadingDigits}
+                sx={{ textTransform: 'capitalize' }}
+              />
+              <Field.Text name="managerEmail" label="Email" />
+            </Box>
+          </Card>
+        )}
+
+        <Card sx={{ p: 3 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 2,
+            }}
+          >
+            <Box>
+              <Typography variant="h6">Settings</Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                Configure site check-in rules, grace periods, and shift break policies.
+              </Typography>
+            </Box>
+            <Switch
+              checked={showSettings}
+              onChange={(event) => setShowSettings(event.target.checked)}
+              inputProps={{ 'aria-label': 'Show settings' }}
+            />
           </Box>
 
-          <Stack spacing={3} divider={<Divider sx={{ borderStyle: 'dashed' }} />}>
+          <Collapse in={showSettings}>
+          <Stack spacing={3} sx={{ mt: 3 }} divider={<Divider sx={{ borderStyle: 'dashed' }} />}>
             {/* 1. Enable Breaks Toggle & Nested Settings */}
             <Stack spacing={2}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -607,6 +717,7 @@ export function BranchNewEditForm({ organizationId, currentBranch }) {
               <Field.Switch name="enableLeaveRequests" label="" sx={{ m: 0 }} />
             </Box>
           </Stack>
+          </Collapse>
         </Card>
 
         <Stack direction="row" justifyContent="flex-end" spacing={1.5}>

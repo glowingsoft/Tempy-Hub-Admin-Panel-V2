@@ -2,6 +2,20 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { API_ROUTES } from '../apiRoutes';
 import { createCustomFetchBaseQuery } from '../baseQuery';
 
+// ----------------------------------------------------------------------
+// General Directory (external people: visitors / contractors / professionals)
+//
+// POST  /admin/organizations/:organizationId/external-people
+//   request:  { branchId, type, name, email, phone, carRegistration, departmentId,
+//               photoUrl?: "S3 object key from POST /upload/s3" }   // omitted → backend default image
+//   response: { "message": "Visitor or contractor created successfully",
+//               "data": { _id, branchId, type, userId, name, email, phone,
+//                         photoUrl: "full image URL", carRegistration, departmentId, ... } }
+//
+// PATCH /admin/external-people/:externalPersonId
+//   request:  Partial<create payload> (photoUrl only sent when a new photo is uploaded)
+// ----------------------------------------------------------------------
+
 const listTag = (organizationId) => ({ type: 'ExternalPerson', id: `LIST-${organizationId}` });
 
 const directoryListParams = ({

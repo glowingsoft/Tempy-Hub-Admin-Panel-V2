@@ -259,8 +259,13 @@ export function MembershipDetailView() {
           <DetailItem label="Email" value={invitation.email || '—'} />
           <DetailItem label="Role" value={roleLabel} capitalize />
           <DetailItem label="Site" value={branchName} capitalize />
-          <DetailItem label="Job title" value={jobTitleName} capitalize />
-          <DetailItem label="Departments" value={departmentNames} capitalize />
+          {/* Job title and departments apply to Staff only — managers are invited without them. */}
+          {invitation.role === 'staff' && (
+            <>
+              <DetailItem label="Job title" value={jobTitleName} capitalize />
+              <DetailItem label="Departments" value={departmentNames} capitalize />
+            </>
+          )}
         </Box>
       </Card>
 

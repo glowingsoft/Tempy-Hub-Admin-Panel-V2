@@ -31,6 +31,7 @@ import {
   useUpdateInvitationMutation,
   useGetGrantablePermissionsQuery,
 } from 'src/store/Reducer/invitations-api';
+import { blockLeadingDigits, isLetterFirstName } from 'src/utils/name-input';
 import { MEMBERSHIP_ROLE_OPTIONS } from './mocks/data';
 
 // ----------------------------------------------------------------------
@@ -58,13 +59,27 @@ export const MembershipSchema = zod
     reportsToStaffId: lookupOptionSchema.nullable().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.role !== 'lineManager' && !data.jobTitleId?.value) {
+    // Job title applies to Staff only (not Site Manager / Line Manager).
+    if (data.role === 'staff' && !data.jobTitleId?.value) {
       ctx.addIssue({ code: 'custom', path: ['jobTitleId'], message: 'Job title is required!' });
     }
     if (data.role !== 'siteManager' && data.role !== 'lineManager' && !data.startDate) {
       ctx.addIssue({ code: 'custom', path: ['startDate'], message: 'Start date is required!' });
     }
   });
+
+// New invitations only: the name must start with a letter (numbers allowed after it). Edit
+// keeps the base schema, because the name is locked there and existing names must still save.
+const MembershipCreateSchema = MembershipSchema.superRefine((data, ctx) => {
+  const name = data.name?.trim() || '';
+  if (name && !isLetterFirstName(name)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['name'],
+      message: 'Name must start with a letter and contain only letters, numbers and spaces!',
+    });
+  }
+});
 
 const toTokenSource = (options) => {
   const labelById = Object.fromEntries(options.map((option) => [option.value, option.label]));
@@ -220,7 +235,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
 
   const methods = useForm({
     mode: 'onSubmit',
-    resolver: zodResolver(MembershipSchema),
+    resolver: zodResolver(isEdit ? MembershipSchema : MembershipCreateSchema),
     defaultValues,
     values: defaultValues,
   });
@@ -233,7 +248,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
 
   const role = watch('role');
   const selectedPermissions = watch('permissions') || [];
-  const hideJobTitle = role === 'lineManager';
+  const hideJobTitle = role !== 'staff';
   const hideDepartment = role !== 'staff';
   const hideStartDate = role === 'siteManager' || role === 'lineManager';
   const hideReportedBy = role !== 'staff';
@@ -316,6 +331,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
       methods.setValue('startDate', null);
       methods.setValue('reportsToStaffId', null);
     } else if (role === 'siteManager') {
+      methods.setValue('jobTitleId', null);
       methods.setValue('departmentIds', []);
       methods.setValue('startDate', null);
       methods.setValue('permissions', []);
@@ -397,8 +413,6 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
           if (data.startDate) {
             editPayload.startDate = dayjs(data.startDate).toISOString();
           }
-        } else if (data.role === 'siteManager') {
-          editPayload.jobTitleId = data.jobTitleId?.value || null;
         } else if (data.role === 'lineManager') {
           editPayload.permissions = data.permissions;
         }
@@ -421,6 +435,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
         };
 
         if (data.role === 'siteManager') {
+          delete payload.jobTitleId;
           delete payload.departmentIds;
           delete payload.startDate;
           delete payload.permissions;
@@ -465,6 +480,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
             <Field.Text
               name="name"
               label="Name"
+              onKeyDown={blockLeadingDigits}
               disabled={isEdit}
               sx={{ textTransform: 'capitalize' }}
             />
