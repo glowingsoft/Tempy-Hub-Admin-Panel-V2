@@ -71,7 +71,7 @@ function RotaMiniUi({ registerTimeline }) {
                   flex: 1,
                   height: 8,
                   borderRadius: 1,
-                  bgcolor: isOpen ? '#FF4842' : i % 2 === 0 ? '#7478E8' : '#22C55E',
+                  bgcolor: isOpen ? '#FF4842' : i % 2 === 0 ? '#74D4FF' : '#22C55E',
                   boxShadow: isOpen ? '0 0 10px rgba(255, 72, 66, 0.65)' : 'none',
                   animation: isOpen ? 'pulseOpenShift 1.2s infinite alternate' : 'none',
                 }}
@@ -158,7 +158,7 @@ function ConnectMiniUi({ registerTimeline }) {
               height: 18,
               fontSize: 10,
               bgcolor: bid.won ? '#38BDF8' : 'transparent',
-              color: bid.won ? '#0E1020' : 'rgba(255,255,255,0.7)',
+              color: bid.won ? '#072A52' : 'rgba(255,255,255,0.7)',
               fontWeight: bid.won ? 700 : 500,
               fontFamily: 'var(--font-mono)',
             }}
@@ -279,7 +279,7 @@ function PeepMiniUi({ registerTimeline }) {
 
   const rollCall = [
     { label: 'RESIDENTS', count: '24/24', color: '#22C55E' },
-    { label: 'STAFF', count: '12/12', color: '#7478E8' },
+    { label: 'STAFF', count: '12/12', color: '#74D4FF' },
     { label: 'AGENCY', count: '3/3', color: '#FFAB00' },
     { label: 'VISITORS', count: '5/5', color: '#38BDF8' },
   ];
@@ -399,7 +399,7 @@ function PeepMiniUi({ registerTimeline }) {
           py: { xs: 1, sm: 0.6 },
           px: 1.5,
           borderRadius: 1.5,
-          bgcolor: 'rgba(14, 16, 32, 0.92)',
+          bgcolor: 'rgba(7, 42, 82, 0.92)',
           border: '1px solid rgba(255, 107, 107, 0.35)',
           display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
@@ -551,7 +551,7 @@ function FamilyMiniUi({ registerTimeline }) {
             alignItems: 'center',
             justifyContent: 'center',
             boxShadow: '0 0 12px rgba(244, 114, 182, 0.4)',
-            color: '#0E1020',
+            color: '#072A52',
           }}
         >
           <Iconify icon="solar:camera-bold-duotone" width={24} />
@@ -672,7 +672,7 @@ export function PlatformRailSection() {
         // 2. Headline Line 2 Fill-In (grey -> white scrub)
         gsap.fromTo(
           '.ecosystem-headline-fill',
-          { color: '#3A3F55' },
+          { color: '#45556C' },
           {
             color: '#FFFFFF',
             ease: 'none',
@@ -856,7 +856,7 @@ export function PlatformRailSection() {
       sx={{
         py: { xs: 6, md: 8.5 },
         position: 'relative',
-        bgcolor: '#0E1020',
+        bgcolor: '#072A52',
         color: '#FFFFFF',
         overflow: 'hidden',
       }}
@@ -872,7 +872,7 @@ export function PlatformRailSection() {
           fontFamily: 'var(--font-display)',
           fontSize: '22vw',
           fontWeight: 900,
-          color: 'rgba(84, 88, 216, 0.05)',
+          color: 'rgba(29, 114, 189, 0.05)',
           pointerEvents: 'none',
           userSelect: 'none',
           zIndex: 0,
@@ -902,11 +902,11 @@ export function PlatformRailSection() {
         <path
           ref={spinePathRef}
           fill="none"
-          stroke="#7478E8"
+          stroke="#74D4FF"
           strokeWidth="2.5"
           strokeLinecap="round"
           style={{
-            filter: 'drop-shadow(0 0 10px rgba(116, 120, 232, 0.8))',
+            filter: 'drop-shadow(0 0 10px rgba(116, 212, 255, 0.8))',
             opacity: 0.8,
           }}
         />
@@ -916,8 +916,8 @@ export function PlatformRailSection() {
         {/* Section Header */}
         <Box ref={headlineRef} sx={{ mb: { xs: 5, md: 7 }, maxWidth: 840 }}>
           <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--indigo)', boxShadow: '0 0 10px #5458D8' }} />
-            <Typography className="tempy-mono" sx={{ fontSize: 11, color: '#7478E8', letterSpacing: '0.12em', fontWeight: 600 }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--indigo)', boxShadow: '0 0 10px #1D72BD' }} />
+            <Typography className="tempy-mono" sx={{ fontSize: 11, color: '#74D4FF', letterSpacing: '0.12em', fontWeight: 600 }}>
               THE ECOSYSTEM
             </Typography>
           </Stack>
@@ -936,7 +936,7 @@ export function PlatformRailSection() {
             <Box component="span" sx={{ display: 'block', color: '#FFFFFF' }}>
               ONE PLATFORM.
             </Box>
-            <Box component="span" className="ecosystem-headline-fill" sx={{ display: 'block', color: '#3A3F55', transition: 'color 0.2s' }}>
+            <Box component="span" className="ecosystem-headline-fill" sx={{ display: 'block', color: '#45556C', transition: 'color 0.2s' }}>
               EVERY PILLAR COVERED.
             </Box>
           </Typography>
@@ -967,7 +967,7 @@ export function PlatformRailSection() {
           }}
         >
           {cards.map((card, index) => {
-            const accent = card.accent || '#7478E8';
+            const accent = card.accent || '#74D4FF';
 
             return (
               <Box
@@ -980,7 +980,7 @@ export function PlatformRailSection() {
                   position: 'relative',
                   borderRadius: '24px',
                   bgcolor: '#1B1F2E',
-                  border: '1px solid #2B3048',
+                  border: '1px solid #314158',
                   boxShadow: '0 12px 30px rgba(0, 0, 0, 0.4)',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1001,7 +1001,7 @@ export function PlatformRailSection() {
                     },
                     '& .card-icon-tile': {
                       bgcolor: 'var(--accent)',
-                      color: '#0E1020',
+                      color: '#072A52',
                     },
                   },
                 }}
@@ -1014,7 +1014,7 @@ export function PlatformRailSection() {
                     height: { xs: 180, sm: 220 },
                     position: 'relative',
                     overflow: 'hidden',
-                    bgcolor: '#0E1020',
+                    bgcolor: '#072A52',
                   }}
                 >
                   <Box
@@ -1060,7 +1060,7 @@ export function PlatformRailSection() {
                       width: '100%',
                       minHeight: 125,
                       borderRadius: 2.5,
-                      bgcolor: 'rgba(14, 16, 32, 0.82)',
+                      bgcolor: 'rgba(7, 42, 82, 0.82)',
                       backdropFilter: 'blur(12px)',
                       border: '1px solid',
                       borderColor: `color-mix(in srgb, ${accent} 30%, transparent)`,

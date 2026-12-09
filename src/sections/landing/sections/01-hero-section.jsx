@@ -11,11 +11,19 @@ import { LANDING_PAGE_DATA } from '../data/landing-page-data';
 export function HeroSection() {
   const content = LANDING_PAGE_DATA.hero;
 
+  // The end of the headline ("EVERY SHIFT, EVERY VISIT.") is shown in Tempy blue.
+  const headline = content.h1 || 'KNOW WHO IS IN THE BUILDING. EVERY SHIFT, EVERY VISIT.';
+  const highlight = content.h1Highlight || '';
+  const hasHighlight = Boolean(highlight) && headline.endsWith(highlight);
+  const headlineLead = hasHighlight ? headline.slice(0, -highlight.length) : headline;
+  const headlineHighlight = hasHighlight ? highlight : '';
+
   return (
     <Box
       component="section"
       id="hero"
-      className="hero tempy-section theme-night"
+      // theme-lav: light white-blue section, so the navbar switches to its light style over the hero.
+      className="hero tempy-section theme-lav"
       sx={{
         minHeight: { xs: 'auto', lg: '100vh' },
         width: '100%',
@@ -23,11 +31,11 @@ export function HeroSection() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        bgcolor: '#0E1020',
+        backgroundImage: 'linear-gradient(180deg, #F8FBFE 0%, #EFF8FD 100%)',
         overflow: 'hidden',
-        color: '#FFFFFF',
-        pt: { xs: 9, md: 8.5 },
-        pb: { xs: 4, lg: 3 },
+        color: '#1B1F2E',
+        pt: { xs: 12, md: 13 },
+        pb: { xs: 6, md: 8 },
       }}
     >
       {/* Background ambient lighting */}
@@ -39,7 +47,7 @@ export function HeroSection() {
           width: { xs: 320, md: 720 },
           height: { xs: 320, md: 720 },
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(84, 88, 216, 0.22) 0%, rgba(14, 16, 32, 0) 70%)',
+          background: 'radial-gradient(circle, rgba(29, 114, 189, 0.22) 0%, rgba(7, 42, 82, 0) 70%)',
           filter: 'blur(70px)',
           pointerEvents: 'none',
           zIndex: 1,
@@ -75,12 +83,12 @@ export function HeroSection() {
         >
           {/* Mono Kicker with Shield Icon */}
           <Stack direction="row" spacing={1.25} alignItems="center" className="hero-kicker">
-            <Iconify icon="solar:shield-check-bold" width={18} sx={{ color: '#7478E8' }} />
+            <Iconify icon="solar:shield-check-bold" width={18} sx={{ color: '#1D72BD' }} />
             <Typography
               className="tempy-mono"
               sx={{
                 fontSize: { xs: 10, sm: 10.5 },
-                color: '#7478E8',
+                color: '#1D72BD',
                 letterSpacing: '0.08em',
                 fontWeight: 700,
               }}
@@ -97,13 +105,18 @@ export function HeroSection() {
               fontSize: { xs: '28px', sm: '38px', md: '44px', lg: '48px', xl: '52px' },
               fontWeight: 800,
               letterSpacing: '-0.035em',
-              color: '#FFFFFF',
+              color: '#1B1F2E',
               lineHeight: 1.08,
               textWrap: 'balance',
               m: 0,
             }}
           >
-            {content.h1 || 'KNOW WHO IS IN THE BUILDING. EVERY SHIFT, EVERY VISIT.'}
+            {headlineLead}
+            {headlineHighlight && (
+              <Box component="span" sx={{ color: '#1D72BD' }}>
+                {headlineHighlight}
+              </Box>
+            )}
           </Typography>
 
           {/* Body Paragraph */}
@@ -111,7 +124,7 @@ export function HeroSection() {
             className="hero-body tempy-body"
             sx={{
               fontSize: { xs: 14.5, md: 16 },
-              color: 'rgba(255, 255, 255, 0.78)',
+              color: '#5B6075',
               maxWidth: 490,
               lineHeight: 1.55,
               mt: 0.25,
@@ -137,9 +150,9 @@ export function HeroSection() {
                 fontFamily: 'var(--font-mono)',
                 fontSize: 12.5,
                 fontWeight: 600,
-                boxShadow: '0 4px 18px rgba(84, 88, 216, 0.35)',
+                boxShadow: '0 4px 18px rgba(29, 114, 189, 0.35)',
                 '&:hover': {
-                  bgcolor: 'var(--indigo-2) !important',
+                  bgcolor: '#0B3D70 !important',
                   color: '#FFFFFF !important',
                   transform: 'translateY(-2px)',
                 },
@@ -172,19 +185,20 @@ export function HeroSection() {
               borderRadius: '28px',
             }}
           >
-            {/* Behind the image: blurred indigo ambient glow */}
+            {/* Behind the image: soft blue ambient glow */}
             <Box
               sx={{
                 position: 'absolute',
                 inset: '-12%',
-                background: 'radial-gradient(closest-side, rgba(84,88,216, 0.40), transparent 70%)',
+                background: 'radial-gradient(closest-side, rgba(29,114,189, 0.22), transparent 70%)',
                 filter: 'blur(30px)',
                 pointerEvents: 'none',
                 zIndex: 0,
               }}
             />
 
-            {/* Masked Building Image with edge-fading radial gradient */}
+            {/* Building image framed as a navy "screen" card (the night scene would leave a dark
+                smudge on the light hero if its edges were faded). */}
             <Box
               component="img"
               src={LANDING_IMAGES.heroCareHome3d}
@@ -201,14 +215,9 @@ export function HeroSection() {
                 display: 'block',
                 position: 'relative',
                 zIndex: 1,
-                maskImage: {
-                  xs: 'radial-gradient(closest-side at 50% 52%, #000 60%, transparent 100%)',
-                  sm: 'radial-gradient(closest-side at 50% 52%, #000 66%, transparent 100%)',
-                },
-                WebkitMaskImage: {
-                  xs: 'radial-gradient(closest-side at 50% 52%, #000 60%, transparent 100%)',
-                  sm: 'radial-gradient(closest-side at 50% 52%, #000 66%, transparent 100%)',
-                },
+                bgcolor: '#072A52',
+                border: '1px solid rgba(29, 114, 189, 0.18)',
+                boxShadow: '0 30px 60px rgba(7, 42, 82, 0.22), 0 10px 24px rgba(7, 42, 82, 0.12)',
               }}
             />
 
@@ -222,8 +231,8 @@ export function HeroSection() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
-                bgcolor: 'rgba(14, 16, 32, 0.85)',
-                border: '1px solid rgba(84, 88, 216, 0.45)',
+                bgcolor: 'rgba(7, 42, 82, 0.85)',
+                border: '1px solid rgba(29, 114, 189, 0.45)',
                 backdropFilter: 'blur(8px)',
                 px: 1.5,
                 py: 0.6,
@@ -249,95 +258,6 @@ export function HeroSection() {
               </Typography>
             </Box>
 
-            {/* Bottom-Left Chip: SHIFT FILLED IN 4 MIN */}
-            <Box
-              className="hero-chip-entrance hero-chip-1"
-              sx={{
-                position: 'absolute',
-                bottom: { xs: 12, sm: 20 },
-                left: { xs: 12, sm: 20 },
-                zIndex: 3,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                bgcolor: 'rgba(27, 31, 46, 0.72)',
-                border: '1px solid rgba(116, 120, 232, 0.35)',
-                backdropFilter: 'blur(12px)',
-                borderRadius: '14px',
-                px: { xs: 1.25, sm: 1.75 },
-                py: { xs: 0.6, sm: 0.9 },
-                boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-                pointerEvents: 'none',
-              }}
-            >
-              <Box
-                sx={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  bgcolor: '#22C55E',
-                  boxShadow: '0 0 6px #22C55E',
-                  flexShrink: 0,
-                }}
-              />
-              <Typography
-                className="tempy-mono"
-                sx={{
-                  fontSize: { xs: 10, sm: 11 },
-                  fontWeight: 600,
-                  color: '#FFFFFF',
-                  letterSpacing: '0.04em',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {content.chips?.bottomLeft || 'SHIFT FILLED IN 4 MIN · TEMPY CONNECT'}
-              </Typography>
-            </Box>
-
-            {/* Top-Right Chip: 24 / 24 RESIDENTS SAFE (Hidden under 1024px) */}
-            <Box
-              className="hero-chip-entrance hero-chip-2"
-              sx={{
-                position: 'absolute',
-                top: 18,
-                right: 18,
-                zIndex: 3,
-                display: { xs: 'none', lg: 'flex' },
-                alignItems: 'center',
-                gap: 1,
-                bgcolor: 'rgba(27, 31, 46, 0.72)',
-                border: '1px solid rgba(116, 120, 232, 0.35)',
-                backdropFilter: 'blur(12px)',
-                borderRadius: '14px',
-                px: 1.75,
-                py: 0.9,
-                boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-                pointerEvents: 'none',
-              }}
-            >
-              <Box
-                sx={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  bgcolor: '#22C55E',
-                  boxShadow: '0 0 6px #22C55E',
-                  flexShrink: 0,
-                }}
-              />
-              <Typography
-                className="tempy-mono"
-                sx={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: '#FFFFFF',
-                  letterSpacing: '0.04em',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {content.chips?.topRight || '24 / 24 RESIDENTS SAFE'}
-              </Typography>
-            </Box>
           </Box>
         </Box>
       </Container>

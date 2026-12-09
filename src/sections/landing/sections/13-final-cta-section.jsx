@@ -28,7 +28,7 @@ export function FinalCtaSection() {
         justifyContent: 'center',
         py: { xs: 7, md: 10 },
         position: 'relative',
-        bgcolor: '#0E1020',
+        bgcolor: '#072A52',
         overflow: 'hidden',
         textAlign: 'center',
       }}
@@ -43,7 +43,7 @@ export function FinalCtaSection() {
           width: { xs: 350, md: 650 },
           height: { xs: 350, md: 650 },
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(84, 88, 216, 0.22) 0%, rgba(14, 16, 32, 0) 70%)',
+          background: 'radial-gradient(circle, rgba(29, 114, 189, 0.22) 0%, rgba(7, 42, 82, 0) 70%)',
           pointerEvents: 'none',
           zIndex: 1,
         }}
@@ -71,7 +71,7 @@ export function FinalCtaSection() {
             width: { xs: 240, md: 280 },
             height: { xs: 240, md: 280 },
             borderRadius: '50%',
-            border: '1.5px dashed rgba(84, 88, 216, 0.4)',
+            border: '1.5px dashed rgba(29, 114, 189, 0.4)',
             transform: 'translate(-50%, -50%)',
             animation: 'ringRotateCW 22s linear infinite',
           }}
@@ -86,7 +86,7 @@ export function FinalCtaSection() {
             width: { xs: 360, md: 440 },
             height: { xs: 360, md: 440 },
             borderRadius: '50%',
-            border: '1px solid rgba(84, 88, 216, 0.25)',
+            border: '1px solid rgba(29, 114, 189, 0.25)',
             transform: 'translate(-50%, -50%)',
             animation: 'ringRotateCCW 34s linear infinite',
           }}
@@ -101,8 +101,8 @@ export function FinalCtaSection() {
               width: 8,
               height: 8,
               borderRadius: '50%',
-              bgcolor: '#7478E8',
-              boxShadow: '0 0 10px #7478E8',
+              bgcolor: '#74D4FF',
+              boxShadow: '0 0 10px #74D4FF',
             }}
           />
         </Box>
@@ -116,7 +116,7 @@ export function FinalCtaSection() {
             width: { xs: 480, md: 620 },
             height: { xs: 480, md: 620 },
             borderRadius: '50%',
-            border: '1.5px dashed rgba(116, 120, 232, 0.3)',
+            border: '1.5px dashed rgba(116, 212, 255, 0.3)',
             transform: 'translate(-50%, -50%)',
             animation: 'ringRotateCW 48s linear infinite',
           }}
@@ -158,7 +158,7 @@ export function FinalCtaSection() {
             width: { xs: 620, md: 800 },
             height: { xs: 620, md: 800 },
             borderRadius: '50%',
-            border: '1px solid rgba(84, 88, 216, 0.18)',
+            border: '1px solid rgba(29, 114, 189, 0.18)',
             transform: 'translate(-50%, -50%)',
             animation: 'ringRotateCCW 65s linear infinite',
           }}
@@ -171,8 +171,8 @@ export function FinalCtaSection() {
               width: 6,
               height: 6,
               borderRadius: '50%',
-              bgcolor: '#7478E8',
-              boxShadow: '0 0 8px #7478E8',
+              bgcolor: '#74D4FF',
+              boxShadow: '0 0 8px #74D4FF',
             }}
           />
         </Box>
@@ -186,7 +186,7 @@ export function FinalCtaSection() {
             width: { xs: 780, md: 1000 },
             height: { xs: 780, md: 1000 },
             borderRadius: '50%',
-            border: '1.5px dashed rgba(84, 88, 216, 0.15)',
+            border: '1.5px dashed rgba(29, 114, 189, 0.15)',
             transform: 'translate(-50%, -50%)',
             animation: 'ringRotateCW 85s linear infinite',
           }}
@@ -201,7 +201,7 @@ export function FinalCtaSection() {
             width: { xs: 940, md: 1220 },
             height: { xs: 940, md: 1220 },
             borderRadius: '50%',
-            border: '1px solid rgba(84, 88, 216, 0.08)',
+            border: '1px solid rgba(29, 114, 189, 0.08)',
             transform: 'translate(-50%, -50%)',
             animation: 'ringRotateCCW 110s linear infinite',
           }}
@@ -214,7 +214,7 @@ export function FinalCtaSection() {
           className="tempy-mono"
           sx={{
             fontSize: { xs: 11, sm: 12 },
-            color: '#7478E8',
+            color: '#74D4FF',
             letterSpacing: '0.16em',
             fontWeight: 800,
             mb: 2,
@@ -253,19 +253,19 @@ export function FinalCtaSection() {
               gap: 1,
               fontSize: 13,
               fontWeight: 700,
-              color: '#7478E8',
+              color: '#74D4FF',
               letterSpacing: '0.08em',
               py: 1,
               px: 2.5,
               borderRadius: 9999,
-              bgcolor: 'rgba(84, 88, 216, 0.08)',
-              border: '1px solid rgba(84, 88, 216, 0.25)',
+              bgcolor: 'rgba(29, 114, 189, 0.08)',
+              border: '1px solid rgba(29, 114, 189, 0.25)',
               transition: 'all 0.3s ease',
               '&:hover': {
                 color: '#FFFFFF',
-                bgcolor: 'rgba(84, 88, 216, 0.2)',
-                borderColor: '#5458D8',
-                boxShadow: '0 0 16px rgba(84, 88, 216, 0.35)',
+                bgcolor: 'rgba(29, 114, 189, 0.2)',
+                borderColor: '#1D72BD',
+                boxShadow: '0 0 16px rgba(29, 114, 189, 0.35)',
               },
             }}
           >

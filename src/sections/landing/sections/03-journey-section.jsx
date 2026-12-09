@@ -76,7 +76,7 @@ export function JourneySection() {
               left: '50%',
               transform: 'translateX(-50%)',
               width: 2,
-              bgcolor: '#E6E7F3',
+              bgcolor: '#E2E8F0',
               zIndex: 1,
             }}
           />
@@ -134,11 +134,11 @@ export function JourneySection() {
                       height: 42,
                       borderRadius: '50%',
                       bgcolor: isPassed ? 'var(--indigo)' : '#FFFFFF',
-                      border: `2px solid ${isPassed ? '#5458D8' : '#E6E7F3'}`,
+                      border: `2px solid ${isPassed ? '#1D72BD' : '#E2E8F0'}`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      boxShadow: isPassed ? '0 0 16px rgba(84, 88, 216, 0.45)' : 'none',
+                      boxShadow: isPassed ? '0 0 16px rgba(29, 114, 189, 0.45)' : 'none',
                       transition: 'all 0.4s ease',
                     }}
                   >
@@ -154,9 +154,9 @@ export function JourneySection() {
                     textAlign: 'left',
                     p: 3,
                     borderRadius: 2,
-                    bgcolor: isPassed ? 'rgba(84, 88, 216, 0.05)' : '#FFFFFF',
-                    border: `1px solid ${isPassed ? '#5458D8' : '#E6E7F3'}`,
-                    boxShadow: isPassed ? '0 12px 28px rgba(84, 88, 216, 0.12)' : 'none',
+                    bgcolor: isPassed ? 'rgba(29, 114, 189, 0.05)' : '#FFFFFF',
+                    border: `1px solid ${isPassed ? '#1D72BD' : '#E2E8F0'}`,
+                    boxShadow: isPassed ? '0 12px 28px rgba(29, 114, 189, 0.12)' : 'none',
                     transform: isPassed ? 'translateY(0)' : 'translateY(8px)',
                     transition: 'all 0.4s ease',
                   }}

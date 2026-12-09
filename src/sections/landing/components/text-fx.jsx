@@ -35,7 +35,9 @@ export function FillInHeadline({ text, highlightText = '', theme = 'light', sx =
 
         if (isRevealed) {
           w.style.color = isHighlight
-            ? '#5458D8'
+            ? theme === 'dark'
+              ? '#74D4FF'
+              : '#1D72BD'
             : theme === 'dark'
             ? '#FFFFFF'
             : '#1B1F2E';

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import { RouterLink } from 'src/routes/components';
 import { paths } from 'src/routes/paths';
 import { Iconify } from 'src/components/iconify';
+import { stylesMode } from 'src/theme/styles';
 import { LANDING_CONTENT } from '../config/landing-content';
 
 /**
@@ -17,10 +18,15 @@ import { LANDING_CONTENT } from '../config/landing-content';
  * Inverts color automatically when over a light band
  */
 export function LandingNavbar() {
-  const [isLightSection, setIsLightSection] = useState(false);
+  // The page opens on the light hero, so start in the light style.
+  const [isLightSection, setIsLightSection] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Colour fades are switched off until after the first paint; otherwise the initial style
+  // check animates the navbar from one style to the other and it visibly blinks on load.
+  const [enableTransitions, setEnableTransitions] = useState(false);
 
-  useEffect(() => {
+  // Layout effect (not useEffect): the first check runs before the browser paints.
+  useLayoutEffect(() => {
     const handleScroll = () => {
       const lightElements = document.querySelectorAll('.theme-paper, .theme-lav');
       let inLight = false;
@@ -37,12 +43,43 @@ export function LandingNavbar() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    // Two frames: the first paint happens with the correct style and no fades, then fades are enabled.
+    let raf2 = null;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setEnableTransitions(true));
+    });
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
   }, []);
 
   const textColor = isLightSection ? '#1B1F2E' : '#FFFFFF';
-  const navBg = isLightSection ? 'rgba(255, 255, 255, 0.88)' : 'rgba(14, 16, 32, 0.82)';
+  const navBg = isLightSection ? 'rgba(255, 255, 255, 0.88)' : 'rgba(7, 42, 82, 0.82)';
   const borderColor = isLightSection ? 'rgba(27, 31, 46, 0.08)' : 'rgba(255, 255, 255, 0.1)';
+
+  // Login button colours. The theme's dark-mode rule for contained buttons
+  // (white background, grey text/hover) is more specific than `sx`, so the same
+  // colours are repeated under the dark-mode selector to keep the landing button
+  // identical whether or not the dashboard was left in dark mode.
+  const loginColors = {
+    bgcolor: isLightSection ? 'var(--indigo)' : '#FFFFFF',
+    color: isLightSection ? '#FFFFFF' : '#1B1F2E',
+    boxShadow: isLightSection
+      ? '0 4px 14px rgba(29, 114, 189, 0.35)'
+      : '0 4px 14px rgba(0, 0, 0, 0.15)',
+    '&:hover': {
+      bgcolor: isLightSection ? '#0B3D70' : 'var(--indigo)',
+      color: '#FFFFFF',
+      boxShadow: isLightSection
+        ? '0 6px 20px rgba(63, 67, 194, 0.4)'
+        : '0 6px 20px rgba(29, 114, 189, 0.45)',
+    },
+  };
+  const loginButtonColors = { ...loginColors, [stylesMode.dark]: loginColors };
 
   const handleNavLinkClick = (e, href) => {
     if (!href?.startsWith('#')) return;
@@ -76,6 +113,10 @@ export function LandingNavbar() {
         borderBottom: `1px solid ${borderColor}`,
         backdropFilter: 'blur(16px)',
         transition: 'background-color 0.4s ease, border-color 0.4s ease',
+        // No fades (navbar, wordmark, links, Login) until the first paint is done.
+        ...(!enableTransitions && {
+          '&, & *': { transition: 'none !important' },
+        }),
       }}
     >
       <Container
@@ -108,29 +149,46 @@ export function LandingNavbar() {
             cursor: 'pointer',
           }}
         >
+          {/* The logo file is the heart with "Tempy" underneath; show only the heart (crop) so the
+              name isn't repeated next to the wordmark and stays crisp at navbar size. */}
           <Box
-            component="img"
-            src="/logo/new%20logo.png"
-            alt="Tempy Hub Logo"
             sx={{
+              width: { xs: 35, md: 41 },
               height: { xs: 32, md: 38 },
-              width: 'auto',
-              objectFit: 'contain',
-              display: 'block',
-              borderRadius: 1,
+              overflow: 'hidden',
+              flexShrink: 0,
             }}
-          />
+          >
+            <Box
+              component="img"
+              src="/logo/new%20logo.png"
+              alt="Tempy Hub Logo"
+              sx={{
+                height: { xs: 56, md: 66 },
+                width: 'auto',
+                maxWidth: 'none',
+                ml: { xs: '-17px', md: '-20px' },
+                display: 'block',
+              }}
+            />
+          </Box>
           <Typography
             className="tempy-display"
             sx={{
               fontSize: { xs: 18, md: 22 },
               fontWeight: 800,
-              color: textColor,
+              color: isLightSection ? '#0D3F70' : '#FFFFFF',
               letterSpacing: '-0.03em',
               transition: 'color 0.4s ease',
             }}
           >
-            TEMPY<Box component="span" sx={{ color: 'var(--indigo)' }}>HUB</Box>
+            TEMPY
+            <Box
+              component="span"
+              sx={{ color: isLightSection ? '#5BAFEA' : '#74D4FF', transition: 'color 0.4s ease' }}
+            >
+              HUB
+            </Box>
           </Typography>
         </Link>
 
@@ -173,8 +231,6 @@ export function LandingNavbar() {
             className="tempy-mono"
             sx={{
               display: { xs: 'none', md: 'inline-flex' },
-              bgcolor: isLightSection ? 'var(--indigo)' : '#FFFFFF',
-              color: isLightSection ? '#FFFFFF' : '#1B1F2E',
               px: { xs: 1.5, sm: 3 },
               py: { xs: 0.75, sm: 1 },
               borderRadius: '9999px',
@@ -182,16 +238,10 @@ export function LandingNavbar() {
               fontWeight: 700,
               letterSpacing: '0.04em',
               minWidth: { xs: 56, sm: 64 },
-              boxShadow: isLightSection
-                ? '0 4px 14px rgba(84, 88, 216, 0.35)'
-                : '0 4px 14px rgba(0, 0, 0, 0.15)',
               transition: 'background-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease',
+              ...loginButtonColors,
               '&:hover': {
-                bgcolor: isLightSection ? '#3F43C2' : 'var(--indigo)',
-                color: '#FFFFFF',
-                boxShadow: isLightSection
-                  ? '0 6px 20px rgba(63, 67, 194, 0.4)'
-                  : '0 6px 20px rgba(84, 88, 216, 0.45)',
+                ...loginColors['&:hover'],
                 transform: 'translateY(-1px)',
               },
             }}
@@ -246,7 +296,7 @@ export function LandingNavbar() {
                 color: textColor,
                 '&:hover': { color: 'var(--indigo)' },
                 '&:focus-visible': {
-                  outline: '2px solid #7478E8',
+                  outline: `2px solid ${isLightSection ? '#1D72BD' : '#74D4FF'}`,
                   outlineOffset: 2,
                 },
               }}
@@ -265,22 +315,11 @@ export function LandingNavbar() {
               mt: 1,
               minHeight: 44,
               borderRadius: '9999px',
-              bgcolor: isLightSection ? 'var(--indigo)' : '#FFFFFF',
-              color: isLightSection ? '#FFFFFF' : '#1B1F2E',
               fontSize: 11,
               fontWeight: 700,
               letterSpacing: '0.04em',
-              boxShadow: isLightSection
-                ? '0 4px 14px rgba(84, 88, 216, 0.35)'
-                : '0 4px 14px rgba(0, 0, 0, 0.15)',
               transition: 'background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease',
-              '&:hover': {
-                bgcolor: isLightSection ? '#3F43C2' : 'var(--indigo)',
-                color: '#FFFFFF',
-                boxShadow: isLightSection
-                  ? '0 6px 20px rgba(63, 67, 194, 0.4)'
-                  : '0 6px 20px rgba(84, 88, 216, 0.45)',
-              },
+              ...loginButtonColors,
             }}
           >
             LOGIN

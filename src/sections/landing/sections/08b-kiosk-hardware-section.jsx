@@ -31,10 +31,10 @@ export function KioskHardwareSection() {
       sx={{
         py: { xs: 6, md: 8.5 },
         position: 'relative',
-        bgcolor: '#0E1020',
+        bgcolor: '#072A52',
         color: '#FFFFFF',
         overflow: 'hidden',
-        borderTop: '1px solid rgba(84, 88, 216, 0.15)',
+        borderTop: '1px solid rgba(29, 114, 189, 0.15)',
       }}
     >
       {/* Background Ambient Radial Glow */}
@@ -46,7 +46,7 @@ export function KioskHardwareSection() {
           width: { xs: 350, md: 600 },
           height: { xs: 350, md: 600 },
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(84, 88, 216, 0.16) 0%, rgba(14, 16, 32, 0) 70%)',
+          background: 'radial-gradient(circle, rgba(29, 114, 189, 0.16) 0%, rgba(7, 42, 82, 0) 70%)',
           pointerEvents: 'none',
           zIndex: 0,
         }}
@@ -62,8 +62,8 @@ export function KioskHardwareSection() {
         {/* Section Header: Mono Kicker, Headline, 62ch Intro, 48px Gap */}
         <Box sx={{ mb: '32px' }}>
           <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--indigo)', boxShadow: '0 0 10px #5458D8' }} />
-            <Typography className="tempy-mono" sx={{ fontSize: 10.5, color: '#7478E8', letterSpacing: '0.14em', fontWeight: 700 }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--indigo)', boxShadow: '0 0 10px #1D72BD' }} />
+            <Typography className="tempy-mono" sx={{ fontSize: 10.5, color: '#74D4FF', letterSpacing: '0.14em', fontWeight: 700 }}>
               {kioskData.kicker}
             </Typography>
           </Stack>
@@ -114,15 +114,15 @@ export function KioskHardwareSection() {
               minHeight: { xs: 'auto', lg: '640px' },
               borderRadius: 3.5,
               bgcolor: '#1B1F2E',
-              border: '1px solid rgba(84, 88, 216, 0.35)',
+              border: '1px solid rgba(29, 114, 189, 0.35)',
               boxShadow: '0 16px 48px rgba(0, 0, 0, 0.45)',
               overflow: 'hidden',
               position: 'relative',
               transition: 'border-color 0.35s ease, box-shadow 0.35s ease',
               order: { xs: 1, lg: 1 },
               '&:hover': {
-                borderColor: '#5458D8',
-                boxShadow: '0 20px 55px rgba(84, 88, 216, 0.25)',
+                borderColor: '#1D72BD',
+                boxShadow: '0 20px 55px rgba(29, 114, 189, 0.25)',
               },
             }}
           >
@@ -161,7 +161,7 @@ export function KioskHardwareSection() {
                 py: 0.75,
                 px: 1.5,
                 borderRadius: 9999,
-                bgcolor: 'rgba(14, 16, 32, 0.88)',
+                bgcolor: 'rgba(7, 42, 82, 0.88)',
                 backdropFilter: 'blur(10px)',
                 border: '1px solid rgba(34, 197, 94, 0.4)',
                 boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5)',
@@ -201,7 +201,7 @@ export function KioskHardwareSection() {
               sx={{
                 borderRadius: 3.5,
                 bgcolor: '#1B1F2E',
-                border: '1px solid rgba(84, 88, 216, 0.35)',
+                border: '1px solid rgba(29, 114, 189, 0.35)',
                 boxShadow: '0 16px 48px rgba(0, 0, 0, 0.45)',
                 overflow: 'hidden',
                 position: 'relative',
@@ -209,7 +209,7 @@ export function KioskHardwareSection() {
                 width: '100%',
                 transition: 'border-color 0.35s ease',
                 order: { xs: 2, lg: 1 },
-                '&:hover': { borderColor: '#5458D8' },
+                '&:hover': { borderColor: '#1D72BD' },
               }}
             >
               <Box
@@ -233,7 +233,7 @@ export function KioskHardwareSection() {
                   py: 0.75,
                   px: 1.75,
                   borderRadius: 9999,
-                  bgcolor: 'rgba(14, 16, 32, 0.9)',
+                  bgcolor: 'rgba(7, 42, 82, 0.9)',
                   backdropFilter: 'blur(8px)',
                   border: '1px solid rgba(34, 197, 94, 0.4)',
                   display: 'flex',
@@ -338,7 +338,7 @@ export function KioskHardwareSection() {
                 p: { xs: '18px', sm: '16px 20px' },
                 borderRadius: 3,
                 bgcolor: '#1B1F2E',
-                border: '1px solid rgba(84, 88, 216, 0.35)',
+                border: '1px solid rgba(29, 114, 189, 0.35)',
                 boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
                 display: 'flex',
                 flexDirection: { xs: 'column', md: 'row' },
@@ -381,9 +381,9 @@ export function KioskHardwareSection() {
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" spacing={0.6} alignItems="center" sx={{ bgcolor: 'rgba(84,88,216,0.1)', px: 1.25, py: 0.5, borderRadius: 1.2, border: '1px solid rgba(84,88,216,0.3)' }}>
-                  <Iconify icon="solar:devices-bold" width={13} sx={{ color: '#7478E8' }} />
-                  <Typography className="tempy-mono" sx={{ fontSize: 10, color: '#7478E8', fontWeight: 700 }}>
+                <Stack direction="row" spacing={0.6} alignItems="center" sx={{ bgcolor: 'rgba(29,114,189,0.1)', px: 1.25, py: 0.5, borderRadius: 1.2, border: '1px solid rgba(29,114,189,0.3)' }}>
+                  <Iconify icon="solar:devices-bold" width={13} sx={{ color: '#74D4FF' }} />
+                  <Typography className="tempy-mono" sx={{ fontSize: 10, color: '#74D4FF', fontWeight: 700 }}>
                     Touch Terminal
                   </Typography>
                 </Stack>

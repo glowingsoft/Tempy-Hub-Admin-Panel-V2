@@ -20,8 +20,8 @@ export function StatsSection() {
         py: { xs: 6, md: 8.5 },
         position: 'relative',
         bgcolor: '#FFFFFF',
-        borderTop: '1px solid #E6E7F3',
-        borderBottom: '1px solid #E6E7F3',
+        borderTop: '1px solid #E2E8F0',
+        borderBottom: '1px solid #E2E8F0',
       }}
     >
       <Container>
@@ -58,7 +58,7 @@ export function StatsSection() {
                 p: { xs: 3, md: 4 },
                 borderRadius: 2,
                 bgcolor: 'rgba(241, 241, 252, 0.45)',
-                border: '1px solid #E6E7F3',
+                border: '1px solid #E2E8F0',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'flex-start',
