@@ -30,6 +30,7 @@ export function FloorPlanViewer({
   branchId,
   floorPlanId,
   onResidentChange = () => {},
+  onCompletePeep,
   onPlanClick = () => {},
   onPinClick = () => {},
   onPinDoubleClick,
@@ -177,6 +178,33 @@ export function FloorPlanViewer({
 
         {selectedResident && (() => {
           const normalizedPeepLevel = String(selectedResident.peepLevel || '').trim().toLowerCase();
+
+          if (!normalizedPeepLevel) {
+            return (
+              <Stack direction="row" spacing={1} alignItems="center">
+                <Label
+                  variant="soft"
+                  color="warning"
+                  sx={{ fontWeight: 700, height: 32, px: 1.5, fontSize: 12, borderRadius: 1 }}
+                >
+                  PEEP level missing
+                </Label>
+                {onCompletePeep && (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="primary"
+                    startIcon={<Iconify icon="solar:pen-bold" />}
+                    onClick={() => onCompletePeep(selectedResident)}
+                    sx={{ height: 32, fontWeight: 700, textTransform: 'none' }}
+                  >
+                    Complete PEEP questions
+                  </Button>
+                )}
+              </Stack>
+            );
+          }
+
           const peepColor =
             normalizedPeepLevel === 'high'
               ? 'error'
@@ -197,7 +225,7 @@ export function FloorPlanViewer({
                 borderRadius: 1,
               }}
             >
-              PEEP: {normalizedPeepLevel || 'low'}
+              PEEP: {normalizedPeepLevel}
             </Label>
           );
         })()}
@@ -408,12 +436,13 @@ export function mapBranchResident(resident) {
     email: resident.email || '',
     image: resident.photoUrl || resident.avatar || resident.imageUrl || resident.image || '',
     roomNumber: resident.roomNumber || resident.room?.number || resident.room || '—',
+    // No default level: a resident without one must complete the PEEP questions first.
     peepLevel: String(
       peepRecord?.peepLevel ||
         peepRecord?.level ||
         resident.peepLevel ||
         resident.careLevel ||
-        'low'
+        ''
     )
       .trim()
       .toLowerCase(),

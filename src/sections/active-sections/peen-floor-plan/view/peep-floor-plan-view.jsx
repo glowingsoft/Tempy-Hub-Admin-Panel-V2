@@ -32,6 +32,7 @@ import {
 import { RouterLink } from 'src/routes/components';
 import { toast } from 'src/components/snackbar';
 import { mockBranches } from 'src/sections/branch/mocks/data';
+import { ResidentAddEditDialog } from 'src/sections/resident/resident-add-edit-dialog';
 import { FloorPlanViewer, mapBranchResident } from '../floor-plan-viewer';
 import { ResidentPeepDrawer } from '../resident-peep-drawer';
 import { UploadFloorPlanDialog } from '../upload-floor-plan-dialog';
@@ -59,6 +60,9 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
   const [createFloorPlanPin, { isLoading: isCreatingPin }] = useCreateFloorPlanPinMutation();
   const [deleteFloorPlanPin, { isLoading: isDeletingPin }] = useDeleteFloorPlanPinMutation();
   const [pinToDelete, setPinToDelete] = useState(null);
+  // Resident whose PEEP questions are being completed from the map (no PEEP level yet).
+  const [peepEditResident, setPeepEditResident] = useState(null);
+  const [peepCompletedResidentId, setPeepCompletedResidentId] = useState('');
 
   const floorPlanBranchId = apiFloorPlan?.branchId || siteId;
   const residentPickerContextKey = `${organizationId || ''}:${floorPlanBranchId || ''}:${floorPlanId || ''}`;
@@ -170,6 +174,25 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
     [visibleResidents]
   );
 
+  // Once the refetched resident has a PEEP level after completing the questions, allow placing the pin.
+  useEffect(() => {
+    if (
+      peepCompletedResidentId &&
+      peepCompletedResidentId === selectedResidentId &&
+      residentsById[selectedResidentId]?.peepLevel
+    ) {
+      setPeepCompletedResidentId('');
+      if (canManagePeep && visibleFloorPlan) placementMode.onTrue();
+    }
+  }, [
+    canManagePeep,
+    peepCompletedResidentId,
+    placementMode,
+    residentsById,
+    selectedResidentId,
+    visibleFloorPlan,
+  ]);
+
   const handlePlanClick = async ({ x, y }) => {
     if (!visibleFloorPlan || !placementMode.value || !selectedResidentId) return;
 
@@ -179,6 +202,10 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
       );
       if (!selectedResident?.residentId) {
         toast.error('This PEEP record is not linked to a resident.');
+        return;
+      }
+      if (!selectedResident.peepLevel) {
+        toast.error('Complete the PEEP questions for this resident first.');
         return;
       }
       if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) {
@@ -362,7 +389,9 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
           onResidentChange={(option) => {
             const nextResidentId = option?.value || '';
             setSelectedResidentId(nextResidentId);
-            if (nextResidentId && canManagePeep && visibleFloorPlan) {
+            // A resident without a PEEP level must complete the PEEP questions before a pin is placed.
+            const hasPeepLevel = !floorPlanId || Boolean(option?.resident?.peepLevel);
+            if (nextResidentId && canManagePeep && visibleFloorPlan && hasPeepLevel) {
               placementMode.onTrue();
             } else {
               placementMode.onFalse();
@@ -383,6 +412,7 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
               });
             }
           }}
+          onCompletePeep={floorPlanId && canManagePeep ? setPeepEditResident : undefined}
           onPlanClick={handlePlanClick}
           onPinClick={handlePinClick}
           onPinDoubleClick={canOpenResident ? handlePinDoubleClick : undefined}
@@ -414,6 +444,20 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
           </LoadingButton>
         }
       />
+
+      {floorPlanId && (
+        <ResidentAddEditDialog
+          open={Boolean(peepEditResident)}
+          currentResident={peepEditResident}
+          organizationId={organizationId}
+          ownerDashboard={ownerDashboard}
+          onClose={() => setPeepEditResident(null)}
+          onSave={() => {
+            setPeepCompletedResidentId(peepEditResident?.id || '');
+            setPeepEditResident(null);
+          }}
+        />
+      )}
 
       {!floorPlanId && (
         <ResidentPeepDrawer
