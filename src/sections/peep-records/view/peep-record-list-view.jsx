@@ -188,7 +188,7 @@ export function PeepRecordListView({ ownerDashboard = true }) {
             roomNumber: r.roomNumber || r.room?.number || r.room || '—',
             branch: typeof r.branch === 'object' ? r.branch?.name : r.branch || r.branchName || '—',
             floor: r.floor || r.floorNumber || r.floorPlan?.floorNumber || '—',
-            peepLevel: r.peepLevel || r.level || 'low',
+            peepLevel: r.peepLevel || r.level || '',
         }));
     }, [apiData]);
 
