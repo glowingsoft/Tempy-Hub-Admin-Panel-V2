@@ -51,7 +51,9 @@ const JobTitleSchema = zod.object({
 
 const ALL_SITES_OPTION = { value: '__all_sites__', label: 'All sites' };
 const NONE_SITE_OPTION = { value: '__none__', label: 'None' };
-const SITE_EXTRA_OPTIONS = [ALL_SITES_OPTION, NONE_SITE_OPTION];
+// "None" is no longer offered. NONE_SITE_OPTION is kept so an existing job title saved
+// with siteScope "none" still shows its current value when edited.
+const SITE_EXTRA_OPTIONS = [ALL_SITES_OPTION];
 
 const mapLookupOption = (item) => ({
   value: item._id,

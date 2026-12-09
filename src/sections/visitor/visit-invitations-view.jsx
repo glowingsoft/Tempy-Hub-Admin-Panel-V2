@@ -289,7 +289,16 @@ export function VisitInvitationsView({
                             <Stack direction="row" alignItems="center" spacing={2}>
                               <Avatar
                                 alt={visitorName}
-                                sx={{ width: 36, height: 36, fontSize: 16 }}
+                                // The visitor's photo when the API returns one; the initial is only a fallback.
+                                src={
+                                  row.photoUrl ||
+                                  row.image ||
+                                  row.visitorImage ||
+                                  row.externalPerson?.photoUrl ||
+                                  row.externalPerson?.image ||
+                                  undefined
+                                }
+                                sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
                               >
                                 {visitorName?.charAt(0)}
                               </Avatar>

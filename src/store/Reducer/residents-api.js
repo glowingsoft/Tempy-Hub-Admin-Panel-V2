@@ -5,6 +5,9 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 // ----------------------------------------------------------------------
 // Residents API
 //
+// GET  /admin/residents?page=&limit=&branchId=&keyword=&admissionStatus=&sort=roomNumber&order=asc|desc
+//   sort: roomNumber orders by room number; order controls asc or desc; omitted → backend default order.
+//
 // POST /admin/residents
 //   request:
 //   {
@@ -13,7 +16,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     "branchId": "string",
 //     "email": "james.taylor@example.com",
 //     "phone": "+447700900001",
-//     "photoUrl": "",
+//     "photoUrl": "S3 object key from POST /upload/s3",   // only sent when a photo is picked; responses return the full URL
 //     "admissionStatus": "admitted" | "pending" | "discharged",
 //     "visitorPasscode": "48213",
 //     "admittedAt": "2026-12-04",

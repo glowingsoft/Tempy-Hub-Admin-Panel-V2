@@ -7,6 +7,7 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
+import TableSortLabel from '@mui/material/TableSortLabel';
 
 import { useCanManage } from 'src/auth/hooks';
 import { ModuleSlug } from 'src/auth/permissions';
@@ -119,6 +120,36 @@ export function ResidentListView({ ownerDashboard = false }) {
     const trimmedKeyword = keyword.trim();
     const { admissionStatus } = filters.state;
 
+    // Room sort (server-side): sends sort=roomNumber and order=asc|desc.
+    // null = no sort params (backend default order).
+    const [roomSort, setRoomSort] = useState(null);
+
+    const handleRoomSort = useCallback(() => {
+        table.onResetPage();
+        setRoomSort((current) => (current === 'asc' ? 'desc' : 'asc'));
+    }, [table]);
+
+    const tableHead = useMemo(
+        () =>
+            TABLE_HEAD.map((cell) =>
+                cell.id === 'room'
+                    ? {
+                          ...cell,
+                          label: (
+                              <TableSortLabel
+                                  active={!!roomSort}
+                                  direction={roomSort || 'asc'}
+                                  onClick={handleRoomSort}
+                              >
+                                  {cell.label}
+                              </TableSortLabel>
+                          ),
+                      }
+                    : cell
+            ),
+        [roomSort, handleRoomSort]
+    );
+
     const {
         currentData: liveData,
         isLoading: isLiveLoading,
@@ -134,6 +165,7 @@ export function ResidentListView({ ownerDashboard = false }) {
             ...(activeBranchId ? { branchId: activeBranchId } : {}),
             ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
             ...(admissionStatus && admissionStatus !== 'all' ? { admissionStatus } : {}),
+            ...(roomSort ? { sort: 'roomNumber', order: roomSort } : {}),
         },
         { skip: !organizationId }
     );
@@ -299,7 +331,7 @@ export function ResidentListView({ ownerDashboard = false }) {
                 <Box sx={{ position: 'relative' }}>
                     <Scrollbar>
                         <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 980 }}>
-                            <TableHeadCustom headLabel={TABLE_HEAD} />
+                            <TableHeadCustom headLabel={tableHead} />
                             <TableBody>
                                 {(isLiveLoading || isLiveFetching) ? (
                                     <TableBodySkeleton

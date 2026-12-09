@@ -45,13 +45,15 @@
   .apexcharts-legend {
     padding: 0;
   }
+  /* Marker and label sit on one centered row (the old 3px nudge left markers below the text). */
   .apexcharts-legend-series {
     font-size: 0;
+    display: inline-flex !important;
+    align-items: center;
   }
   .apexcharts-legend-marker {
     margin-right: 6px;
-    vertical-align: top;
-    transform: translateY(3px);
+    flex-shrink: 0;
   }
   .apexcharts-legend-text {
     line-height: 18px;

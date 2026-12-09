@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
+// import Button from '@mui/material/Button'; // used by the commented-out "Create staff profile" button
 import Card from '@mui/material/Card';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 
@@ -20,6 +22,7 @@ import { DashboardContent } from 'src/layouts/dashboard';
 
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { Iconify } from 'src/components/iconify';
+import { InfiniteAutocomplete } from 'src/components/infinite-autocomplete';
 import { createFilterField } from 'src/components/generic-table/table-filter-fields';
 import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar';
 import { StatusTabsFilterWrapper } from 'src/components/generic-table/tabs-filter-wrapper';
@@ -33,6 +36,8 @@ import {
 } from 'src/components/table';
 
 import { MEMBERSHIP_ROLE_OPTIONS } from 'src/sections/membership/mocks/data';
+import { ALL_BRANCHES_VALUE } from 'src/sections/branch/owner-branch-select';
+import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetStaffProfilesQuery } from 'src/store/Reducer/staff-profiles-api';
 import { StaffProfileNewEditForm } from '../staff-profile-new-edit-form';
@@ -77,6 +82,11 @@ const TABLE_HEAD = [
 
 const FILTER_FIELDS = [createFilterField.search({ placeholder: 'Search staff or email...' })];
 
+const mapBranchOption = (item) => ({ value: item._id, label: item.name });
+
+const ALL_SITES_OPTION = { value: ALL_BRANCHES_VALUE, label: 'All sites' };
+const EXTRA_BRANCH_OPTIONS = [ALL_SITES_OPTION];
+
 // ----------------------------------------------------------------------
 
 export function StaffProfileListView({
@@ -112,6 +122,19 @@ export function StaffProfileListView({
   const keyword = useDebounce(filters.state.search, 500);
   const trimmedKeyword = keyword.trim();
 
+  // Site filter — owner dashboard only (not for site managers, not when embedded in the admin org detail).
+  const showBranchFilter = isOwner && !embedded;
+  const [selectedBranch, setSelectedBranch] = useState(ALL_SITES_OPTION);
+  const branchId = selectedBranch?.value || ALL_BRANCHES_VALUE;
+
+  const handleBranchChange = useCallback(
+    (option) => {
+      table.onResetPage();
+      setSelectedBranch(option?.value ? option : ALL_SITES_OPTION);
+    },
+    [table]
+  );
+
   const { data, isLoading, isFetching } = useGetStaffProfilesQuery(
     {
       organizationId,
@@ -119,6 +142,7 @@ export function StaffProfileListView({
       limit: table.rowsPerPage,
       ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
       ...(filters.state.role !== 'all' ? { role: filters.state.role } : {}),
+      ...(showBranchFilter && branchId !== ALL_BRANCHES_VALUE ? { branchId } : {}),
     },
     { skip: !organizationId }
   );
@@ -150,6 +174,19 @@ export function StaffProfileListView({
     [filters, table]
   );
 
+  // "Create staff profile" button hidden for now — uncomment to bring it back
+  // (and its two usages in the breadcrumb action below).
+  // const createButton = (
+  //   <Button
+  //     variant="contained"
+  //     color="primary"
+  //     onClick={() => setOpenCreateModal(true)}
+  //     startIcon={<Iconify icon="mingcute:add-line" />}
+  //   >
+  //     Create staff profile
+  //   </Button>
+  // );
+
   const content = (
     <>
       {!embedded && (
@@ -161,14 +198,43 @@ export function StaffProfileListView({
             ...(orgName ? [{ name: orgName }] : []),
           ]}
           action={
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={() => setOpenCreateModal(true)}
-              startIcon={<Iconify icon="mingcute:add-line" />}
-            >
-              Create staff profile
-            </Button>
+            showBranchFilter ? (
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.5}
+                alignItems={{ xs: 'stretch', sm: 'center' }}
+              >
+                <InfiniteAutocomplete
+                  value={selectedBranch}
+                  onChange={handleBranchChange}
+                  useQuery={useGetBranchesQuery}
+                  queryArgs={{ organizationId }}
+                  mapOption={mapBranchOption}
+                  extraOptions={EXTRA_BRANCH_OPTIONS}
+                  label="Site"
+                  placeholder="Search site..."
+                  disabled={!organizationId}
+                  disableClearable={branchId === ALL_BRANCHES_VALUE}
+                  size="small"
+                  sx={{ minWidth: { xs: 1, sm: 260 } }}
+                  textFieldProps={{
+                    InputProps: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Iconify
+                            icon="solar:buildings-2-bold-duotone"
+                            width={20}
+                            sx={{ color: 'text.disabled' }}
+                          />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+                {/* {createButton} */}
+              </Stack>
+            ) : // createButton
+            null
           }
           sx={{ mb: { xs: 3, md: 5 } }}
         />

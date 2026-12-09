@@ -16,12 +16,21 @@ export const PhoneInput = forwardRef(
 
     const [selectedCountry, setSelectedCountry] = useState(defaultCountryCode);
 
+    // Follow the country of the typed number only when the number actually identifies one.
+    // While a number is still incomplete it can't be parsed, and falling back to the default
+    // ('GB') here would reset a country the user just picked (e.g. Pakistan) on every keystroke.
     useEffect(() => {
-      const countryCode = getCountryCode(value, inputCountryCode);
-      if (countryCode) {
-        setSelectedCountry(countryCode);
+      if (!value) return;
+      let detectedCountry;
+      try {
+        detectedCountry = parsePhoneNumber(value)?.country;
+      } catch {
+        detectedCountry = undefined;
       }
-    }, [value, inputCountryCode]);
+      if (detectedCountry) {
+        setSelectedCountry(detectedCountry);
+      }
+    }, [value]);
 
     const handleCountryChange = (countryCode) => {
       setSelectedCountry(countryCode);

@@ -57,7 +57,9 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     "manager": {
 //       "email": "manager@example.com", "name": "Site Manager Name",
 //       "jobTitleId": "string", "departmentId": "string" | undefined,
-//       "startDate": "2026-02-01T00:00:00.000Z"
+//       "startDate": "2026-02-01T00:00:00.000Z",
+//       "role": "siteManager"   // sent by the Add site form (not shown in the UI)
+//       // The Add site form sends only { name, email, role } — no jobTitleId for a site manager.
 //     } | undefined
 //   }
 //   response: { "message": "string", "data": Branch }
