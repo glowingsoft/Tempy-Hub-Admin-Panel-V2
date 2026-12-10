@@ -49,6 +49,8 @@ import { StatusTabsFilterWrapper } from 'src/components/generic-table/tabs-filte
 import { fDateTime } from 'src/utils/format-time';
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
+import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
+import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from 'src/sections/user/person-image';
 import {
   useGetVisitorInvitationsQuery,
   useCreateVisitorInvitationMutation,
@@ -298,9 +300,17 @@ export function VisitInvitationsView({
                                   row.externalPerson?.image ||
                                   undefined
                                 }
-                                sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
+                                // Same avatar style as the Visit sessions and App accounts tables.
+                                sx={{
+                                  width: 36,
+                                  height: 36,
+                                  bgcolor: 'primary.lighter',
+                                  color: 'primary.darker',
+                                  fontWeight: 700,
+                                  fontSize: 16,
+                                }}
                               >
-                                {visitorName?.charAt(0)}
+                                {visitorName?.charAt(0)?.toUpperCase()}
                               </Avatar>
                               <Stack
                                 sx={{
@@ -399,6 +409,8 @@ export function VisitInvitationsView({
 
 const NewVisitInvitationSchema = zod
   .object({
+    // Saved photo URL (string) or a newly picked File.
+    photo: zod.any().optional(),
     visitorName: zod
       .string()
       .trim()
@@ -441,7 +453,10 @@ const NewVisitInvitationSchema = zod
   );
 
 export function NewVisitInvitationDialog({ open, onClose, organizationId, initialData }) {
-  const [createVisitorInvitation, { isLoading: isCreating }] = useCreateVisitorInvitationMutation();
+  const [createVisitorInvitation, { isLoading: isCreatingInvitation }] =
+    useCreateVisitorInvitationMutation();
+  const [uploadImage, { isLoading: isUploadingPhoto }] = useUploadImageMutation();
+  const isCreating = isCreatingInvitation || isUploadingPhoto;
 
   const defaultValues = useMemo(() => {
     const now = dayjs();
@@ -455,6 +470,7 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
       '';
 
     return {
+      photo: initialData?.photoUrl || initialData?.image || '',
       visitorName: initialData?.name || '',
       visitorEmail: initialData?.email || '',
       branch: branchVal ? { value: branchVal, label: branchLabel } : null,
@@ -484,6 +500,16 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
   };
 
   const onSubmit = handleSubmit(async (data) => {
+    // A newly picked photo is uploaded first (POST /upload/s3); only its S3 key is sent as photoUrl.
+    // No new photo → photoUrl is not sent.
+    let photoKey;
+    try {
+      photoKey = await uploadPersonImage(data.photo, uploadImage);
+    } catch (error) {
+      toast.error(error?.data?.message || error?.error || error?.message || 'Photo upload failed.');
+      return;
+    }
+
     try {
       const body = {
         organizationId,
@@ -494,6 +520,7 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
         badgeType: data.badgeType,
         arrivalAt: data.arrivalAt ? dayjs(data.arrivalAt).toISOString() : undefined,
         visitingUntil: data.visitingUntil ? dayjs(data.visitingUntil).toISOString() : undefined,
+        ...(photoKey && { photoUrl: photoKey }),
       };
 
       const res = await createVisitorInvitation(body).unwrap();
@@ -512,6 +539,8 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
       <Form methods={methods} onSubmit={onSubmit}>
         <DialogContent dividers>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
+            <Field.UploadAvatar name="photo" maxSize={PERSON_IMAGE_MAX_SIZE} />
+
             <Field.Text
               name="visitorName"
               label="Visitor Name"

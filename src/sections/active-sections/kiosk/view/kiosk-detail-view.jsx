@@ -157,7 +157,7 @@ export function KioskDetailView({ ownerDashboard = false }) {
       ? 'warning'
       : 'default';
 
-  const headingTitle = kiosk?.locationLabel || kiosk?.deviceId || 'Kiosk Detail';
+  const headingTitle = kiosk?.locationLabel || kiosk?.receptionIdentifier || 'Kiosk Detail';
   const recentVisits = Array.isArray(kiosk?.recentVisits) ? kiosk.recentVisits : [];
 
   return (
@@ -244,14 +244,8 @@ export function KioskDetailView({ ownerDashboard = false }) {
               <Stack spacing={0.5}>
                 <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                   <Typography variant="h6" fontWeight={700}>
-                    {kiosk?.locationLabel || kiosk?.deviceId || 'Kiosk'}
+                    {kiosk?.locationLabel || kiosk?.receptionIdentifier || 'Kiosk'}
                   </Typography>
-
-                  {kiosk?.deviceId && (
-                    <Label variant="soft" color="default">
-                      {kiosk.deviceId}
-                    </Label>
-                  )}
                 </Stack>
 
                 <Typography variant="body2" color="text.secondary">
@@ -363,11 +357,9 @@ export function KioskDetailView({ ownerDashboard = false }) {
               <Skeleton variant="rounded" height={180} />
             ) : (
               <Stack spacing={0.5}>
-                <DetailRow label="Device ID" value={kiosk?.deviceId || '—'} />
                 <DetailRow label="Location Label" value={kiosk?.locationLabel || '—'} />
                 <DetailRow label="Reception Identifier" value={kiosk?.receptionIdentifier || '—'} />
                 <DetailRow label="Device Type" value={kiosk?.deviceType || '—'} />
-                <DetailRow label="NFC Tag ID" value={kiosk?.nfcTagId || '—'} />
                 <DetailRow
                   label="Kiosk Mode"
                   value={
@@ -567,7 +559,7 @@ export function KioskDetailView({ ownerDashboard = false }) {
         content={
           <Typography variant="body2" color="text.secondary">
             Are you sure you want to {isLocked ? 'unlock' : 'lock'} this kiosk terminal (
-            <strong>{kiosk?.locationLabel || kiosk?.deviceId || 'Kiosk'}</strong>)?
+            <strong>{kiosk?.locationLabel || kiosk?.receptionIdentifier || 'Kiosk'}</strong>)?
           </Typography>
         }
         action={

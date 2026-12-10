@@ -7,12 +7,16 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //
 // GET    /admin/organizations/:organizationId/visitor-invitations?page=1&limit=10&branchId=...
 // POST   /admin/organizations/:organizationId/visitor-invitations
+//   request: { branchId, visitorName, visitorEmail, hostName, badgeType, arrivalAt, visitingUntil,
+//              photoUrl?: "S3 object key from POST /upload/s3" }   // only sent when a photo is picked
 // POST   /admin/visitor-invitations/:invitationId/resend
 // GET    /admin/organizations/:organizationId/visit-sessions?page=1&limit=10&keyword=...
 // POST   /admin/visit-sessions/:visitSessionId/approve
 // POST   /admin/visit-sessions/:visitSessionId/deny
 // GET    /admin/organizations/:organizationId/visitor-account-invitations
 // POST   /admin/organizations/:organizationId/visitor-account-invitations
+//   request: { branchId, name, visitorName, email, visitorEmail, type, badgeType,
+//              photoUrl?: "S3 object key from POST /upload/s3" }   // only sent when a photo is picked
 // ----------------------------------------------------------------------
 
 const listTag = (organizationId) => ({ type: 'VisitorInvitation', id: `LIST-${organizationId}` });

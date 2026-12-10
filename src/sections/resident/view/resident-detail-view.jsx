@@ -5,7 +5,9 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
@@ -43,6 +45,11 @@ export function ResidentDetailView() {
 
     const isOwner = pathname.startsWith(paths.owner.root);
     const isLineManager = pathname.startsWith(paths.lineManager.root);
+    const isSiteManager = pathname.startsWith(paths.siteManager.root) || pathname.startsWith('/site-manager');
+    // Same visibility rule as the residents table (resident-table-row.jsx).
+    const canViewPassword = isOwner || isSiteManager;
+
+    const [showPassword, setShowPassword] = useState(false);
 
     const { organizationId } = useCurrentOrganization();
 
@@ -66,6 +73,7 @@ export function ResidentDetailView() {
     const resident = localResident || apiResident || mockResident;
 
     const isOut = isResidentOut(resident);
+    const securityPassword = resident?.visitorPasscode || resident?.securityPassword || resident?.passcode || '';
 
     const peepRecordId =
         resident?.peepRecordId ||
@@ -247,12 +255,31 @@ export function ResidentDetailView() {
                             />
                         )}
                         <InfoItem
-                            label="Security password"
+                            label="Visitor passcode"
                             value={
                                 <Stack direction="row" spacing={0.25} alignItems="center">
-                                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                                        ••••••••
+                                    <Typography
+                                        variant="body2"
+                                        sx={{
+                                            fontFamily: 'monospace',
+                                            fontWeight: 600,
+                                            // Fixed width (monospace: 1ch per character) so the eye icon
+                                            // stays in place when toggling between the mask and the value.
+                                            width: `${Math.max(8, securityPassword.length)}ch`,
+                                        }}
+                                    >
+                                        {showPassword ? securityPassword || '—' : '••••••••'}
                                     </Typography>
+                                    {canViewPassword && (
+                                        <Tooltip title={showPassword ? 'Hide Visitor Passcode' : 'Show Visitor Passcode'}>
+                                            <IconButton size="small" color="default" onClick={() => setShowPassword((prev) => !prev)}>
+                                                <Iconify
+                                                    icon={showPassword ? 'solar:eye-closed-bold' : 'solar:eye-bold'}
+                                                    width={16}
+                                                />
+                                            </IconButton>
+                                        </Tooltip>
+                                    )}
                                 </Stack>
                             }
                         />
@@ -314,6 +341,8 @@ export function ResidentDetailView() {
                         <DetailItem
                             label="Floor"
                             value={
+                                peepRecord?.floorName ||
+                                resident?.floorName ||
                                 peepRecord?.floor ||
                                 peepRecord?.pin?.floorPlan?.name ||
                                 peepRecord?.floorPlan?.name ||
@@ -337,16 +366,6 @@ export function ResidentDetailView() {
                             }
                         />
                         <DetailItem label="Consent Status" value={formatStatus(peepRecord.consentStatus)} />
-                        <DetailItem
-                            label="PEEP Status"
-                            value={
-                                peepRecord.status ? (
-                                    <Label variant="soft" color={peepRecord.status === 'draft' ? 'default' : 'info'}>
-                                        {formatStatus(peepRecord.status)}
-                                    </Label>
-                                ) : null
-                            }
-                        />
                         <DetailItem label="Zone" value={peepRecord.zone} />
                         <DetailItem label="Score" value={peepRecord.score} />
                         <DetailItem label="Review Due" value={formatDate(peepRecord.reviewDueAt)} />

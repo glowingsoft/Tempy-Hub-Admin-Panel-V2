@@ -329,7 +329,13 @@ export function VisitSessionsView() {
                         row.visitorEmail ||
                         'Unknown';
                       const personEmail = person?.email || row.externalPerson?.email || row.visitorEmail || '';
-                      const personAvatar = person?.photoUrl || row.externalPerson?.photoUrl || row.avatarUrl || '';
+                      // photoUrl is a full URL (backend default image when none was uploaded); the initial is only a fallback.
+                      const personAvatar =
+                        row.photoUrl ||
+                        person?.photoUrl ||
+                        row.externalPerson?.photoUrl ||
+                        row.avatarUrl ||
+                        '';
                       const personType = row.personType || person?.type || row.badgeType || row.type || row.visitorType || 'Visitor';
                       const visitMethod =
                         row.method ||

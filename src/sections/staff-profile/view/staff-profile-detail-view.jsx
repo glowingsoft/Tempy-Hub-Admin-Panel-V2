@@ -217,7 +217,8 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
 
   const statusValue = profile.status || '';
   const statusColor = STATUS_COLOR[statusValue] || 'default';
-  const avatarSrc = profile.photoUrl || profile.user?.profileIcon || '';
+  // user.image is the uploaded photo; the profile's photoUrl is the backend default image.
+  const avatarSrc = profile.user?.image || profile.photoUrl || profile.user?.profileIcon || '';
   const initials = staffName
     .split(' ')
     .filter(Boolean)

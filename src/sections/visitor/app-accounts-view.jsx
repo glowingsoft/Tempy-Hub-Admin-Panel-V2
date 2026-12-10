@@ -46,6 +46,8 @@ import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar
 import { StatusTabsFilterWrapper } from 'src/components/generic-table/tabs-filter-wrapper';
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
+import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
+import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from 'src/sections/user/person-image';
 import {
   useGetVisitorAccountInvitationsQuery,
   useCreateVisitorAccountInvitationMutation,
@@ -362,9 +364,10 @@ export function AppAccountsView({
                           person?.email ||
                           externalPerson?.email ||
                           '';
+                        // Invitation's own photo (full URL from photoUrl) first, then the linked person's.
                         const personAvatar =
-                          row.avatarUrl ||
                           row.photoUrl ||
+                          row.avatarUrl ||
                           row.image ||
                           person?.photoUrl ||
                           person?.image ||
@@ -582,6 +585,8 @@ export function AppAccountsView({
 // ----------------------------------------------------------------------
 
 const InviteToAppSchema = zod.object({
+  // Saved photo URL (string) or a newly picked File.
+  photo: zod.any().optional(),
   name: zod
     .string()
     .trim()
@@ -600,8 +605,10 @@ const InviteToAppSchema = zod.object({
 });
 
 export function InviteToAppDialog({ open, onClose, organizationId, initialData }) {
-  const [createAccountInvite, { isLoading: isSubmitting }] =
+  const [createAccountInvite, { isLoading: isCreating }] =
     useCreateVisitorAccountInvitationMutation();
+  const [uploadImage, { isLoading: isUploadingPhoto }] = useUploadImageMutation();
+  const isSubmitting = isCreating || isUploadingPhoto;
 
   const defaultValues = useMemo(() => {
     const branchVal =
@@ -614,6 +621,7 @@ export function InviteToAppDialog({ open, onClose, organizationId, initialData }
       '';
 
     return {
+      photo: initialData?.photoUrl || initialData?.image || '',
       name: initialData?.name || '',
       email: initialData?.email || '',
       branch: branchVal ? { value: branchVal, label: branchLabel } : null,
@@ -640,6 +648,16 @@ export function InviteToAppDialog({ open, onClose, organizationId, initialData }
   };
 
   const onSubmit = handleSubmit(async (data) => {
+    // A newly picked photo is uploaded first (POST /upload/s3); only its S3 key is sent as photoUrl.
+    // No new photo → photoUrl is not sent.
+    let photoKey;
+    try {
+      photoKey = await uploadPersonImage(data.photo, uploadImage);
+    } catch (error) {
+      toast.error(error?.data?.message || error?.error || error?.message || 'Photo upload failed.');
+      return;
+    }
+
     try {
       const body = {
         organizationId,
@@ -650,6 +668,7 @@ export function InviteToAppDialog({ open, onClose, organizationId, initialData }
         visitorEmail: data.email.trim(),
         type: data.type,
         badgeType: data.type,
+        ...(photoKey && { photoUrl: photoKey }),
       };
 
       const res = await createAccountInvite(body).unwrap();
@@ -670,6 +689,8 @@ export function InviteToAppDialog({ open, onClose, organizationId, initialData }
       <Form methods={methods} onSubmit={onSubmit}>
         <DialogContent dividers>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
+            <Field.UploadAvatar name="photo" maxSize={PERSON_IMAGE_MAX_SIZE} />
+
             <Field.Text
               name="name"
               label="Name"

@@ -8,7 +8,6 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
 
@@ -25,11 +24,31 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 
 // ----------------------------------------------------------------------
 
+const mapBranchOption = (item) => ({
+  value: item._id || item.id,
+  label: item.name || item.branchName || 'Unnamed Site',
+});
+
+const mapStaffOption = (item) => {
+  const email = item.userId?.email || item.user?.email || '';
+  return {
+    value: item._id,
+    label: item.userId?.name || item.user?.name || item.employeeCode || item._id,
+    email: email ? String(email).toLowerCase() : '',
+  };
+};
+
+// ----------------------------------------------------------------------
+
 export const createShiftSchema = (isEdit = false) =>
   zod
     .object({
-      branchId: zod.string().min(1, { message: 'Site is required!' }),
-      staffId: zod.string().optional(),
+      // Site / staff are { value, label } options from the infinite autocompletes.
+      branch: zod
+        .object({ value: zod.string(), label: zod.string() })
+        .nullable()
+        .refine((val) => Boolean(val?.value), { message: 'Site is required!' }),
+      staff: zod.object({ value: zod.string(), label: zod.string() }).nullable().optional(),
       startsAt: zod
         .any()
         .refine((value) => !!value && dayjs(value).isValid(), {
@@ -111,32 +130,14 @@ export function ShiftNewEditForm({ organizationId: propOrgId, currentShift }) {
 
   const isEdit = !!currentShift;
 
-  const { data: branchesData } = useGetBranchesQuery(
-    { organizationId: targetOrgId, limit: 100 },
-    { skip: !targetOrgId }
-  );
-
-  const branches = useMemo(() => branchesData?.data ?? [], [branchesData]);
-
-  const branchOptions = useMemo(() => {
-    const list = branches.map((b) => ({
-      value: b._id,
-      label: b.name || b.branchName || 'Unnamed Site',
-    }));
-    if (curBranchId && !list.some((b) => b.value === curBranchId)) {
-      list.unshift({ value: curBranchId, label: curBranchName || curBranchId });
-    }
-    return list;
-  }, [branches, curBranchId, curBranchName]);
-
   const defaultValues = useMemo(
     () => ({
-      branchId: curBranchId,
-      staffId: curStaffId,
+      branch: curBranchId ? { value: curBranchId, label: curBranchName || curBranchId } : null,
+      staff: curStaffId ? { value: curStaffId, label: curStaffName || 'Assigned Staff' } : null,
       startsAt: currentShift?.startsAt || null,
       endsAt: currentShift?.endsAt || null,
     }),
-    [curBranchId, curStaffId, currentShift]
+    [curBranchId, curBranchName, curStaffId, curStaffName, currentShift]
   );
 
   const schema = useMemo(() => createShiftSchema(isEdit), [isEdit]);
@@ -156,39 +157,11 @@ export function ShiftNewEditForm({ organizationId: propOrgId, currentShift }) {
   } = methods;
 
   const startsAtValue = watch('startsAt');
-  const selectedBranchId = watch('branchId');
-
-  const { data: staffData } = useGetStaffProfilesQuery(
-    { organizationId: targetOrgId, branchId: selectedBranchId, limit: 100 },
-    { skip: !targetOrgId || !selectedBranchId }
+  const selectedBranchId = watch('branch')?.value || '';
+  const staffQueryArgs = useMemo(
+    () => ({ organizationId: targetOrgId, branchId: selectedBranchId }),
+    [targetOrgId, selectedBranchId]
   );
-
-  const staffProfiles = useMemo(() => staffData?.data || [], [staffData]);
-
-  const staffOptions = useMemo(() => {
-    const list = staffProfiles.map((p) => {
-      const name = p.userId?.name || p.user?.name || p.employeeCode || p._id;
-      const email = p.userId?.email || p.user?.email || '';
-      return {
-        value: p._id,
-        name,
-        email: email ? String(email).toLowerCase() : '',
-      };
-    });
-
-    if (
-      curStaffId &&
-      (!selectedBranchId || selectedBranchId === curBranchId) &&
-      !list.some((s) => s.value === curStaffId)
-    ) {
-      list.unshift({
-        value: curStaffId,
-        name: curStaffName || 'Assigned Staff',
-        email: currentShift?.staff?.email || currentShift?.staff?.user?.email || '',
-      });
-    }
-    return list;
-  }, [staffProfiles, curStaffId, curStaffName, selectedBranchId, curBranchId, currentShift]);
 
   useEffect(() => {
     if (currentShift) {
@@ -200,7 +173,7 @@ export function ShiftNewEditForm({ organizationId: propOrgId, currentShift }) {
   const prevBranchIdRef = useRef(selectedBranchId);
   useEffect(() => {
     if (prevBranchIdRef.current && prevBranchIdRef.current !== selectedBranchId) {
-      setValue('staffId', '');
+      setValue('staff', null);
     }
     prevBranchIdRef.current = selectedBranchId;
   }, [selectedBranchId, setValue]);
@@ -208,10 +181,10 @@ export function ShiftNewEditForm({ organizationId: propOrgId, currentShift }) {
   const onSubmit = handleSubmit(async (data) => {
     try {
       const payload = {
-        branchId: data.branchId,
+        branchId: data.branch.value,
         startsAt: dayjs(data.startsAt).toISOString(),
         endsAt: dayjs(data.endsAt).toISOString(),
-        ...(data.staffId ? { staffId: data.staffId } : (isEdit ? { staffId: null } : {})),
+        ...(data.staff?.value ? { staffId: data.staff.value } : (isEdit ? { staffId: null } : {})),
       };
 
       let shiftId = currentShift?._id;
@@ -258,35 +231,54 @@ export function ShiftNewEditForm({ organizationId: propOrgId, currentShift }) {
             display="grid"
             gridTemplateColumns={{ xs: 'repeat(1, 1fr)', sm: 'repeat(2, 1fr)' }}
           >
-            <Field.Select
-              name="branchId"
+            <Field.InfiniteAutocomplete
+              name="branch"
               label="Site"
-              SelectProps={{ sx: { textTransform: 'capitalize' } }}
-            >
-              {branchOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={{ textTransform: 'capitalize' }}>
-                  {option.label}
-                </MenuItem>
-              ))}
-            </Field.Select>
+              placeholder="Search site..."
+              useQuery={useGetBranchesQuery}
+              queryArgs={{ organizationId: targetOrgId }}
+              mapOption={mapBranchOption}
+              enabled={Boolean(targetOrgId)}
+              disabled={!targetOrgId}
+              noOptionsText="No sites available"
+              fullWidth
+            />
 
-            <Field.Select
-              name="staffId"
+            {/* Remounted per site so the staff list reloads for the newly selected site. */}
+            <Field.InfiniteAutocomplete
+              key={selectedBranchId || 'no-site'}
+              name="staff"
               label="Staff (optional)"
+              placeholder={selectedBranchId ? 'Search staff...' : undefined}
+              useQuery={useGetStaffProfilesQuery}
+              queryArgs={staffQueryArgs}
+              mapOption={mapStaffOption}
+              enabled={Boolean(targetOrgId && selectedBranchId)}
               disabled={!selectedBranchId}
-              helperText={!selectedBranchId ? 'Select a site to load staff' : undefined}
-              SelectProps={{ sx: { textTransform: 'none' } }}
-            >
-              {isEdit && <MenuItem value="">Open / Unassigned</MenuItem>}
-              {staffOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={{ textTransform: 'none' }}>
-                  <Box component="span" sx={{ textTransform: 'capitalize' }}>
-                    {option.name}
-                  </Box>
-                  {option.email ? ` (${option.email})` : ''}
-                </MenuItem>
-              ))}
-            </Field.Select>
+              helperText={
+                !selectedBranchId
+                  ? 'Select a site to load staff'
+                  : isEdit
+                    ? 'Clear to leave the shift open / unassigned'
+                    : undefined
+              }
+              noOptionsText="No staff available"
+              renderOption={(props, option) => (
+                <li {...props} key={option.value}>
+                  <Stack sx={{ typography: 'body2' }}>
+                    <Box component="span" sx={{ textTransform: 'capitalize', fontWeight: 500 }}>
+                      {option.label}
+                    </Box>
+                    {option.email ? (
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {option.email}
+                      </Typography>
+                    ) : null}
+                  </Stack>
+                </li>
+              )}
+              fullWidth
+            />
 
             <Field.MobileDateTimePicker
               name="startsAt"

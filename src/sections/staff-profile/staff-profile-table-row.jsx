@@ -1,3 +1,4 @@
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
@@ -35,6 +36,8 @@ export function StaffProfileTableRow({
 
   const staffName = row.user?.name || row.userId?.name || row.name || '—';
   const staffEmail = row.user?.email || row.userId?.email || row.email || '—';
+  // user.image is the staff member's uploaded photo; the profile's photoUrl is the backend default image.
+  const staffImage = row.user?.image || row.photoUrl || undefined;
   const branchName = row.branch?.name || (typeof row.branchId === 'object' && row.branchId?.name) || '—';
   const jobTitleName = row.jobTitle?.name || (typeof row.jobTitleId === 'object' && row.jobTitleId?.name) || '—';
 
@@ -64,13 +67,30 @@ export function StaffProfileTableRow({
       <TableCell sx={{ width: 56, whiteSpace: 'nowrap' }}>{serialNumber}</TableCell>
 
       <TableCell>
-        <Stack sx={{ typography: 'body2' }}>
-          <Link color="inherit" sx={{ cursor: 'pointer', fontWeight: 600, textTransform: 'capitalize' }}>
-            {staffName}
-          </Link>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {staffEmail}
-          </Typography>
+        <Stack direction="row" spacing={2} alignItems="center">
+          <Avatar
+            alt={staffName}
+            src={staffImage}
+            sx={{
+              width: 36,
+              height: 36,
+              bgcolor: 'primary.lighter',
+              color: 'primary.darker',
+              fontWeight: 700,
+              fontSize: 16,
+            }}
+          >
+            {staffName?.charAt(0)?.toUpperCase()}
+          </Avatar>
+
+          <Stack sx={{ typography: 'body2', minWidth: 0 }}>
+            <Link color="inherit" sx={{ cursor: 'pointer', fontWeight: 600, textTransform: 'capitalize' }}>
+              {staffName}
+            </Link>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              {staffEmail}
+            </Typography>
+          </Stack>
         </Stack>
       </TableCell>
 

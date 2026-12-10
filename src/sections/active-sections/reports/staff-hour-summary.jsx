@@ -11,6 +11,25 @@ import { REPORT_TYPES } from './mocks/data';
 
 const toHours = (mins) => Math.round(((mins || 0) / 60) * 10) / 10;
 
+// Bar values are drawn in white in the middle of the bar (the default labels at the
+// bar end were cut off). Zero values are hidden — there is no bar to draw them on.
+const BAR_LABEL_OPTIONS = {
+    dataLabels: {
+        enabled: true,
+        offsetX: 0,
+        formatter: (value) => (value ? value : ''),
+        style: { fontSize: '12px', fontWeight: 700, colors: ['#FFFFFF'] },
+    },
+    plotOptions: {
+        bar: {
+            horizontal: true,
+            borderRadius: 2,
+            barHeight: '48%',
+            dataLabels: { position: 'center' },
+        },
+    },
+};
+
 const StaffHourSummary = ({ data, loading = false, dateRangeSubheader, onNavigate }) => {
     const kpis = data?.kpis;
     const workedMinutes = kpis?.workedMinutes;
@@ -146,6 +165,7 @@ const StaffHourSummary = ({ data, loading = false, dateRangeSubheader, onNavigat
                         chart={{
                             categories: userTypeCategories,
                             series: userTypeSeries,
+                            options: BAR_LABEL_OPTIONS,
                         }}
                     />
                 )}
@@ -162,6 +182,7 @@ const StaffHourSummary = ({ data, loading = false, dateRangeSubheader, onNavigat
                         chart={{
                             categories: checkInCategories,
                             series: checkInSeries,
+                            options: BAR_LABEL_OPTIONS,
                         }}
                     />
                 )}

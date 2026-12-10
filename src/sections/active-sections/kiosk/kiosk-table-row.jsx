@@ -63,11 +63,9 @@ export function KioskTableRow({ row, serialNumber, onEditRow, onViewRow, onLockR
       : []),
   ];
 
-  const kioskTitle = row.name || row.locationLabel || row.receptionIdentifier || row.deviceId || 'Kiosk';
-  const kioskSubtitle = row.deviceId || row.kioskCode || row.receptionIdentifier || '';
-
-  const deviceName = row.device?.name || row.deviceId || '—';
-  const deviceType = row.deviceType || row.device?.type || row.kioskMode || '—';
+  const kioskTitle = row.name || row.locationLabel || row.receptionIdentifier || 'Kiosk';
+  const kioskSubtitle =
+    row.receptionIdentifier && row.receptionIdentifier !== kioskTitle ? row.receptionIdentifier : '';
 
   const branchName = row.branch?.name || row.site?.name || row.site || '—';
   const branchCode = row.branch?.code || row.site?.code || '';
@@ -109,13 +107,6 @@ export function KioskTableRow({ row, serialNumber, onEditRow, onViewRow, onLockR
             )}
           </Stack>
         </Stack>
-      </TableCell>
-
-      {/* Device */}
-      <TableCell sx={{ minWidth: 170 }}>
-        <Typography variant="body2" noWrap>
-          {deviceName || '—'}
-        </Typography>
       </TableCell>
 
       {/* Site */}

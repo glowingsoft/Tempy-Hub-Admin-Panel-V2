@@ -24,6 +24,7 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
 import { getUserBranchId } from 'src/utils/organization';
 import { useCreateAnnouncementMutation } from 'src/store/Reducer/announcements-api';
+import { useGetDepartmentsQuery } from 'src/store/Reducer/departments-api';
 
 import { AnnouncementHero } from './announcement-hero';
 
@@ -50,10 +51,10 @@ export function AnnouncementCreateView({ rootPath, listPath, ownerDashboard = fa
 
   const { organizationId, user } = useCurrentOrganization();
 
-  const { branches, departments } = useOrganizationLookups({
+  const { branches } = useOrganizationLookups({
     organizationId,
     branches: true,
-    departments: true,
+    departments: false,
     jobTitles: false,
     limit: 100,
   });
@@ -87,37 +88,24 @@ export function AnnouncementCreateView({ rootPath, listPath, ownerDashboard = fa
     }
   }, [ownerDashboard, userAssignedBranchId, branches, branchId]);
 
-  // Active departments belonging to the selected site OR with no site (org-wide)
-  const availableDepartments = useMemo(() => {
-    if (!Array.isArray(departments)) return [];
-    return departments.filter((d) => {
-      if (d.active === false) return false;
-      const deptBranchId =
-        d.branchId || (typeof d.branch === 'object' ? d.branch?._id : d.branch);
-      if (branchId && deptBranchId === branchId) return true;
-      if (!deptBranchId) return true;
-      return false;
-    });
-  }, [departments, branchId]);
+  // Departments are fetched for the selected site only (branchId query param).
+  const { data: departmentsData } = useGetDepartmentsQuery(
+    { organizationId, branchId, limit: 100 },
+    { skip: !organizationId || !branchId }
+  );
+
+  const availableDepartments = useMemo(
+    () => (departmentsData?.data ?? []).filter((d) => d.active !== false),
+    [departmentsData]
+  );
 
   const handleBranchChange = (newBranchId) => {
     setBranchId(newBranchId);
     if (errors.branchId) {
       setErrors((prev) => ({ ...prev, branchId: '' }));
     }
-    setDepartmentIds((prev) => {
-      const validIds = new Set(
-        departments
-          .filter((d) => {
-            if (d.active === false) return false;
-            const bId =
-              d.branchId || (typeof d.branch === 'object' ? d.branch?._id : d.branch);
-            return (newBranchId && bId === newBranchId) || !bId;
-          })
-          .map((d) => d._id)
-      );
-      return prev.filter((id) => validIds.has(id));
-    });
+    // Selected departments belong to the previous site's list.
+    setDepartmentIds([]);
   };
 
   const handleCancel = () => {

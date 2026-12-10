@@ -120,6 +120,9 @@ export function MembershipDetailView() {
   const departmentNames = resolveDepartmentNames(invitation);
   const roleLabel = getRoleLabel(invitation.role);
 
+  // Site Manager invitations don't use permissions or the accept link, so those are hidden.
+  const isSiteManager = invitation.role === 'siteManager';
+
   const isPending = invitation.status === 'pending';
   const isRevoked = invitation.status === 'revoked';
 
@@ -269,21 +272,23 @@ export function MembershipDetailView() {
         </Box>
       </Card>
 
-      <Card sx={{ p: { xs: 2.5, md: 3 }, mb: 2.5 }}>
-        <Typography variant="h6">Permissions</Typography>
-        <Divider sx={{ my: 2 }} />
-        {permissionLabels.length ? (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {permissionLabels.map((label) => (
-              <Chip key={label} label={label} size="small" variant="soft" color="primary" />
-            ))}
-          </Box>
-        ) : (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            No permissions assigned.
-          </Typography>
-        )}
-      </Card>
+      {!isSiteManager && (
+        <Card sx={{ p: { xs: 2.5, md: 3 }, mb: 2.5 }}>
+          <Typography variant="h6">Permissions</Typography>
+          <Divider sx={{ my: 2 }} />
+          {permissionLabels.length ? (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              {permissionLabels.map((label) => (
+                <Chip key={label} label={label} size="small" variant="soft" color="primary" />
+              ))}
+            </Box>
+          ) : (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              No permissions assigned.
+            </Typography>
+          )}
+        </Card>
+      )}
 
       <Card sx={{ p: { xs: 2.5, md: 3 } }}>
         <Typography variant="h6">Invitation</Typography>
@@ -311,6 +316,7 @@ export function MembershipDetailView() {
             name={invitation.acceptedByUser ? displayName(invitation.acceptedByUser) : '—'}
             email={displayEmail(invitation.acceptedByUser)}
           />
+          {!isSiteManager && (
           <DetailItem
             label="Accept link"
             value={
@@ -346,6 +352,7 @@ export function MembershipDetailView() {
               )
             }
           />
+          )}
         </Box>
 
         <Stack

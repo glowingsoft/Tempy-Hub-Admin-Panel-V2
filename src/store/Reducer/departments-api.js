@@ -8,7 +8,8 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 // A department belongs to an organization. All endpoints are scoped by
 // `:organizationId` in the URL.
 //
-// GET  /admin/organizations/:organizationId/departments?page=1&limit=10
+// GET  /admin/organizations/:organizationId/departments?page=1&limit=10[&branchId=...]
+//   branchId (optional): only that site's departments (used by the announcement form).
 //   response:
 //   {
 //     "message": "Data fetched successfully",
@@ -46,7 +47,7 @@ export const departmentsApi = createApi({
 
   endpoints: (builder) => ({
     getDepartments: builder.query({
-      query: ({ organizationId, page = 1, limit = 10, keyword, status }) => {
+      query: ({ organizationId, page = 1, limit = 10, keyword, status, branchId }) => {
         const params = { page, limit };
         const trimmedKeyword = typeof keyword === 'string' ? keyword.trim() : '';
 
@@ -56,6 +57,10 @@ export const departmentsApi = createApi({
 
         if (status) {
           params.status = status;
+        }
+
+        if (branchId) {
+          params.branchId = branchId;
         }
 
         return {

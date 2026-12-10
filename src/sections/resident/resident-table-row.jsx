@@ -163,7 +163,7 @@ export function ResidentTableRow({
                     </Typography>
 
                     {canViewPassword && (
-                        <Tooltip title={showPassword ? 'Hide Security Password' : 'Show Security Password'}>
+                        <Tooltip title={showPassword ? 'Hide Visitor Passcode' : 'Show Visitor Passcode'}>
                             <IconButton
                                 size="small"
                                 color="default"

@@ -96,11 +96,6 @@ const TABLE_HEAD = [
     minWidth: 220,
   },
   {
-    id: 'device',
-    label: 'Device',
-    minWidth: 170,
-  },
-  {
     id: 'site',
     label: 'Site',
     minWidth: 220,
@@ -250,7 +245,7 @@ export function KioskListView({ ownerDashboard = false }) {
       apiKiosks.map((kiosk) => ({
         id: kiosk._id || kiosk.id,
         _id: kiosk._id || kiosk.id,
-        name: kiosk.locationLabel || kiosk.receptionIdentifier || kiosk.deviceId || kiosk.name || 'Kiosk',
+        name: kiosk.locationLabel || kiosk.receptionIdentifier || kiosk.name || 'Kiosk',
         locationLabel: kiosk.locationLabel,
         receptionIdentifier: kiosk.receptionIdentifier,
         deviceId: kiosk.deviceId,
@@ -711,10 +706,7 @@ export function KioskListView({ ownerDashboard = false }) {
               {isKioskToLockLocked ? 'unlock' : 'lock'}{' '}
               kiosk terminal (
               <strong>
-                {kioskToLock.locationLabel ||
-                  kioskToLock.name ||
-                  kioskToLock.deviceId ||
-                  'Kiosk'}
+                {kioskToLock.locationLabel || kioskToLock.name || 'Kiosk'}
               </strong>
               )?
             </Typography>

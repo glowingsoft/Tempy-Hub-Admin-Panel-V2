@@ -2,6 +2,13 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { API_ROUTES } from '../apiRoutes';
 import { createCustomFetchBaseQuery } from '../baseQuery';
 
+// ----------------------------------------------------------------------
+// Invitations API
+//
+// POST /admin/invitations/:invitationId/resend   (header x-org-id: organizationId)
+//   No body. Re-sends a pending invitation; also used for an organization's owner
+//   invitation while the organization is "pendingActivation".
+// ----------------------------------------------------------------------
 
 const listTag = (organizationId) => ({ type: 'Invitation', id: `LIST-${organizationId}` });
 

@@ -5,6 +5,7 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
+import LoadingButton from '@mui/lab/LoadingButton';
 
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
@@ -17,7 +18,9 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { ConfirmDialog } from 'src/components/custom-dialog';
 import { Iconify } from 'src/components/iconify';
+import { toast } from 'src/components/snackbar';
 import { Scrollbar } from 'src/components/scrollbar';
 import { createFilterField } from 'src/components/generic-table/table-filter-fields';
 import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar';
@@ -32,6 +35,7 @@ import {
 
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetOrganizationsQuery } from 'src/store/Reducer/organizations-api';
+import { useResendInvitationMutation } from 'src/store/Reducer/invitations-api';
 import {
   createMockOrganization,
   ORGANIZATION_STATUS_OPTIONS,
@@ -39,7 +43,7 @@ import {
 import { canEditOrganization } from '../utils';
 import { ConfigureModulesDialog } from '../configure-modules-dialog';
 import { OrganizationCreateEditModal } from '../organization-create-edit-modal';
-import { OrganizationTableRow } from '../organization-table-row';
+import { OrganizationTableRow, getOwnerInvitationId } from '../organization-table-row';
 
 // ----------------------------------------------------------------------
 
@@ -88,6 +92,11 @@ export function OrganizationListView() {
   const [selectedOrganization, setSelectedOrganization] = useState(null);
   const [createdOrganization, setCreatedOrganization] = useState(null);
   const [createdOwnerInvitation, setCreatedOwnerInvitation] = useState(null);
+
+  // Resend owner invitation (Pending Activation organizations only).
+  const confirmResend = useBoolean();
+  const [resendTarget, setResendTarget] = useState(null);
+  const [resendInvitation, { isLoading: isResending }] = useResendInvitationMutation();
 
   // --- Data source ---------------------------------------------------------
   const { data, isLoading, isFetching } = useGetOrganizationsQuery({
@@ -145,6 +154,34 @@ export function OrganizationListView() {
     editModal.onFalse();
     setSelectedOrganization(null);
   }, [editModal]);
+
+  const handleOpenResend = useCallback(
+    (organization) => {
+      setResendTarget(organization);
+      confirmResend.onTrue();
+    },
+    [confirmResend]
+  );
+
+  const handleCloseResend = useCallback(() => {
+    confirmResend.onFalse();
+    setResendTarget(null);
+  }, [confirmResend]);
+
+  const handleResendConfirm = useCallback(async () => {
+    const invitationId = getOwnerInvitationId(resendTarget);
+    if (!invitationId) return;
+    try {
+      const res = await resendInvitation({
+        invitationId,
+        organizationId: resendTarget._id || resendTarget.id,
+      }).unwrap();
+      toast.success(res?.message || 'Invitation resent successfully');
+      handleCloseResend();
+    } catch (error) {
+      // Error toast handled by baseQuery
+    }
+  }, [resendTarget, resendInvitation, handleCloseResend]);
 
   // After a successful create, ask whether to configure modules now.
   const handleCreateSuccess = useCallback(
@@ -243,6 +280,7 @@ export function OrganizationListView() {
                             : undefined
                         }
                         onEditRow={() => handleOpenEdit(row)}
+                        onResendInvitation={() => handleOpenResend(row)}
                       />
                     ))}
 
@@ -276,6 +314,35 @@ export function OrganizationListView() {
         open={editModal.value}
         onClose={handleCloseEdit}
         currentOrganization={selectedOrganization}
+      />
+
+      <ConfirmDialog
+        open={confirmResend.value}
+        onClose={handleCloseResend}
+        title="Resend Invitation"
+        content={
+          <>
+            Are you sure you want to resend the owner invitation to{' '}
+            <strong>{resendTarget?.owner?.email || resendTarget?.owner?.name || 'the owner'}</strong>
+            {resendTarget?.name ? (
+              <>
+                {' '}
+                for <strong>{resendTarget.name}</strong>
+              </>
+            ) : null}
+            ?
+          </>
+        }
+        action={
+          <LoadingButton
+            variant="contained"
+            color="primary"
+            loading={isResending}
+            onClick={handleResendConfirm}
+          >
+            Resend
+          </LoadingButton>
+        }
       />
 
       <ConfigureModulesDialog

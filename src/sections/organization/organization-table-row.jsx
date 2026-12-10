@@ -33,17 +33,27 @@ const STATUS_LABEL = ORGANIZATION_STATUS_OPTIONS.reduce((acc, option) => {
 
 // ----------------------------------------------------------------------
 
+// The owner invitation's id, when the organizations list includes it.
+export function getOwnerInvitationId(row) {
+  if (typeof row?.ownerInvitation === 'string') return row.ownerInvitation;
+  return row?.ownerInvitation?._id || row?.ownerInvitation?.id || row?.ownerInvitationId || null;
+}
+
 export function OrganizationTableRow({
   row,
   serialNumber,
   canEdit,
   ownerInvitationUrl,
   onEditRow,
+  onResendInvitation,
 }) {
   const router = useRouter();
   const { copy } = useCopyToClipboard();
 
   const detailPath = paths.dashboard.organizations.detail(row._id);
+  // Resend is only offered while the owner hasn't activated the organization yet.
+  const canResendInvitation =
+    row.status === 'pendingActivation' && Boolean(getOwnerInvitationId(row)) && Boolean(onResendInvitation);
 
   const actions = [
     {
@@ -63,6 +73,17 @@ export function OrganizationTableRow({
       onClick: (event) => {
         event.stopPropagation();
         onEditRow();
+      },
+    },
+    {
+      key: 'resend-owner-invitation',
+      icon: 'solar:restart-bold',
+      tooltip: 'Resend invitation',
+      color: 'primary',
+      hidden: !canResendInvitation,
+      onClick: (event) => {
+        event.stopPropagation();
+        onResendInvitation?.();
       },
     },
     {

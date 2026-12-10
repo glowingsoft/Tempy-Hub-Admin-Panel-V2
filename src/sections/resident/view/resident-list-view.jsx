@@ -50,7 +50,7 @@ const TABLE_HEAD = [
     { id: 'branch', label: 'Site', minWidth: 150 },
     { id: 'room', label: 'Room', width: 90 },
     { id: 'careLevel', label: 'PEEP Level', width: 120, align: 'center' },
-    { id: 'securityPassword', label: 'Security Password', minWidth: 190, align: 'center' },
+    { id: 'securityPassword', label: 'Visitor Passcode', minWidth: 190, align: 'center' },
     { id: 'status', label: 'Status', width: 110, align: 'center' },
     { id: 'actions', label: 'Actions', width: 90, align: 'center' },
 ];
