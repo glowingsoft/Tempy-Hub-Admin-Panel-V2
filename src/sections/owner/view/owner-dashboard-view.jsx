@@ -11,7 +11,7 @@ import { useRouter } from 'src/routes/hooks';
 import { paths } from 'src/routes/paths';
 import { AnalyticsActiveModules } from 'src/sections/overview/analytics/analytics-active-modules';
 import { AnalyticsConversionRates } from 'src/sections/overview/analytics/analytics-conversion-rates';
-import { AnalyticsCurrentVisits } from 'src/sections/overview/analytics/analytics-current-visits';
+import { AnalyticsLeaveBreakdownList } from 'src/sections/overview/analytics/analytics-leave-breakdown-list';
 import { AnalyticsFireDrills } from 'src/sections/overview/analytics/analytics-fire-drills';
 import { AnalyticsOrderTimeline } from 'src/sections/overview/analytics/analytics-order-timeline';
 import { AnalyticsResidentRisk } from 'src/sections/overview/analytics/analytics-resident-risk';
@@ -30,6 +30,14 @@ import { mapOwnerDashboard } from '../map-dashboard';
 const GLANCE_CARD_HEIGHT = 380;
 
 const icon = (name) => `${CONFIG.site.basePath}/assets/icons/navbar/${name}.svg`;
+
+// TODO: replace with dashboard API values once the backend returns them.
+const MOCK_SUMMARY = {
+  activeSites: 6,
+  agencyShiftsFilled: 42,
+};
+
+const SUMMARY_CARD_GRID = { xs: 12, sm: 6, md: 2.4 };
 
 export function OwnerDashboardView() {
   const { user } = useSelector((state) => state.user);
@@ -53,7 +61,7 @@ export function OwnerDashboardView() {
       <TempyConnectCard usagePath={paths.owner.tempyConnection} sx={{ mb: 3 }} />
 
       <Grid container spacing={3}>
-        <Grid xs={12} sm={6} md={2.4}>
+        <Grid {...SUMMARY_CARD_GRID}>
           <CourseWidgetSummary
             title="Total Staff"
             total={summary.totalStaff}
@@ -65,7 +73,7 @@ export function OwnerDashboardView() {
           />
         </Grid>
 
-        <Grid xs={12} sm={6} md={2.4}>
+        <Grid {...SUMMARY_CARD_GRID}>
           <CourseWidgetSummary
             title="Total Residents"
             total={summary.totalResidents}
@@ -77,7 +85,7 @@ export function OwnerDashboardView() {
           />
         </Grid>
 
-        <Grid xs={12} sm={6} md={2.4}>
+        <Grid {...SUMMARY_CARD_GRID}>
           <CourseWidgetSummary
             title="Today Visitors"
             total={summary.todayVisitors}
@@ -89,7 +97,7 @@ export function OwnerDashboardView() {
           />
         </Grid>
 
-        <Grid xs={12} sm={6} md={2.4}>
+        <Grid {...SUMMARY_CARD_GRID}>
           <CourseWidgetSummary
             title="Total Contractors"
             total={summary.totalContractors}
@@ -101,7 +109,7 @@ export function OwnerDashboardView() {
           />
         </Grid>
 
-        <Grid xs={12} sm={6} md={2.4}>
+        <Grid {...SUMMARY_CARD_GRID}>
           <CourseWidgetSummary
             title="Total Professionals"
             total={summary.totalProfessionals}
@@ -111,6 +119,35 @@ export function OwnerDashboardView() {
             onClick={loading ? undefined : () => router.push(paths.owner.directory.root)}
             sx={{ cursor: loading ? 'default' : 'pointer', width: 1 }}
           />
+        </Grid>
+
+        {/* Second row: always starts on its own line below the cards above */}
+        <Grid xs={12} container spacing={3}>
+          <Grid {...SUMMARY_CARD_GRID}>
+            <CourseWidgetSummary
+              title="Active sites"
+              total={MOCK_SUMMARY.activeSites}
+              tag="Mock data"
+              color="secondary"
+              icon={icon('ic-booking')}
+              loading={loading}
+              onClick={loading ? undefined : () => router.push(paths.owner.sites.root)}
+              sx={{ cursor: loading ? 'default' : 'pointer', width: 1 }}
+            />
+          </Grid>
+
+          <Grid {...SUMMARY_CARD_GRID}>
+            <CourseWidgetSummary
+              title="Agency shifts filled"
+              total={MOCK_SUMMARY.agencyShiftsFilled}
+              tag="Mock data"
+              color="info"
+              icon={icon('ic-check')}
+              loading={loading}
+              onClick={loading ? undefined : () => router.push(paths.owner.shifts.root)}
+              sx={{ cursor: loading ? 'default' : 'pointer', width: 1 }}
+            />
+          </Grid>
         </Grid>
 
         <Grid xs={12} md={6} lg={8}>
@@ -139,11 +176,12 @@ export function OwnerDashboardView() {
 
         <Grid xs={12} md={6} lg={4}>
           {loading ? (
-            <DashboardWidgetSkeleton titleWidth={140} subheaderWidth={0} variant="pie" />
+            <DashboardWidgetSkeleton titleWidth={140} subheaderWidth={180} variant="list" />
           ) : dashboard.hasLeave ? (
-            <AnalyticsCurrentVisits
+            <AnalyticsLeaveBreakdownList
               title="Leave breakdown"
-              chart={{ series: dashboard.leaveBreakdown }}
+              subheader="Share of leave by category"
+              list={dashboard.leaveBreakdown}
               sx={{ height: 1, width: 1 }}
             />
           ) : (

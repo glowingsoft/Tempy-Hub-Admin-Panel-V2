@@ -57,20 +57,33 @@ export const navDataLineManager = [
    * Overview
    */
   {
-    subheader: '',
+    subheader: 'Overview',
+    items: [{ title: 'Dashboard', path: paths.lineManager.root, icon: ICONS.dashboard }],
+  },
+  /**
+   * People & daily operations
+   */
+  {
+    subheader: 'People & daily operations',
     items: [
-      { title: 'Dashboard', path: paths.lineManager.root, icon: ICONS.dashboard },
-
-      { title: 'Rota', path: paths.lineManager.teamRota, icon: ICONS.rota, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
-
-      { title: 'Shifts', path: paths.lineManager.shifts.root, icon: ICONS.calendar, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
-
-      { title: 'Shift Claims', path: paths.lineManager.shiftClaims.root, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
-
-      { title: "Leave Requests", path: paths.lineManager.leaveApproval.root, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.LEAVE },
-
       { title: 'Team Attendance', path: paths.lineManager.teamAttendance, icon: ICONS.invitations, moduleSlug: ModuleSlug.SIGN_IN_ATTENDANCE },
-
+      { title: 'Residents', path: paths.lineManager.residents, icon: ICONS.user, moduleSlug: ModuleSlug.RESIDENTS },
+      { title: 'Visitor Feedback', path: paths.lineManager.feedback, icon: ICONS.feedback },
+      { title: 'Rota', path: paths.lineManager.teamRota, icon: ICONS.rota, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
+      { title: 'Shifts', path: paths.lineManager.shifts.root, icon: ICONS.calendar, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
+      { title: 'Shift Claims', path: paths.lineManager.shiftClaims.root, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
+      { title: "Leave Requests", path: paths.lineManager.leaveApproval.root, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.LEAVE },
+      // { title: "Uploaded Photos", path: paths.lineManager.photoApproval, icon: ICONS.pendingApproval },
+    ],
+  },
+  /**
+   * Safety & workforce development
+   */
+  {
+    subheader: 'Safety & workforce development',
+    items: [
+      { title: 'Fire Drills', path: paths.lineManager.fireDrills, icon: ICONS.compliance, moduleSlug: ModuleSlug.FIRE_DRILL_EVACUATION },
+      { title: 'Documents', path: paths.lineManager.documents.root, icon: ICONS.document, moduleSlug: ModuleSlug.DOCUMENTS_ESIGN },
       {
         title: 'Supervision & Appraisal',
         path: paths.lineManager.supervision,
@@ -91,25 +104,20 @@ export const navDataLineManager = [
           { title: 'Requirements', path: paths.lineManager.requirements },
         ],
       },
-
-      // { title: "Uploaded Photos", path: paths.lineManager.photoApproval, icon: ICONS.pendingApproval },
-
-      { title: 'Visitor Feedback', path: paths.lineManager.feedback, icon: ICONS.feedback },
-
-      { title: 'Fire Drills', path: paths.lineManager.fireDrills, icon: ICONS.compliance, moduleSlug: ModuleSlug.FIRE_DRILL_EVACUATION },
-
-      { title: 'Residents', path: paths.lineManager.residents, icon: ICONS.user, moduleSlug: ModuleSlug.RESIDENTS },
-
-      { title: 'Documents', path: paths.lineManager.documents.root, icon: ICONS.document, moduleSlug: ModuleSlug.DOCUMENTS_ESIGN },
-
-      { title: 'Connect to Tempy', path: paths.lineManager.tempyConnection, icon: ICONS.external },
     ],
+  },
+  /**
+   * Workspace administration
+   */
+  {
+    subheader: 'Workspace administration',
+    items: [{ title: 'Connect to Tempy', path: paths.lineManager.tempyConnection, icon: ICONS.external }],
   },
   /**
    * Family Engagement
    */
   {
-    subheader: 'FAMILY ENGAGEMENT',
+    subheader: 'Family engagement',
     items: [
       { title: 'Moderation', path: paths.lineManager.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       { title: 'Community Wall', path: paths.lineManager.familyEngagement.communityWall, icon: ICONS.blog, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },

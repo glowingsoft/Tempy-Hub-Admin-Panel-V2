@@ -61,29 +61,49 @@ export const navDataSiteManager = [
    * Overview
    */
   {
-    subheader: '',
+    subheader: 'Overview',
+    items: [{ title: 'Dashboard', path: paths.siteManager.root, icon: ICONS.dashboard }],
+  },
+  /**
+   * Organisation
+   */
+  {
+    subheader: 'Organisation',
     items: [
-      { title: 'Dashboard', path: paths.siteManager.root, icon: ICONS.dashboard },
-      { title: 'Statistics', path: paths.siteManager.statistics, icon: ICONS.analytics },
+      { title: 'Job Titles', path: paths.siteManager.jobTitles.root, icon: ICONS.label },
       { title: 'General Directory', path: paths.siteManager.directory.root, icon: ICONS.directory },
-      { title: 'Announcements', path: paths.siteManager.announcements.root, icon: ICONS.blog },
+    ],
+  },
+  /**
+   * People & daily operations
+   */
+  {
+    subheader: 'People & daily operations',
+    items: [
       { title: 'Residents', path: paths.siteManager.residents.root, icon: ICONS.user, moduleSlug: ModuleSlug.RESIDENTS },
-      { title: 'Reports', path: paths.siteManager.reports, icon: ICONS.reports },
+      { title: 'Announcements', path: paths.siteManager.announcements.root, icon: ICONS.blog },
+      { title: 'Visitor Feedback', path: paths.siteManager.feedback, icon: ICONS.feedback },
       { title: 'Rota', path: paths.siteManager.rota, icon: ICONS.rota, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
       { title: 'Shifts', path: paths.siteManager.shifts.root, icon: ICONS.calendar, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
       { title: 'Shift Claims', path: paths.siteManager.shiftClaims.root, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
-      { title: 'Invitations', path: paths.siteManager.invitaions.root, icon: ICONS.invitations },
       {
         title: "Kiosks",
         path: paths.siteManager.kiosk,
         icon: ICONS.course,
         moduleSlugs: [ModuleSlug.SIGN_IN_ATTENDANCE, ModuleSlug.FIRE_DRILL_EVACUATION],
       },
-      { title: 'Visitor Feedback', path: paths.siteManager.feedback, icon: ICONS.feedback },
-      { title: 'Fire Drills', path: paths.siteManager.fireDrills, icon: ICONS.compliance, moduleSlug: ModuleSlug.FIRE_DRILL_EVACUATION },
+      { title: 'Leave Requests', path: paths.siteManager.leaveRequests.root, icon: ICONS.calendar, moduleSlug: ModuleSlug.LEAVE },
+    ],
+  },
+  /**
+   * Safety & workforce development
+   */
+  {
+    subheader: 'Safety & workforce development',
+    items: [
       { title: 'PEEP & Floor Plan', path: paths.siteManager.PEEPandFloorPlan, icon: ICONS.plan, moduleSlug: ModuleSlug.PEEP_FLOOR_PLAN },
+      { title: 'Fire Drills', path: paths.siteManager.fireDrills, icon: ICONS.compliance, moduleSlug: ModuleSlug.FIRE_DRILL_EVACUATION },
       { title: 'Documents', path: paths.siteManager.documents.root, icon: ICONS.document, moduleSlug: ModuleSlug.DOCUMENTS_ESIGN },
-
       {
         title: 'Supervision & Appraisal',
         path: paths.siteManager.supervision,
@@ -104,16 +124,33 @@ export const navDataSiteManager = [
           { title: 'Requirements', path: paths.siteManager.requirements },
         ],
       },
+    ],
+  },
+  /**
+   * Money & reporting
+   */
+  {
+    subheader: 'Money & reporting',
+    items: [
+      { title: 'Statistics', path: paths.siteManager.statistics, icon: ICONS.analytics },
+      { title: 'Reports', path: paths.siteManager.reports, icon: ICONS.reports },
+    ],
+  },
+  /**
+   * Workspace administration
+   */
+  {
+    subheader: 'Workspace administration',
+    items: [
+      { title: 'Invitations', path: paths.siteManager.invitaions.root, icon: ICONS.invitations },
       { title: 'Configuration', path: paths.siteManager.configuration, icon: ICONS.settings },
-      { title: 'Leave Requests', path: paths.siteManager.leaveRequests.root, icon: ICONS.calendar, moduleSlug: ModuleSlug.LEAVE },
-      { title: 'Job Titles', path: paths.siteManager.jobTitles.root, icon: ICONS.label },
     ],
   },
   /**
    * Family Engagement
    */
   {
-    subheader: 'FAMILY ENGAGEMENT',
+    subheader: 'Family engagement',
     items: [
       { title: 'Overview', path: paths.siteManager.familyEngagement.overview, icon: ICONS.directory, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       { title: 'Moderation', path: paths.siteManager.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },

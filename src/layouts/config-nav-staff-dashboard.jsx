@@ -22,15 +22,23 @@ const ICONS = {
 
 export const navDataStaff = [
   {
-    subheader: '',
+    subheader: 'Overview',
+    items: [{ title: 'Dashboard', path: paths.staff.dashboard, icon: ICONS.dashboard }],
+  },
+  {
+    subheader: 'People & daily operations',
     items: [
-      { title: 'Dashboard', path: paths.staff.dashboard, icon: ICONS.dashboard },
+      { title: 'Attendance', path: paths.staff.attendance, icon: ICONS.clock, moduleSlug: ModuleSlug.SIGN_IN_ATTENDANCE },
       { title: 'Announcements', path: paths.staff.announcements, icon: ICONS.blog },
       { title: 'Rota', path: paths.staff.rota, icon: ICONS.rota, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
-      { title: 'Attendance', path: paths.staff.attendance, icon: ICONS.clock, moduleSlug: ModuleSlug.SIGN_IN_ATTENDANCE },
-      { title: 'Leave Requests', path: paths.staff.leaveRequests, icon: ICONS.calendar, moduleSlug: ModuleSlug.LEAVE },
       { title: 'My Shifts', path: paths.staff.shifts, icon: ICONS.shifts, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
       { title: 'Shift Claim', path: paths.staff.shiftClaims, icon: ICONS.check, moduleSlug: ModuleSlug.ROTA_SCHEDULING },
+      { title: 'Leave Requests', path: paths.staff.leaveRequests, icon: ICONS.calendar, moduleSlug: ModuleSlug.LEAVE },
+    ],
+  },
+  {
+    subheader: 'Safety & workforce development',
+    items: [
       {
         title: 'Supervision & Appraisal',
         path: paths.staff.supervision,
@@ -54,7 +62,7 @@ export const navDataStaff = [
     ],
   },
   {
-    subheader: 'FAMILY ENGAGEMENT',
+    subheader: 'Family engagement',
     items: [
       { title: 'My Residents', path: paths.staff.familyEngagement.myResidents, icon: ICONS.user, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       { title: 'Photo Upload', path: paths.staff.familyEngagement.photoUploads, icon: ICONS.check, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },

@@ -8,11 +8,13 @@ import { fNumber } from 'src/utils/format-number';
 
 import { varAlpha } from 'src/theme/styles';
 
+import { Label } from 'src/components/label';
 import { SvgColor } from 'src/components/svg-color';
 
 // ----------------------------------------------------------------------
 
-export function CourseWidgetSummary({ sx, icon, title, total, color = 'warning', loading = false, ...other }) {
+// `tag` (optional) renders a small label in the bottom-right corner, e.g. "Mock data".
+export function CourseWidgetSummary({ sx, icon, title, total, tag, color = 'warning', loading = false, ...other }) {
   const theme = useTheme();
 
   return (
@@ -56,6 +58,12 @@ export function CourseWidgetSummary({ sx, icon, title, total, color = 'warning',
           background: `linear-gradient(135deg, ${theme.vars.palette[color].main} 0%, ${theme.vars.palette[color].dark} 100%)`,
         }}
       />
+
+      {tag && (
+        <Label variant="soft" color="warning" sx={{ position: 'absolute', right: 16, bottom: 14 }}>
+          {tag}
+        </Label>
+      )}
 
       <Box
         sx={{
