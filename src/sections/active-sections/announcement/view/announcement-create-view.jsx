@@ -6,7 +6,6 @@ import Card from '@mui/material/Card';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import FormHelperText from '@mui/material/FormHelperText';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -19,12 +18,14 @@ import { Iconify } from 'src/components/iconify';
 import { toast } from 'src/components/snackbar';
 import { Editor } from 'src/components/editor';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { InfiniteAutocomplete } from 'src/components/infinite-autocomplete';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
 import { getUserBranchId } from 'src/utils/organization';
 import { useCreateAnnouncementMutation } from 'src/store/Reducer/announcements-api';
 import { useGetDepartmentsQuery } from 'src/store/Reducer/departments-api';
+import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 
 import { AnnouncementHero } from './announcement-hero';
 
@@ -35,6 +36,11 @@ const AUDIENCE_OPTIONS = [
   { value: 'lineManager', label: 'Line Manager' },
   { value: 'siteManager', label: 'Site Manager' },
 ];
+
+const mapBranchOption = (item) => ({
+  value: item._id || item.id,
+  label: item.name || '',
+});
 
 // ----------------------------------------------------------------------
 
@@ -51,13 +57,21 @@ export function AnnouncementCreateView({ rootPath, listPath, ownerDashboard = fa
 
   const { organizationId, user } = useCurrentOrganization();
 
+  // Site Manager: only needed to label the read-only assigned site.
   const { branches } = useOrganizationLookups({
     organizationId,
-    branches: true,
+    branches: !ownerDashboard,
     departments: false,
     jobTitles: false,
     limit: 100,
   });
+
+  // Owner: first site, used to pre-select a default once.
+  const { data: firstBranchData } = useGetBranchesQuery(
+    { organizationId, page: 1, limit: 1 },
+    { skip: !ownerDashboard || !organizationId }
+  );
+  const firstBranch = firstBranchData?.data?.[0];
 
   const userAssignedBranchId = useMemo(
     () =>
@@ -71,6 +85,7 @@ export function AnnouncementCreateView({ rootPath, listPath, ownerDashboard = fa
   const [createAnnouncement, { isLoading: isSubmitting }] = useCreateAnnouncementMutation();
 
   const [branchId, setBranchId] = useState('');
+  const [selectedSite, setSelectedSite] = useState(null);
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('');
   const [audience, setAudience] = useState([]);
@@ -83,10 +98,11 @@ export function AnnouncementCreateView({ rootPath, listPath, ownerDashboard = fa
   useEffect(() => {
     if (!ownerDashboard && userAssignedBranchId) {
       setBranchId(userAssignedBranchId);
-    } else if (ownerDashboard && !branchId && branches.length > 0) {
-      setBranchId(branches[0]._id);
+    } else if (ownerDashboard && !branchId && !selectedSite && firstBranch?._id) {
+      setBranchId(firstBranch._id);
+      setSelectedSite({ value: firstBranch._id, label: firstBranch.name || '' });
     }
-  }, [ownerDashboard, userAssignedBranchId, branches, branchId]);
+  }, [ownerDashboard, userAssignedBranchId, firstBranch, branchId, selectedSite]);
 
   // Departments are fetched for the selected site only (branchId query param).
   const { data: departmentsData } = useGetDepartmentsQuery(
@@ -98,6 +114,11 @@ export function AnnouncementCreateView({ rootPath, listPath, ownerDashboard = fa
     () => (departmentsData?.data ?? []).filter((d) => d.active !== false),
     [departmentsData]
   );
+
+  const handleSiteChange = (option) => {
+    setSelectedSite(option);
+    handleBranchChange(option?.value || '');
+  };
 
   const handleBranchChange = (newBranchId) => {
     setBranchId(newBranchId);
@@ -195,27 +216,22 @@ export function AnnouncementCreateView({ rootPath, listPath, ownerDashboard = fa
             {/* Row 1: Site, Subject, Category */}
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
               {ownerDashboard ? (
-                <TextField
-                  select
+                <InfiniteAutocomplete
+                  key={organizationId || 'no-organization'}
+                  value={selectedSite}
+                  onChange={handleSiteChange}
+                  useQuery={useGetBranchesQuery}
+                  queryArgs={{ organizationId }}
+                  mapOption={mapBranchOption}
+                  enabled={Boolean(organizationId)}
+                  disabled={!organizationId}
                   label="Site"
-                  value={branchId}
-                  onChange={(e) => handleBranchChange(e.target.value)}
+                  placeholder="Search site..."
                   error={Boolean(errors.branchId)}
                   helperText={errors.branchId}
+                  disableClearable
                   sx={{ minWidth: { md: 220 } }}
-                >
-                  {branches.length === 0 ? (
-                    <MenuItem value="" disabled>
-                      No sites found
-                    </MenuItem>
-                  ) : (
-                    branches.map((b) => (
-                      <MenuItem key={b._id} value={b._id} sx={{ textTransform: 'capitalize' }}>
-                        {b.name}
-                      </MenuItem>
-                    ))
-                  )}
-                </TextField>
+                />
               ) : (
                 <TextField
                   disabled

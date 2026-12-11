@@ -84,7 +84,7 @@ export function OverviewAnalyticsView() {
     {
       title: 'Total Sites',
       total: summary.sites ?? 0,
-      color: 'info',
+      color: 'success',
       icon: 'ic-plan.svg',
       href: paths.dashboard.organizations.root,
     },
@@ -103,7 +103,7 @@ export function OverviewAnalyticsView() {
     {
       title: 'Site & Line Managers',
       total: summary.siteAndLineManagers ?? 0,
-      color: 'secondary',
+      color: 'primary',
       icon: 'ic-user.svg',
     },
     {
@@ -115,13 +115,13 @@ export function OverviewAnalyticsView() {
     {
       title: 'Total Residents',
       total: summary.residents ?? 0,
-      color: 'error',
+      color: 'warning',
       icon: 'ic-users.svg',
     },
     {
       title: 'Total Monthly Revenue',
       total: formatGbp(summary.totalMonthlyRevenueGbp),
-      color: 'success',
+      color: 'info',
       icon: 'ic-banking.svg',
       href: paths.dashboard.dataUsage.root,
     },

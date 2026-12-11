@@ -1,10 +1,18 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import ButtonBase from '@mui/material/ButtonBase';
+import Stack from '@mui/material/Stack';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { CONFIG } from 'src/config-global';
+import { varAlpha } from 'src/theme/styles';
+import { Iconify } from 'src/components/iconify';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
@@ -14,9 +22,9 @@ import { AnalyticsConversionRates } from 'src/sections/overview/analytics/analyt
 import { AnalyticsLeaveBreakdownList } from 'src/sections/overview/analytics/analytics-leave-breakdown-list';
 import { AnalyticsFireDrills } from 'src/sections/overview/analytics/analytics-fire-drills';
 import { AnalyticsOrderTimeline } from 'src/sections/overview/analytics/analytics-order-timeline';
-import { AnalyticsResidentRisk } from 'src/sections/overview/analytics/analytics-resident-risk';
 import { DashboardGlanceTable } from 'src/sections/overview/analytics/dashboard-glance-table';
 import { AnalyticsWebsiteVisits } from 'src/sections/overview/analytics/analytics-website-visits';
+import { OwnerBranchSelect, useOwnerBranchFilter } from 'src/sections/branch/owner-branch-select';
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
 import { TempyConnectCard } from 'src/sections/tempy-connection/tempy-connect-card';
 import { useGetOrganizationDashboardQuery } from 'src/store/Reducer/organizations-api';
@@ -24,6 +32,8 @@ import { useGetOrganizationDashboardQuery } from 'src/store/Reducer/organization
 import { DashboardWidgetSkeleton } from '../dashboard-widget-skeleton';
 import { EmptyDashboardCard } from '../empty-dashboard-card';
 import { mapOwnerDashboard } from '../map-dashboard';
+import { OwnerResidentEvacuation } from '../owner-resident-evacuation';
+import { OwnerComplianceTrackers } from '../compliance/owner-compliance-trackers';
 
 // ----------------------------------------------------------------------
 
@@ -39,10 +49,28 @@ const MOCK_SUMMARY = {
 
 const SUMMARY_CARD_GRID = { xs: 12, sm: 6, md: 2.4 };
 
+const PERIOD_OPTIONS = [
+  { value: 'week', label: 'This week' },
+  { value: 'month', label: 'This month' },
+  { value: 'quarter', label: 'This quarter' },
+];
+
+// PEEPs and All workspace areas: no behaviour yet (shown, not selectable).
+const WORKSPACE_TABS = [
+  { value: 'dashboard', label: 'Dashboard' },
+  { value: 'compliance', label: 'Compliance trackers' },
+  { value: 'peeps', label: 'PEEPs', disabled: true },
+  { value: 'all', label: 'All workspace areas', disabled: true },
+];
+
 export function OwnerDashboardView() {
   const { user } = useSelector((state) => state.user);
   const router = useRouter();
   const { organizationId } = useCurrentOrganization();
+  // TODO: scope dashboard stats by branchId once the API supports it (UI-only for now).
+  const { branchId, onBranchChange } = useOwnerBranchFilter();
+  const [period, setPeriod] = useState('week');
+  const [workspaceTab, setWorkspaceTab] = useState('dashboard');
 
   const { data, isLoading, isFetching } = useGetOrganizationDashboardQuery(organizationId, {
     skip: !organizationId,
@@ -54,10 +82,130 @@ export function OwnerDashboardView() {
 
   return (
     <DashboardContent maxWidth="xl">
-      <Typography variant="h4" sx={{ mb: { xs: 3, md: 5 } }}>
-        Hi, {user?.basicInfo?.name || 'Owner'} 👋
-      </Typography>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        spacing={2}
+        alignItems={{ xs: 'stretch', md: 'flex-start' }}
+        justifyContent="space-between"
+        sx={{ mt: { xs: 2, md: 3 }, mb: { xs: 3, md: 5 } }}
+      >
+        {/* Title, subtitle and period pills share one equal 12px gap. */}
+        <Stack spacing={1.5} alignItems="flex-start">
+          <Typography variant="h4" sx={{ lineHeight: 1.2 }}>
+            Hi, {user?.basicInfo?.name || 'Owner'} 👋
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{ color: 'text.secondary', lineHeight: 1.5, maxWidth: 560 }}
+          >
+            A clear operational view across your care homes, people and shifts.
+          </Typography>
 
+          {/* Period pills. TODO: scope dashboard stats by period once the API supports it (UI-only for now). */}
+          <ToggleButtonGroup
+            exclusive
+            value={period}
+            onChange={(event, next) => next && setPeriod(next)}
+            sx={{
+              gap: 0.5,
+              border: 0,
+              bgcolor: 'transparent',
+              flexWrap: 'wrap',
+              '& .MuiToggleButtonGroup-grouped': {
+                m: 0,
+                border: 0,
+                borderRadius: '10px !important',
+              },
+            }}
+          >
+            {PERIOD_OPTIONS.map((option) => (
+              <ToggleButton
+                key={option.value}
+                value={option.value}
+                sx={{
+                  px: 2,
+                  py: 0.875,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  lineHeight: 1.5,
+                  whiteSpace: 'nowrap',
+                  color: 'text.secondary',
+                  '&:hover': { bgcolor: 'action.hover' },
+                  '&.Mui-selected, &.Mui-selected:hover': {
+                    color: 'background.paper',
+                    bgcolor: 'text.primary',
+                  },
+                }}
+              >
+                {option.label}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        </Stack>
+
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1.5}
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+        >
+          <OwnerBranchSelect value={branchId} onChange={onBranchChange} />
+          {/* Static for now: export behaviour to be added later. */}
+          <Button
+            variant="outlined"
+            color="inherit"
+            startIcon={<Iconify icon="solar:export-bold" />}
+          >
+            Export overview
+          </Button>
+        </Stack>
+      </Stack>
+
+      {/* Workspace tabs. PEEPs and All workspace areas are static for now. */}
+      <Card
+        sx={{
+          mb: 3,
+          px: 1.5,
+          py: 1.25,
+          gap: 1.5,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+        }}
+      >
+        <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+          {WORKSPACE_TABS.map((tab) => (
+            <ButtonBase
+              key={tab.value}
+              disabled={tab.disabled}
+              onClick={() => setWorkspaceTab(tab.value)}
+              sx={{
+                px: 2,
+                py: 1,
+                fontSize: 14,
+                fontWeight: 700,
+                borderRadius: '10px',
+                color: 'text.secondary',
+                '&:hover': { bgcolor: 'action.hover' },
+                ...(workspaceTab === tab.value && {
+                  color: 'primary.main',
+                  bgcolor: (theme) => varAlpha(theme.vars.palette.primary.mainChannel, 0.12),
+                  '&:hover': {
+                    bgcolor: (theme) => varAlpha(theme.vars.palette.primary.mainChannel, 0.16),
+                  },
+                }),
+                '&.Mui-disabled': { color: 'text.secondary' },
+              }}
+            >
+              {tab.label}
+            </ButtonBase>
+          ))}
+        </Stack>
+      </Card>
+
+      {workspaceTab === 'compliance' && <OwnerComplianceTrackers />}
+
+      {workspaceTab === 'dashboard' && (
+      <>
       <TempyConnectCard usagePath={paths.owner.tempyConnection} sx={{ mb: 3 }} />
 
       <Grid container spacing={3}>
@@ -113,7 +261,7 @@ export function OwnerDashboardView() {
           <CourseWidgetSummary
             title="Total Professionals"
             total={summary.totalProfessionals}
-            color="error"
+            color="primary"
             icon={icon('ic-users')}
             loading={loading}
             onClick={loading ? undefined : () => router.push(paths.owner.directory.root)}
@@ -128,7 +276,7 @@ export function OwnerDashboardView() {
               title="Active sites"
               total={MOCK_SUMMARY.activeSites}
               tag="Mock data"
-              color="secondary"
+              color="primary"
               icon={icon('ic-booking')}
               loading={loading}
               onClick={loading ? undefined : () => router.push(paths.owner.sites.root)}
@@ -229,25 +377,19 @@ export function OwnerDashboardView() {
           )}
         </Grid>
 
-        <Grid xs={12} sm={6} md={4}>
+        <Grid xs={12} md={6}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={200} subheaderWidth={150} variant="list" />
-          ) : dashboard.hasEvacuation ? (
-            <AnalyticsResidentRisk
-              title="Resident evacuation risk"
-              subheader="PEEP levels, org-wide"
-              list={dashboard.evacuationRisk}
-              sx={{ height: 1 }}
-            />
           ) : (
-            <EmptyDashboardCard
-              title="Resident evacuation risk"
-              subheader="PEEP levels, org-wide"
+            <OwnerResidentEvacuation
+              evacuation={data?.evacuationRisk}
+              totalResidents={data?.summary?.totalResidents}
+              summaryHref={paths.owner.peepAndFloorPlans.root}
             />
           )}
         </Grid>
 
-        <Grid xs={12} sm={6} md={4}>
+        <Grid xs={12} md={6}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={140} subheaderWidth={240} variant="chips" />
           ) : dashboard.hasModules ? (
@@ -265,7 +407,7 @@ export function OwnerDashboardView() {
           )}
         </Grid>
 
-        <Grid xs={12} sm={6} md={4}>
+        <Grid xs={12} md={6} lg={4}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={110} subheaderWidth={170} variant="stats" />
           ) : (
@@ -378,6 +520,8 @@ export function OwnerDashboardView() {
           )}
         </Grid>
       </Grid>
+      </>
+      )}
     </DashboardContent>
   );
 }

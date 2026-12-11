@@ -7,6 +7,7 @@ import { Field, Form } from 'src/components/hook-form';
 import { toast } from 'src/components/snackbar';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
+import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useCreateExternalPersonMutation } from 'src/store/Reducer/general-directory-api';
 import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
 import { z as zod } from 'zod';
@@ -18,13 +19,18 @@ const TYPE_OPTIONS = [
     { value: "professional", label: "Professional" },
 ];
 
+const mapBranchOption = (item) => ({
+    value: item._id || item.id,
+    label: item.name || '',
+});
+
 const QuickAddUserModal = ({ open, onClose, currentUser }) => {
 
     const { organizationId } = useCurrentOrganization();
 
-    const { branchOptions, departmentOptions } = useOrganizationLookups({
+    const { departmentOptions } = useOrganizationLookups({
         organizationId,
-        branches: open,
+        branches: false,
         departments: open,
         jobTitles: false,
         limit: 100,
@@ -40,7 +46,9 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
         phone: currentUser?.phone || '',
         carRegistration: currentUser?.carRegistration || '',
         type: currentUser?.type || 'visitor',
-        branchId: currentUser?.branchId || '',
+        branchId: currentUser?.branchId
+            ? { value: currentUser.branchId, label: currentUser?.branch?.name || '' }
+            : null,
         departmentId: currentUser?.departmentId || '',
     }), [currentUser]);
 
@@ -52,7 +60,10 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
         // Same rule as the Edit People Details dialog.
         carRegistration: zod.string().trim().min(1, 'Car registration is required'),
         type: zod.enum(['visitor', 'contractor', 'professional'], { message: 'Type is required' }),
-        branchId: zod.string().min(1, 'Site is required'),
+        branchId: zod
+            .object({ value: zod.string(), label: zod.string() })
+            .nullable()
+            .refine((option) => Boolean(option?.value), { message: 'Site is required' }),
         departmentId: zod.string().min(1, 'Department is required'),
     });
 
@@ -79,7 +90,7 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
         try {
             await createExternalPerson({
                 organizationId,
-                branchId: data.branchId,
+                branchId: data.branchId.value,
                 type: data.type,
                 name: data.name,
                 email: data.email,
@@ -120,11 +131,17 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
                             ))}
                         </Field.Select>
 
-                        <Field.Select name="branchId" label="Site">
-                            {branchOptions.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-                            ))}
-                        </Field.Select>
+                        <Field.InfiniteAutocomplete
+                            key={organizationId || 'no-organization'}
+                            name="branchId"
+                            label="Site"
+                            placeholder="Search site..."
+                            useQuery={useGetBranchesQuery}
+                            queryArgs={{ organizationId }}
+                            mapOption={mapBranchOption}
+                            enabled={open && Boolean(organizationId)}
+                            disabled={!organizationId}
+                        />
 
                         <Field.Select name="departmentId" label="Department">
                             {departmentOptions.map((option) => (

@@ -8,9 +8,10 @@ import { useBoolean } from 'src/hooks/use-boolean';
 
 import { allLangs } from 'src/locales';
 import { _contacts } from 'src/_mock';
-import { varAlpha, stylesMode } from 'src/theme/styles';
+import { varAlpha, stylesMode, pxToRem } from 'src/theme/styles';
+import { DashboardThemeProvider } from 'src/theme/dashboard-theme-provider';
 
-import { bulletColor } from 'src/components/nav-section';
+import { bulletColor, navSectionClasses } from 'src/components/nav-section';
 import { useSettingsContext } from 'src/components/settings';
 
 import { useSelector } from 'react-redux';
@@ -33,6 +34,27 @@ import { navDataLineManager as dashboardNavDataLineManager } from '../config-nav
 import { navDataOwner as dashboardNavDataOwner } from '../config-nav-owner-dashboard';
 import { navDataStaff as dashboardNavDataStaff } from '../config-nav-staff-dashboard';
 // ----------------------------------------------------------------------
+
+// Sidebar typography (dashboard look, per design spec): 9px group headings, 12px items, 10px sub-items.
+// Inactive icons use the muted nav icon colour (light mode only; falls back to the item colour).
+const NAV_SLOT_PROPS = {
+  subheader: {
+    fontSize: pxToRem(9),
+    fontWeight: 800,
+    letterSpacing: '0.12em',
+  },
+  rootItem: {
+    sx: {
+      [`&:not(.${navSectionClasses.state.active}) .${navSectionClasses.item.icon}`]: {
+        color: 'var(--dashboard-nav-icon-color, currentColor)',
+      },
+    },
+    title: { fontSize: pxToRem(12), fontWeight: 600 },
+  },
+  subItem: {
+    title: { fontSize: pxToRem(10), fontWeight: 600 },
+  },
+};
 
 export function DashboardLayout({ sx, children, data }) {
   const theme = useTheme();
@@ -75,12 +97,13 @@ export function DashboardLayout({ sx, children, data }) {
   const isNavVertical = isNavMini || settings.navLayout === 'vertical';
 
   return (
-    <>
+    <DashboardThemeProvider>
       <NavMobile
         data={navData}
         open={mobileNavOpen.value}
         onClose={mobileNavOpen.onFalse}
         cssVars={navColorVars.section}
+        slotProps={NAV_SLOT_PROPS}
       />
 
       <LayoutSection
@@ -129,6 +152,9 @@ export function DashboardLayout({ sx, children, data }) {
                   [`& [data-area="right"]`]: {
                     gap: { xs: 0, sm: 0.75 },
                   },
+                  // Dashboard look: header uses the page background, blurred over scrolled content.
+                  backgroundColor: `var(--dashboard-header-bg, ${varAlpha(theme.vars.palette.background.defaultChannel, 0.8)})`,
+                  backdropFilter: 'blur(10px)',
                   ...(isNavHorizontal && {
                     bgcolor: 'var(--layout-nav-bg)',
                     [`& .${iconButtonClasses.root}`]: {
@@ -173,6 +199,7 @@ export function DashboardLayout({ sx, children, data }) {
               isNavMini={isNavMini}
               layoutQuery={layoutQuery}
               cssVars={navColorVars.section}
+              slotProps={NAV_SLOT_PROPS}
               onToggleNav={() =>
                 settings.onUpdateField(
                   'navLayout',
@@ -194,7 +221,8 @@ export function DashboardLayout({ sx, children, data }) {
           '--layout-transition-easing': 'linear',
           '--layout-transition-duration': '120ms',
           '--layout-nav-mini-width': '88px',
-          '--layout-nav-vertical-width': '260px',
+          '--layout-nav-vertical-width': '246px',
+          '--layout-header-desktop-height': '68px',
           '--layout-nav-horizontal-height': '64px',
           '--layout-dashboard-content-pt': theme.spacing(1),
           '--layout-dashboard-content-pb': theme.spacing(8),
@@ -217,7 +245,7 @@ export function DashboardLayout({ sx, children, data }) {
           {children}
         </Main>
       </LayoutSection>
-    </>
+    </DashboardThemeProvider>
   );
 }
 
@@ -235,7 +263,8 @@ function useNavColorVars(theme, settings) {
       case 'integrate':
         return {
           layout: {
-            '--layout-nav-bg': palette.background.default,
+            // Dashboard look keeps the sidebar white while the page background is tinted.
+            '--layout-nav-bg': `var(--dashboard-nav-bg, ${palette.background.default})`,
             '--layout-nav-horizontal-bg': varAlpha(palette.background.defaultChannel, 0.8),
             '--layout-nav-border-color': varAlpha(palette.grey['500Channel'], 0.12),
             '--layout-nav-text-primary-color': palette.text.primary,
@@ -246,7 +275,23 @@ function useNavColorVars(theme, settings) {
               '--layout-nav-horizontal-bg': varAlpha(palette.background.defaultChannel, 0.96),
             },
           },
-          section: {},
+          // Dashboard look (light mode); falls back to the default nav colours in dark mode.
+          section: {
+            '--nav-item-radius': '9px',
+            // Spec: links padded 10px 12px with an 18px icon and a 12px gap.
+            '--nav-item-pt': '10px',
+            '--nav-item-pb': '10px',
+            '--nav-item-pl': '12px',
+            '--nav-item-pr': '12px',
+            '--nav-item-root-height': '36px',
+            '--nav-icon-size': '18px',
+            '--nav-icon-margin': '0 12px 0 0',
+            '--nav-item-color': `var(--dashboard-nav-item-color, ${palette.text.secondary})`,
+            '--nav-item-root-active-color': `var(--dashboard-nav-item-active-color, ${palette.primary.main})`,
+            '--nav-item-root-active-bg': `var(--dashboard-nav-item-active-bg, ${varAlpha(palette.primary.mainChannel, 0.08)})`,
+            '--nav-item-root-active-hover-bg': `var(--dashboard-nav-item-active-bg, ${varAlpha(palette.primary.mainChannel, 0.16)})`,
+            '--nav-subheader-color': `var(--dashboard-nav-subheader-color, ${palette.text.disabled})`,
+          },
         };
       case 'apparent':
         return {

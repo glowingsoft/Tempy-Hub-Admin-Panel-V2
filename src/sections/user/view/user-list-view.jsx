@@ -61,6 +61,7 @@ import {
   InviteToAppDialog,
 } from 'src/sections/visitor';
 import QuickAddUserModal from '../quick-add-user-modal';
+import { OwnerBranchSelect } from 'src/sections/branch/owner-branch-select';
 import QuickStatusChangeModal from '../user-status-dialog';
 import { UserTableRow } from '../user-table-row';
 
@@ -418,12 +419,21 @@ export function UserListView() {
   const toolbarFilterFields = useMemo(
     () => [
       ...FILTER_FIELDS.filter((field) => field.type !== 'status'),
-      createFilterField.select({
-        key: 'branchId',
-        label: 'Sites',
-        options: branchOptions,
-        defaultValue: 'all',
-      }),
+      // Owner: paginated / searchable site filter. Site Manager keeps the static select.
+      isOwnerDirectory
+        ? createFilterField.custom({
+            key: 'branchId',
+            label: 'Sites',
+            defaultValue: 'all',
+            component: OwnerBranchSelect,
+            componentProps: { label: 'Sites', size: 'medium', sx: { width: 1 } },
+          })
+        : createFilterField.select({
+            key: 'branchId',
+            label: 'Sites',
+            options: branchOptions,
+            defaultValue: 'all',
+          }),
       createFilterField.select({
         key: 'departmentId',
         label: 'Department',
@@ -431,7 +441,7 @@ export function UserListView() {
         defaultValue: 'all',
       }),
     ],
-    [branchOptions, departmentFilterOptions]
+    [isOwnerDirectory, branchOptions, departmentFilterOptions]
   );
 
   return (

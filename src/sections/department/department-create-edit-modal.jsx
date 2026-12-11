@@ -14,7 +14,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import { Field, Form } from 'src/components/hook-form';
 import { toast } from 'src/components/snackbar';
 
-import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
+import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import {
   useCreateDepartmentMutation,
   useUpdateDepartmentMutation,
@@ -39,6 +39,11 @@ const DepartmentSchema = zod.object({
     .nullable(),
 });
 
+const mapBranchOption = (item) => ({
+  value: item._id || item.id,
+  label: item.name || '',
+});
+
 // ----------------------------------------------------------------------
 
 // `organizationId` comes from the authenticated owner (set on the user at login),
@@ -51,14 +56,6 @@ export function DepartmentCreateEditModal({
   onSuccess,
 }) {
   const isEdit = !!currentDepartment;
-
-  const { branchOptions, isBranchesFetching } = useOrganizationLookups({
-    organizationId,
-    branches: open && !!organizationId,
-    jobTitles: false,
-    departments: false,
-    limit: 100,
-  });
 
   const defaultValues = useMemo(
     () => ({
@@ -155,15 +152,16 @@ export function DepartmentCreateEditModal({
           >
             <Field.Text name="name" label="Name" />
 
-            <Field.Autocomplete
+            <Field.InfiniteAutocomplete
+              key={organizationId || 'no-organization'}
               name="branchId"
               label="Sites (optional)"
-              placeholder={isBranchesFetching ? 'Loading sites...' : 'Search and select sites'}
-              options={branchOptions}
-              loading={isBranchesFetching}
-              getOptionLabel={(option) => option.label || ''}
-              isOptionEqualToValue={(option, value) => option.value === value.value}
-              helperText={isBranchesFetching ? 'Loading sites...' : undefined}
+              placeholder="Search and select sites"
+              useQuery={useGetBranchesQuery}
+              queryArgs={{ organizationId }}
+              mapOption={mapBranchOption}
+              enabled={open && Boolean(organizationId)}
+              disabled={!organizationId}
             />
 
             <Field.Switch name="active" label="Active" />

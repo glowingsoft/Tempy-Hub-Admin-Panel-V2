@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
@@ -6,6 +6,7 @@ import TextField from '@mui/material/TextField';
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { toast } from 'src/components/snackbar';
 import { CONFIG } from 'src/config-global';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -15,6 +16,7 @@ import { ALL_BRANCHES_VALUE, OwnerBranchFilterActions, useOwnerBranchFilter } fr
 import { AppCurrentDownload } from 'src/sections/overview/app/app-current-download';
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
 import { EcommerceYearlySales } from 'src/sections/overview/e-commerce/ecommerce-yearly-sales';
+import { handleApiError } from 'src/store/handleApiError';
 import { useGetStatisticsQuery } from 'src/store/Reducer/statistics-api';
 
 import { WorkforceMovement } from '../workforce-movement';
@@ -44,7 +46,7 @@ export function StatsView({ ownerDashboard = false }) {
   const selectedBranchId =
     ownerDashboard && branchId && branchId !== ALL_BRANCHES_VALUE ? branchId : undefined;
 
-  const { data, isLoading } = useGetStatisticsQuery(
+  const { data, isLoading, isError, error } = useGetStatisticsQuery(
     {
       year,
       period: PERIOD_TO_API[period],
@@ -53,6 +55,13 @@ export function StatsView({ ownerDashboard = false }) {
     },
     { skip: !organizationId }
   );
+
+  // The endpoint disables the base-query toast, so surface failures here (once per failed request).
+  useEffect(() => {
+    // 401 is handled by the base query (logout + redirect).
+    if (!isError || error?.status === 401) return;
+    toast.error(handleApiError(error) || 'Failed to load statistics. Please try again.');
+  }, [isError, error]);
 
   const summary = data?.summary || {};
   const directoryRoot = ownerDashboard
@@ -103,11 +112,13 @@ export function StatsView({ ownerDashboard = false }) {
   );
 
   const summaryCards = [
-    { title: 'Visitors', total: summary.visitors ?? 0 },
-    { title: 'Residents', total: summary.residents ?? 0 },
-    { title: 'Contractor', total: summary.contractors ?? 0 },
-    { title: 'Staff', total: summary.staff ?? 0 },
-    { title: 'Professionals', total: summary.professionals ?? 0 },
+    // Same tint order as the dashboard concept's KPI cards (purple → green → amber → cyan,
+    // then back to purple). Red is reserved for alerts, so it is not used as a card tint.
+    { title: 'Visitors', total: summary.visitors ?? 0, color: 'primary' },
+    { title: 'Residents', total: summary.residents ?? 0, color: 'success' },
+    { title: 'Contractor', total: summary.contractors ?? 0, color: 'warning' },
+    { title: 'Staff', total: summary.staff ?? 0, color: 'info' },
+    { title: 'Professionals', total: summary.professionals ?? 0, color: 'primary' },
   ];
 
   const periodSelect = (
@@ -181,7 +192,7 @@ export function StatsView({ ownerDashboard = false }) {
             <CourseWidgetSummary
               title={card.title}
               total={card.total}
-              color="primary"
+              color={card.color}
               icon={`${CONFIG.site.basePath}/assets/icons/navbar/ic-users.svg`}
               onClick={handleOpenDirectory}
               sx={{ cursor: 'pointer', width: 1 }}

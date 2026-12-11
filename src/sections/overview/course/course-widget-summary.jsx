@@ -6,7 +6,7 @@ import Typography from '@mui/material/Typography';
 
 import { fNumber } from 'src/utils/format-number';
 
-import { varAlpha } from 'src/theme/styles';
+import { pxToRem, varAlpha, responsiveFontSizes } from 'src/theme/styles';
 
 import { Label } from 'src/components/label';
 import { SvgColor } from 'src/components/svg-color';
@@ -28,12 +28,28 @@ export function CourseWidgetSummary({ sx, icon, title, total, tag, color = 'warn
         alignItems: 'center',
         position: 'relative',
         overflow: 'hidden',
+        // Spec metric card: subtle white gradient (light mode only).
+        background: `var(--dashboard-metric-bg, ${theme.vars.palette.background.paper})`,
         ...sx,
       }}
       {...other}
     >
       <Box sx={{ flexGrow: 1 }}>
-        <Box sx={{ typography: 'h3', lineHeight: 1.2, minHeight: 36, display: 'flex', alignItems: 'center' }}>
+        <Box
+          sx={{
+            typography: 'h3',
+            // Spec metric number: 29px at every breakpoint (overrides h3's responsive sizes).
+            fontSize: pxToRem(29),
+            ...responsiveFontSizes({ sm: 29, md: 29, lg: 29 }),
+            fontWeight: 800,
+            letterSpacing: '-0.04em',
+            lineHeight: 1.2,
+            minHeight: 36,
+            display: 'flex',
+            alignItems: 'center',
+            color: 'var(--dashboard-metric-value-color, var(--dashboard-heading-color, inherit))',
+          }}
+        >
           {loading ? (
             <CircularProgress size={28} thickness={5} color={color} />
           ) : typeof total === 'number' ? (
@@ -42,7 +58,17 @@ export function CourseWidgetSummary({ sx, icon, title, total, tag, color = 'warn
             total
           )}
         </Box>
-        <Typography variant="subtitle2" component="div" sx={{ color: 'text.secondary', lineHeight: 1.3, mt: 0.5 }}>
+        <Typography
+          variant="subtitle2"
+          component="div"
+          sx={{
+            fontSize: pxToRem(11),
+            fontWeight: 700,
+            lineHeight: 1.3,
+            mt: 0.5,
+            color: `var(--dashboard-metric-label-color, ${theme.vars.palette.text.secondary})`,
+          }}
+        >
           {title}
         </Typography>
       </Box>

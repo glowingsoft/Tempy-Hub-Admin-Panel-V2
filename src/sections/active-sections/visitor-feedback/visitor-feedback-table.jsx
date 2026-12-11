@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 
 import Card from '@mui/material/Card';
 import Grid from '@mui/material/Unstable_Grid2';
-import LinearProgress from '@mui/material/LinearProgress';
 import Skeleton from '@mui/material/Skeleton';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -175,15 +174,13 @@ export function VisitorFeedbackTable({ ownerDashboard = false, selectedBranchId 
           onSearchChange={handleSearchChange}
         />
 
-        {isFetching && !isLoading && <LinearProgress sx={{ height: 2 }} />}
-
         <TableContainer sx={{ position: 'relative' }}>
           <Scrollbar>
             <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 880 }}>
               <TableHeadCustom headLabel={TABLE_HEAD} />
 
               <TableBody>
-                {isLoading ? (
+                {isLoading || isFetching ? (
                   <TableBodySkeleton rowCount={table.rowsPerPage} cellCount={6} dense={table.dense} />
                 ) : (
                   <>
