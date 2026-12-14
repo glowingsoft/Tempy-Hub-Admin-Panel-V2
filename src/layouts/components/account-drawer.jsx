@@ -23,6 +23,7 @@ import { Label } from 'src/components/label';
 import { Scrollbar } from 'src/components/scrollbar';
 
 import { useMockedUser } from 'src/auth/hooks';
+import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 
 import { AccountButton } from './account-button';
 import { UpgradeBlock } from './nav-upgrade';
@@ -38,7 +39,21 @@ export function AccountDrawer({ data = [], sx, ...other }) {
   const pathname = usePathname();
 
   const { user } = useMockedUser();
+  const { organizationId, organizationName: currentOrgName } = useCurrentOrganization();
   const [open, setOpen] = useState(false);
+
+  // Login / me response: access.memberships[].organizationName (prefer the active org),
+  // then staffProfile.organization.name, then the shared organization hook.
+  const memberships = user?.access?.memberships ?? [];
+  const membershipOrgName =
+    memberships.find(
+      (m) =>
+        m.organizationName &&
+        (typeof m.organizationId === 'object' ? m.organizationId?._id : m.organizationId) ===
+          organizationId
+    )?.organizationName || memberships.find((m) => m.organizationName)?.organizationName;
+  const organizationName =
+    membershipOrgName || user?.staffProfile?.organization?.name || currentOrgName || '';
 
   const displayName = user?.basicInfo?.name || user?.name || user?.displayName || '';
   const email = user?.basicInfo?.email || user?.email || '';
@@ -132,6 +147,27 @@ export function AccountDrawer({ data = [], sx, ...other }) {
             <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }} noWrap>
               {email}
             </Typography>
+
+            {organizationName && (
+              <Label
+                variant="soft"
+                color="primary"
+                startIcon={<Iconify icon="solar:buildings-2-bold" width={16} />}
+                sx={{ mt: 1, maxWidth: 260, textTransform: 'capitalize' }}
+              >
+                <Box
+                  component="span"
+                  sx={{
+                    lineHeight: 1.5,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {organizationName}
+                </Box>
+              </Label>
+            )}
           </Stack>
 
           {/* <Stack direction="row" spacing={1} flexWrap="wrap" justifyContent="center" sx={{ p: 3 }}>

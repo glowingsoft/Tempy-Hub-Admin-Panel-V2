@@ -14,6 +14,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { Field, Form } from 'src/components/hook-form';
@@ -106,6 +107,8 @@ const getResidentSchema = (isEdit, ownerDashboard = true) =>
                 }),
         admissionStatus: zod.string().min(1, { message: 'Admission status is required' }),
         admissionDate: zod.union([zod.string(), zod.null()]).optional(),
+        // Next PEEP evaluation → sent as peep.reviewDueAt.
+        peepReviewDueAt: zod.union([zod.string(), zod.null()]).optional(),
         [PEEP_ANSWERS_FIELD]: zod.record(zod.any()).optional(),
     }).superRefine((data, ctx) => {
         // The passcode is only asked for (and required) when the Visitor PIN toggle is on.
@@ -226,6 +229,7 @@ export function ResidentAddEditDialog({
                 currentResident?.admissionStatus ||
                 (currentResident?.status === 'inactive' ? 'discharged' : 'admitted'),
             admissionDate: currentResident?.admittedAt || currentResident?.admissionDate || null,
+            peepReviewDueAt: currentResident?.peep?.reviewDueAt || null,
             [PEEP_ANSWERS_FIELD]: {},
         }),
         [currentResident, defaultBranchId, defaultBranchName, ownerDashboard]
@@ -262,6 +266,21 @@ export function ResidentAddEditDialog({
         }
     }, [open, defaultValues, methods]);
 
+    // Edit: the list row may not carry the full PEEP — fill the next evaluation date from the
+    // fetched resident once it arrives, unless the user already changed the field.
+    const editReviewDueAt = editPeep?.reviewDueAt;
+    useEffect(() => {
+        if (!open || !isEdit || !editReviewDueAt) return;
+        if (methods.getFieldState('peepReviewDueAt').isDirty) return;
+        methods.setValue('peepReviewDueAt', editReviewDueAt);
+    }, [open, isEdit, editReviewDueAt, methods]);
+
+    const peepReviewDueAt = methods.watch('peepReviewDueAt');
+    const isPeepReviewOverdue =
+        Boolean(peepReviewDueAt) &&
+        dayjs(peepReviewDueAt).isValid() &&
+        dayjs(peepReviewDueAt).isBefore(dayjs(), 'day');
+
     // Turning the Visitor PIN toggle off discards any passcode that was typed.
     useEffect(() => {
         if (!visitorPinEnabled) {
@@ -289,6 +308,8 @@ export function ResidentAddEditDialog({
         try {
             const { answers, zone, peepLevel } = buildPeepAnswers(peepQuestions, data[PEEP_ANSWERS_FIELD]);
             const admittedAt = formatAdmittedAt(data.admissionDate);
+            // Next PEEP evaluation (YYYY-MM-DD) — only sent when a date is picked.
+            const reviewDueAt = formatAdmittedAt(data.peepReviewDueAt);
 
             if (isEdit) {
                 const peepSectionOpened = peepQuestions.length > 0;
@@ -310,6 +331,7 @@ export function ResidentAddEditDialog({
                     peep: {
                         status: editPeep?.status || currentResident?.peep?.status || 'draft',
                         peepLevel: peepSectionOpened ? peepLevel : savedPeepLevel,
+                        ...(reviewDueAt && { reviewDueAt }),
                         // Only send answers when the PEEP section was opened, so other edits keep them.
                         ...(peepSectionOpened && { answers, ...(zone && { zone }) }),
                     },
@@ -348,6 +370,7 @@ export function ResidentAddEditDialog({
                 peep: {
                     status: 'draft',
                     peepLevel,
+                    ...(reviewDueAt && { reviewDueAt }),
                     ...(zone && { zone }),
                     ...(answers.length && { answers }),
                 },
@@ -482,6 +505,23 @@ export function ResidentAddEditDialog({
                                 label="Date of admission (optional)"
                                 disablePast={false}
                             />
+                        </Grid>
+
+                        <Grid xs={12}>
+                            <Field.DatePicker
+                                name="peepReviewDueAt"
+                                label="Next PEEP evaluation review due at (optional)"
+                                disablePast={false}
+                            />
+                            {isPeepReviewOverdue && (
+                                <Typography
+                                    variant="caption"
+                                    component="div"
+                                    sx={{ color: 'error.main', mt: 0.75, ml: 1.5 }}
+                                >
+                                    PEEP overdue — this evaluation date has passed.
+                                </Typography>
+                            )}
                         </Grid>
 
                         {!isEdit && (

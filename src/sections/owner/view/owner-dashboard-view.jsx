@@ -24,7 +24,11 @@ import { AnalyticsFireDrills } from 'src/sections/overview/analytics/analytics-f
 import { AnalyticsOrderTimeline } from 'src/sections/overview/analytics/analytics-order-timeline';
 import { DashboardGlanceTable } from 'src/sections/overview/analytics/dashboard-glance-table';
 import { AnalyticsWebsiteVisits } from 'src/sections/overview/analytics/analytics-website-visits';
-import { OwnerBranchSelect, useOwnerBranchFilter } from 'src/sections/branch/owner-branch-select';
+import {
+  ALL_BRANCHES_VALUE,
+  OwnerBranchSelect,
+  useOwnerBranchFilter,
+} from 'src/sections/branch/owner-branch-select';
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
 import { TempyConnectCard } from 'src/sections/tempy-connection/tempy-connect-card';
 import { useGetOrganizationDashboardQuery } from 'src/store/Reducer/organizations-api';
@@ -32,6 +36,7 @@ import { useGetOrganizationDashboardQuery } from 'src/store/Reducer/organization
 import { DashboardWidgetSkeleton } from '../dashboard-widget-skeleton';
 import { EmptyDashboardCard } from '../empty-dashboard-card';
 import { mapOwnerDashboard } from '../map-dashboard';
+import { OwnerDashboardCard } from '../owner-dashboard-card';
 import { OwnerResidentEvacuation } from '../owner-resident-evacuation';
 import { OwnerPeepReviews } from '../peeps/owner-peep-reviews';
 import { OwnerWorkspaceAreas } from '../workspace/owner-workspace-areas';
@@ -43,12 +48,6 @@ const GLANCE_CARD_HEIGHT = 380;
 
 const icon = (name) => `${CONFIG.site.basePath}/assets/icons/navbar/${name}.svg`;
 
-// TODO: replace with dashboard API values once the backend returns them.
-const MOCK_SUMMARY = {
-  activeSites: 6,
-  agencyShiftsFilled: 42,
-};
-
 const SUMMARY_CARD_GRID = { xs: 12, sm: 6, md: 2.4 };
 
 const PERIOD_OPTIONS = [
@@ -56,6 +55,33 @@ const PERIOD_OPTIONS = [
   { value: 'month', label: 'This month' },
   { value: 'quarter', label: 'This quarter' },
 ];
+
+// Period pill → `period` query value (dashboard and compliance trackers APIs).
+const PERIOD_API_VALUE = { week: 'thisWeek', month: 'thisMonth', quarter: 'thisQuarter' };
+
+// Staff by department: staff counts are whole numbers, and a few departments should not
+// stretch into one huge bar. Passed through the chart's `options` override (shallow merge,
+// so xaxis/plotOptions repeat the shared component's settings).
+function staffByDepartmentOptions(categories, values) {
+  const maxValue = Math.max(1, ...values);
+  const tickAmount = maxValue <= 5 ? maxValue : 5;
+  const max = maxValue <= 5 ? maxValue : Math.ceil(maxValue / 5) * 5;
+  // ~28px bars: about 280px of plot height is shared by the rows.
+  const barHeight = `${Math.min(48, Math.round((28 / (280 / Math.max(categories.length, 1))) * 100))}%`;
+
+  return {
+    xaxis: {
+      categories,
+      min: 0,
+      max,
+      tickAmount,
+      labels: { formatter: (value) => `${Math.round(value)}` },
+    },
+    plotOptions: {
+      bar: { horizontal: true, borderRadius: 2, barHeight, dataLabels: { position: 'top' } },
+    },
+  };
+}
 
 const WORKSPACE_TABS = [
   { value: 'dashboard', label: 'Dashboard' },
@@ -68,16 +94,21 @@ export function OwnerDashboardView() {
   const { user } = useSelector((state) => state.user);
   const router = useRouter();
   const { organizationId } = useCurrentOrganization();
-  // TODO: scope dashboard stats by branchId once the API supports it (UI-only for now).
   const { branchId, onBranchChange } = useOwnerBranchFilter();
   const [period, setPeriod] = useState('week');
   const [workspaceTab, setWorkspaceTab] = useState('dashboard');
+  // currentData: show the loading state, not the previous site/period, while the new one loads.
+  const { currentData: data, isFetching } = useGetOrganizationDashboardQuery(
+    {
+      organizationId,
+      period: PERIOD_API_VALUE[period],
+      branchId: branchId === ALL_BRANCHES_VALUE ? undefined : branchId,
+    },
+    // Always hit the API on a period/site switch, even when that combination is still cached.
+    { skip: !organizationId, refetchOnMountOrArgChange: true }
+  );
 
-  const { data, isLoading, isFetching } = useGetOrganizationDashboardQuery(organizationId, {
-    skip: !organizationId,
-  });
-
-  const loading = !organizationId || isLoading || (isFetching && !data);
+  const loading = !organizationId || (isFetching && !data);
   const dashboard = useMemo(() => mapOwnerDashboard(data), [data]);
   const { summary } = dashboard;
 
@@ -102,7 +133,7 @@ export function OwnerDashboardView() {
             A clear operational view across your care homes, people and shifts.
           </Typography>
 
-          {/* Period pills. TODO: scope dashboard stats by period once the API supports it (UI-only for now). */}
+          {/* Period pills: drive the dashboard and compliance trackers `period` query. */}
           <ToggleButtonGroup
             exclusive
             value={period}
@@ -149,7 +180,10 @@ export function OwnerDashboardView() {
           spacing={1.5}
           alignItems={{ xs: 'stretch', sm: 'center' }}
         >
-          <OwnerBranchSelect value={branchId} onChange={onBranchChange} />
+          {/* All workspace areas is not site-scoped, so the Site filter is hidden there. */}
+          {workspaceTab !== 'all' && (
+            <OwnerBranchSelect value={branchId} onChange={onBranchChange} />
+          )}
           {/* Static for now: export behaviour to be added later. */}
           <Button
             variant="outlined"
@@ -203,9 +237,11 @@ export function OwnerDashboardView() {
         </Stack>
       </Card>
 
-      {workspaceTab === 'compliance' && <OwnerComplianceTrackers />}
+      {workspaceTab === 'compliance' && (
+        <OwnerComplianceTrackers period={PERIOD_API_VALUE[period]} branchId={branchId} />
+      )}
 
-      {workspaceTab === 'peeps' && <OwnerPeepReviews />}
+      {workspaceTab === 'peeps' && <OwnerPeepReviews branchId={branchId} />}
 
       {workspaceTab === 'all' && <OwnerWorkspaceAreas />}
 
@@ -279,8 +315,7 @@ export function OwnerDashboardView() {
           <Grid {...SUMMARY_CARD_GRID}>
             <CourseWidgetSummary
               title="Active sites"
-              total={MOCK_SUMMARY.activeSites}
-              tag="Mock data"
+              total={summary.activeSites}
               color="primary"
               icon={icon('ic-booking')}
               loading={loading}
@@ -292,8 +327,7 @@ export function OwnerDashboardView() {
           <Grid {...SUMMARY_CARD_GRID}>
             <CourseWidgetSummary
               title="Agency shifts filled"
-              total={MOCK_SUMMARY.agencyShiftsFilled}
-              tag="Mock data"
+              total={summary.agencyShiftsFilled}
               color="info"
               icon={icon('ic-check')}
               loading={loading}
@@ -304,6 +338,7 @@ export function OwnerDashboardView() {
         </Grid>
 
         <Grid xs={12} md={6} lg={8}>
+          <OwnerDashboardCard href={paths.owner.attendance.root} linkLabel="Open attendance" hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={120} subheaderWidth={200} variant="chart" />
           ) : dashboard.hasAttendance ? (
@@ -325,9 +360,17 @@ export function OwnerDashboardView() {
           ) : (
             <EmptyDashboardCard title="Attendance" subheader="Present vs absent this week" />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6} lg={4}>
+          {/* Leave breakdown already has its own Collapse button. */}
+          <OwnerDashboardCard
+            href={paths.owner.leaveRequests.root}
+            linkLabel="Open leave requests"
+            collapsible={false}
+            hideControls={loading}
+          >
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={140} subheaderWidth={180} variant="list" />
           ) : dashboard.hasLeave ? (
@@ -340,9 +383,11 @@ export function OwnerDashboardView() {
           ) : (
             <EmptyDashboardCard title="Leave breakdown" />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6}>
+          <OwnerDashboardCard href={paths.owner.departments.root} linkLabel="Open departments" hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={180} subheaderWidth={240} variant="bars" />
           ) : dashboard.hasStaffByDepartment ? (
@@ -352,6 +397,10 @@ export function OwnerDashboardView() {
               chart={{
                 categories: dashboard.staffByDepartment.categories,
                 series: dashboard.staffByDepartment.series,
+                options: staffByDepartmentOptions(
+                  dashboard.staffByDepartment.categories,
+                  dashboard.staffByDepartment.series[0]?.data ?? []
+                ),
               }}
             />
           ) : (
@@ -360,9 +409,11 @@ export function OwnerDashboardView() {
               subheader={`${dashboard.staffByDepartment.total} staff across the organization`}
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6}>
+          <OwnerDashboardCard hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={170} subheaderWidth={210} variant="bars" />
           ) : dashboard.hasWorkforce ? (
@@ -380,21 +431,29 @@ export function OwnerDashboardView() {
               subheader="This month, organization-wide"
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6}>
+          {/* The evacuation card already links to PEEP & Floor Plans itself. */}
+          <OwnerDashboardCard
+            href={paths.owner.peepAndFloorPlans.root}
+            linkLabel="Open PEEP summary"
+            hideControls={loading}
+          >
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={200} subheaderWidth={150} variant="list" />
           ) : (
             <OwnerResidentEvacuation
               evacuation={data?.evacuationRisk}
               totalResidents={data?.summary?.totalResidents}
-              summaryHref={paths.owner.peepAndFloorPlans.root}
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6}>
+          <OwnerDashboardCard hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={140} subheaderWidth={240} variant="chips" />
           ) : dashboard.hasModules ? (
@@ -410,9 +469,11 @@ export function OwnerDashboardView() {
               subheader="Currently entitled for this organization"
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6} lg={4}>
+          <OwnerDashboardCard href={paths.owner.fireDrills} linkLabel="Open fire drills" hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton titleWidth={110} subheaderWidth={170} variant="stats" />
           ) : (
@@ -424,9 +485,11 @@ export function OwnerDashboardView() {
               sx={{ height: 1 }}
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6} lg={4}>
+          <OwnerDashboardCard href={paths.owner.teamCompliance} linkLabel="Open compliance" hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton
               titleWidth={120}
@@ -449,9 +512,11 @@ export function OwnerDashboardView() {
               sx={{ height: GLANCE_CARD_HEIGHT }}
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6} lg={4}>
+          <OwnerDashboardCard href={paths.owner.training} linkLabel="Open staff training" hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton
               titleWidth={140}
@@ -474,9 +539,11 @@ export function OwnerDashboardView() {
               sx={{ height: GLANCE_CARD_HEIGHT }}
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6} lg={4}>
+          <OwnerDashboardCard href={paths.owner.supervision} linkLabel="Open supervision" hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton
               titleWidth={200}
@@ -499,9 +566,11 @@ export function OwnerDashboardView() {
               sx={{ height: GLANCE_CARD_HEIGHT }}
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
 
         <Grid xs={12} md={6} lg={4}>
+          <OwnerDashboardCard href={paths.owner.shifts.root} linkLabel="Open shifts" hideControls={loading}>
           {loading ? (
             <DashboardWidgetSkeleton
               titleWidth={180}
@@ -523,6 +592,7 @@ export function OwnerDashboardView() {
               sx={{ height: GLANCE_CARD_HEIGHT }}
             />
           )}
+          </OwnerDashboardCard>
         </Grid>
       </Grid>
       </>

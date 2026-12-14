@@ -1,7 +1,6 @@
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
-import Button from '@mui/material/Button';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import LinearProgress from '@mui/material/LinearProgress';
@@ -9,7 +8,6 @@ import LinearProgress from '@mui/material/LinearProgress';
 import { fNumber } from 'src/utils/format-number';
 
 import { Label } from 'src/components/label';
-import { RouterLink } from 'src/routes/components';
 
 // ----------------------------------------------------------------------
 
@@ -74,7 +72,7 @@ const valueSx = { fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 };
  * @param {object} evacuation - raw `evacuationRisk` from the dashboard API ({ high, medium, low, notSet })
  * @param {number} [totalResidents] - raw `summary.totalResidents` from the dashboard API
  */
-export function OwnerResidentEvacuation({ evacuation, totalResidents, summaryHref, sx, ...other }) {
+export function OwnerResidentEvacuation({ evacuation, totalResidents, sx, ...other }) {
   const levels = Object.fromEntries(
     LEVEL_TILES.map((tile) => [tile.key, resolveValue(evacuation?.[tile.key], tile.key)])
   );
@@ -96,21 +94,6 @@ export function OwnerResidentEvacuation({ evacuation, totalResidents, summaryHre
           </Stack>
         }
         subheader="PEEP status across the organisation"
-        action={
-          summaryHref ? (
-            <Button
-              component={RouterLink}
-              href={summaryHref}
-              size="small"
-              variant="outlined"
-              color="inherit"
-              sx={{ whiteSpace: 'nowrap' }}
-            >
-              Open PEEP summary
-            </Button>
-          ) : null
-        }
-        sx={{ '& .MuiCardHeader-action': { alignSelf: 'center', m: 0, ml: 1.5 } }}
       />
 
       <Box sx={{ p: 3, pt: 2.5, display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
+import ClickAwayListener from '@mui/material/ClickAwayListener';
 import LoadingButton from '@mui/lab/LoadingButton';
 import Stack from '@mui/material/Stack';
 
@@ -35,6 +36,7 @@ import { mockBranches } from 'src/sections/branch/mocks/data';
 import { ResidentAddEditDialog } from 'src/sections/resident/resident-add-edit-dialog';
 import { FloorPlanViewer, mapBranchResident } from '../floor-plan-viewer';
 import { ResidentPeepDrawer } from '../resident-peep-drawer';
+import { PinnedResidentDetails } from '../pinned-resident-details';
 import { UploadFloorPlanDialog } from '../upload-floor-plan-dialog';
 
 export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard = false }) {
@@ -136,6 +138,9 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
 
   const [selectedResident, setSelectedResident] = useState(null);
 
+  // Real floor plans: resident (API _id) whose pin was clicked → details card under the map.
+  const [detailResidentId, setDetailResidentId] = useState('');
+
   const [pins, setPins] = useState(() => getFloorPlanPins());
 
   const [pinPositionOverrides, setPinPositionOverrides] = useState({});
@@ -146,6 +151,7 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
 
   useEffect(() => {
     setSelectedResidentId('');
+    setDetailResidentId('');
     setAdditionalApiResidentState({ contextKey: residentPickerContextKey, residents: [] });
     setPinToDelete(null);
     setPinPositionOverrides({});
@@ -253,6 +259,7 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
   const handlePinClick = (resident) => {
     if (floorPlanId) {
       setSelectedResidentId(resident.id);
+      setDetailResidentId(resident.residentId || resident.id);
       placementMode.onTrue();
       return;
     }
@@ -328,6 +335,17 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
     toast.success('Pin moved successfully.');
   };
 
+  // Click outside the floor plan (and its details card) → back to the normal state:
+  // no resident selected, no pin placement, no details card.
+  const handleClickAway = () => {
+    // Clicks inside this page's dialogs (delete pin, PEEP questions) must not reset the selection.
+    if (pinToDelete || peepEditResident) return;
+    if (!selectedResidentId && !detailResidentId && !placementMode.value) return;
+    setSelectedResidentId('');
+    setDetailResidentId('');
+    placementMode.onFalse();
+  };
+
   const handleConfirmDeletePin = async () => {
     if (!floorPlanId || !organizationId || !pinToDelete?.apiPinId) {
       toast.error('Unable to delete this pin because its floor plan or pin ID is unavailable.');
@@ -342,6 +360,7 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
       }).unwrap();
       toast.success('Pin deleted successfully.');
       setSelectedResidentId('');
+      setDetailResidentId('');
       setPinToDelete(null);
       placementMode.onFalse();
     } catch (error) {
@@ -376,6 +395,8 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
         {floorPlanId && !organizationId && (
           <Alert severity="error">Organization context is unavailable.</Alert>
         )}
+        <ClickAwayListener onClickAway={handleClickAway}>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
         <FloorPlanViewer
           pins={visiblePins}
           floorPlan={visibleFloorPlan}
@@ -424,6 +445,17 @@ export function PeepFloorPlanView({ ownerDashboard = false, siteManagerDashboard
           pinPlacementDisabled={!canManagePeep || !visibleFloorPlan || isCreatingPin}
           pinPlacementBusy={isCreatingPin}
         />
+
+        {floorPlanId && detailResidentId && (
+          <PinnedResidentDetails
+            residentId={detailResidentId}
+            organizationId={organizationId}
+            profileHref={canOpenResident ? base.residents.detail(detailResidentId) : undefined}
+            onClose={() => setDetailResidentId('')}
+          />
+        )}
+        </Stack>
+        </ClickAwayListener>
       </Stack>
 
       <ConfirmDialog

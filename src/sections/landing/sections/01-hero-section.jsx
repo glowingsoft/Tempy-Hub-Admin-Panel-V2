@@ -264,33 +264,17 @@ export function HeroSection() {
 
       {/* Pure CSS Keyframe Animations & Reduced Motion Overrides */}
       <style>{`
-        /* Entrance animation: slide in and fade */
+        /* Hero image stays still: a simple fade-in, no slide or idle float. */
         .hero-visual-entrance {
-          animation: heroVisualEntrance 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: heroVisualEntrance 0.8s ease-out forwards;
         }
 
         @keyframes heroVisualEntrance {
           from {
             opacity: 0;
-            transform: translateX(60px);
           }
           to {
             opacity: 1;
-            transform: translateX(0);
-          }
-        }
-
-        /* Idle float animation: 10px drift over 9s */
-        .hero-visual-float {
-          animation: heroVisualFloat 9s ease-in-out infinite;
-        }
-
-        @keyframes heroVisualFloat {
-          0%, 100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-10px);
           }
         }
 

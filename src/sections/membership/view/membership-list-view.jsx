@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 
@@ -31,6 +32,11 @@ import {
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetInvitationsQuery } from 'src/store/Reducer/invitations-api';
+import {
+  ALL_BRANCHES_VALUE,
+  OwnerBranchSelect,
+  useOwnerBranchFilter,
+} from 'src/sections/branch/owner-branch-select';
 import { MEMBERSHIP_STATUS_OPTIONS } from '../mocks/data';
 import { useInvitationActions } from '../use-invitation-actions';
 import { InvitationActionDialog } from '../invitation-action-dialog';
@@ -69,7 +75,21 @@ export function MembershipListView() {
     defaultRowsPerPage: 10,
   });
 
-  const { organizationId, organizationName: orgName } = useCurrentOrganization();
+  const { organizationId, organizationName: orgName, isOwner } = useCurrentOrganization();
+
+  // Owner-only Site filter ("All sites" sends no branchId).
+  const { branchId: ownerBranchFilter, onBranchChange } = useOwnerBranchFilter();
+  const ownerBranchId =
+    isOwner && ownerBranchFilter !== ALL_BRANCHES_VALUE ? ownerBranchFilter : undefined;
+
+  const { onResetPage } = table;
+  const handleBranchChange = useCallback(
+    (nextBranchId) => {
+      onResetPage();
+      onBranchChange(nextBranchId);
+    },
+    [onBranchChange, onResetPage]
+  );
 
   const filters = useSetState({ search: '', status: 'all' });
   const keyword = useDebounce(filters.state.search, 500);
@@ -96,6 +116,7 @@ export function MembershipListView() {
       limit: table.rowsPerPage,
       ...(status && status !== 'all' ? { status } : {}),
       ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
+      ...(ownerBranchId ? { branchId: ownerBranchId } : {}),
     },
     { skip: !organizationId }
   );
@@ -139,15 +160,22 @@ export function MembershipListView() {
           ...(orgName ? [{ name: orgName }] : []),
         ]}
         action={
-          <Button
-            component={RouterLink}
-            href={paths.owner.memberships.invitations.new}
-            variant="contained"
-            color="primary"
-            startIcon={<Iconify icon="mingcute:add-line" />}
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            alignItems={{ xs: 'stretch', sm: 'center' }}
           >
-            New Invitation
-          </Button>
+            {isOwner && <OwnerBranchSelect value={ownerBranchFilter} onChange={handleBranchChange} />}
+            <Button
+              component={RouterLink}
+              href={paths.owner.memberships.invitations.new}
+              variant="contained"
+              color="primary"
+              startIcon={<Iconify icon="mingcute:add-line" />}
+            >
+              New Invitation
+            </Button>
+          </Stack>
         }
         sx={{ mb: { xs: 3, md: 5 } }}
       />

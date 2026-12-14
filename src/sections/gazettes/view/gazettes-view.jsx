@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableContainer from '@mui/material/TableContainer';
-import TextField from '@mui/material/TextField';
 
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { createFilterField } from 'src/components/generic-table/table-filter-fields';
@@ -31,6 +29,7 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useDebounce } from 'src/hooks/use-debounce';
 import { useSetState } from 'src/hooks/use-set-state';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { ALL_BRANCHES_VALUE, OwnerBranchSelect, useOwnerBranchFilter } from 'src/sections/branch/owner-branch-select';
 import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/use-family-engagement-paths';
 import { UserTableFiltersResult } from 'src/sections/user/user-table-filters-result';
 import { getUserBranchId } from 'src/utils/organization';
@@ -86,12 +85,15 @@ export function GazettesView() {
   const { organizationId, isOwner, user } = useCurrentOrganization();
 
   const staffBranchId = getUserBranchId(user, organizationId);
-  const [ownerBranchId, setOwnerBranchId] = useState('');
+  // Owner: site filter defaults to "All sites" (no branchId sent).
+  const { branchId: ownerBranchFilter, onBranchChange: onOwnerBranchChange } = useOwnerBranchFilter();
+  const ownerBranchId = ownerBranchFilter === ALL_BRANCHES_VALUE ? '' : ownerBranchFilter;
   const branchId = isOwner ? ownerBranchId : staffBranchId;
+  const hasBranchScope = isOwner || Boolean(branchId);
 
   const { data: branchesData } = useGetBranchesQuery(
     { organizationId, page: 1, limit: 100 },
-    { skip: !isOwner || !organizationId }
+    { skip: !isOwner || !organizationId || !ownerBranchId }
   );
   const branches = branchesData?.data ?? [];
   // Staff/managers: fetch their site (from getUserBranchId) to show its name
@@ -102,13 +104,6 @@ export function GazettesView() {
   const selectedBranchName = isOwner
     ? branches.find((branch) => branch._id === branchId)?.name || ''
     : staffBranch?.name || user?.branch?.name || '';
-
-  useEffect(() => {
-    if (!isOwner || !branches.length) return;
-    if (!ownerBranchId || !branches.some((branch) => branch._id === ownerBranchId)) {
-      setOwnerBranchId(branches[0]._id);
-    }
-  }, [branches, isOwner, ownerBranchId]);
 
   const [activeResident, setActiveResident] = useState(null);
   const [previewPdfUrl, setPreviewPdfUrl] = useState('');
@@ -129,7 +124,7 @@ export function GazettesView() {
       ...(filters.state.status && filters.state.status !== 'all' ? { status: filters.state.status } : {}),
       ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
     },
-    { skip: !organizationId || !branchId }
+    { skip: !organizationId || !hasBranchScope }
   );
 
   const [getFamilyGazettePdf] = useLazyGetFamilyGazettePdfQuery();
@@ -338,23 +333,13 @@ export function GazettesView() {
           action={
             <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
               {isOwner && (
-                <TextField
-                  select
-                  size="small"
-                  label="Site"
-                  value={ownerBranchId}
-                  onChange={(event) => {
-                    setOwnerBranchId(event.target.value);
+                <OwnerBranchSelect
+                  value={ownerBranchFilter}
+                  onChange={(nextBranchId) => {
+                    onOwnerBranchChange(nextBranchId);
                     table.onResetPage();
                   }}
-                  sx={{ minWidth: { xs: 1, sm: 220 } }}
-                >
-                  {branches.map((branch) => (
-                    <MenuItem key={branch._id} value={branch._id} sx={{ textTransform: 'capitalize' }}>
-                      {branch.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                />
               )}
               <Button
                 variant="contained"
@@ -435,8 +420,8 @@ export function GazettesView() {
                 <TableHeadCustom headLabel={TABLE_HEAD} />
 
                 <TableBody>
-                  {!branchId || loading ? (
-                    branchId ? (
+                  {!hasBranchScope || loading ? (
+                    hasBranchScope ? (
                       <TableBodySkeleton
                         rowCount={table.rowsPerPage}
                         cellCount={TABLE_HEAD.length}
@@ -486,10 +471,7 @@ export function GazettesView() {
         isOwner={isOwner}
         defaultBranchId={branchId}
         defaultBranchName={selectedBranchName}
-        onCreated={(createdBranchId) => {
-          if (isOwner && createdBranchId) {
-            setOwnerBranchId(createdBranchId);
-          }
+        onCreated={() => {
           table.onResetPage();
         }}
       />

@@ -40,6 +40,8 @@ export const API_ROUTES = {
         `/admin/organizations/${organizationId}/staff-dashboard-settings`,
     ORGANIZATION_DASHBOARD: (organizationId) =>
         `/admin/organizations/${organizationId}/dashboard`,
+    ORGANIZATION_DASHBOARD_COMPLIANCE_TRACKERS: (organizationId) =>
+        `/admin/organizations/${organizationId}/dashboard/compliance-trackers`,
     ORGANIZATION_SITE_DASHBOARD: (organizationId) =>
         `/admin/organizations/${organizationId}/site-dashboard`,
     ORGANIZATION_LINE_DASHBOARD: (organizationId) =>
@@ -347,6 +349,10 @@ export const API_ROUTES = {
         `/admin/assignments/${assignmentId}/records`,
     ORGANIZATION_TRAINING_RECORDS: (organizationId) =>
         `/admin/organizations/${organizationId}/training-records`,
+    ORGANIZATION_EVIDENCE_REQUESTS: (organizationId) =>
+        `/admin/organizations/${organizationId}/evidence-requests`,
+    ORGANIZATION_EVIDENCE_REQUEST_REVIEW: (organizationId, evidenceRequestId) =>
+        `/admin/organizations/${organizationId}/evidence-requests/${evidenceRequestId}/review`,
     COMPETENCY_MATRIX: (organizationId) =>
         `/admin/organizations/${organizationId}/competency-matrix`,
 
@@ -366,6 +372,7 @@ export const API_ROUTES = {
     CHATS_SENT_BY_ID: (broadcastId) => `/chats/sent/${broadcastId}`,
     APP_TRAINING: '/app/training',
     APP_COMPETENCIES: '/app/competencies',
+    APP_ASSIGNMENT_EVIDENCE: (assignmentId) => `/app/assignments/${assignmentId}/evidence`,
 
     // Kiosk Branding & Widgets
     ORGANIZATION_KIOSK_WIDGETS: (organizationId) =>

@@ -8,7 +8,8 @@ import { familyGroupsApi } from './family-groups-api';
 // Family invitations (Family Groups)
 //
 // GET  /admin/family/relationships
-// GET  /admin/organizations/:organizationId/family-invitations?page&limit&status
+// GET  /admin/organizations/:organizationId/family-invitations?page&limit&status&keyword&branchId
+//   `branchId` (owner Site filter) is only sent when a single site is selected.
 // GET  /admin/organizations/:organizationId/family-invitations/:familyInvitationId
 // POST /admin/family-invitations  { email, name, residentId, relationship, isNextOfKin }
 // PUT  /admin/family-invitations/:id  { action: "resend" | "revoke" | "edit", ... }
@@ -34,7 +35,7 @@ export const familyInvitationsApi = createApi({
     }),
 
     getFamilyInvitations: builder.query({
-      query: ({ organizationId, page = 1, limit = 10, status, keyword } = {}) => {
+      query: ({ organizationId, page = 1, limit = 10, status, keyword, branchId } = {}) => {
         const trimmedKeyword = typeof keyword === 'string' ? keyword.trim() : '';
 
         return {
@@ -46,6 +47,7 @@ export const familyInvitationsApi = createApi({
             limit,
             ...(status && status !== 'all' ? { status } : {}),
             ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
+            ...(branchId ? { branchId } : {}),
           },
         };
       },

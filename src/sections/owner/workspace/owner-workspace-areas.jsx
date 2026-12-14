@@ -6,12 +6,14 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
+import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { filterNavByModules } from 'src/auth/permissions';
+import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { navDataOwner } from 'src/layouts/config-nav-owner-dashboard';
 
 import { Label } from 'src/components/label';
@@ -23,7 +25,8 @@ import { Iconify } from 'src/components/iconify';
 // filterNavByModules rule as the sidebar, so it never shows a module the sidebar hides.
 // ----------------------------------------------------------------------
 
-const FAMILY_GROUP = 'Family engagement';
+// Sidebar headings that together make up Family engagement.
+const FAMILY_GROUPS = ['Family engagement', 'Share with families', 'Families', 'Set up'];
 
 // Items whose children get their own card (as in the design).
 const SPLIT_CHILDREN = [paths.owner.supervision];
@@ -74,7 +77,7 @@ const DESCRIPTIONS = {
 
 function toAreas(navData) {
   return navData.flatMap((group) => {
-    const prefix = group.subheader === FAMILY_GROUP ? 'Family Engagement · ' : '';
+    const prefix = FAMILY_GROUPS.includes(group.subheader) ? 'Family Engagement · ' : '';
 
     return (group.items || []).flatMap((item) => {
       const entries =
@@ -93,8 +96,11 @@ function toAreas(navData) {
 
 export function OwnerWorkspaceAreas({ sx }) {
   const { user } = useSelector((state) => state.user);
+  const { organizationId } = useCurrentOrganization();
   const [open, setOpen] = useState(true);
 
+  // The cards depend on the user's module access: wait for the user and organization.
+  const loading = !user || !organizationId;
   const areas = useMemo(() => toAreas(filterNavByModules(navDataOwner, user)), [user]);
 
   return (
@@ -136,7 +142,9 @@ export function OwnerWorkspaceAreas({ sx }) {
             gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
           }}
         >
-          {areas.map((area) => (
+          {loading && [...Array(9)].map((_, index) => <AreaCardSkeleton key={index} />)}
+
+          {!loading && areas.map((area) => (
             <Card
               key={`${area.title}-${area.path}`}
               variant="outlined"
@@ -169,6 +177,22 @@ export function OwnerWorkspaceAreas({ sx }) {
           ))}
         </Box>
       </Collapse>
+    </Card>
+  );
+}
+
+// ----------------------------------------------------------------------
+
+// Shaped like an area card: title, description line, icon at the bottom right.
+function AreaCardSkeleton() {
+  return (
+    <Card
+      variant="outlined"
+      sx={{ p: 2, minHeight: 96, display: 'flex', flexDirection: 'column', boxShadow: 'none' }}
+    >
+      <Skeleton variant="text" width="55%" sx={{ fontSize: '0.875rem' }} />
+      <Skeleton variant="text" width="80%" sx={{ fontSize: '0.75rem' }} />
+      <Skeleton variant="circular" width={18} height={18} sx={{ mt: 'auto', alignSelf: 'flex-end' }} />
     </Card>
   );
 }

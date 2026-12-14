@@ -21,6 +21,7 @@ export function FamilyInvitationTableRow({
   onRevoke,
   detailPath,
   editPath,
+  showSite = false,
 }) {
   const router = useRouter();
   const isPending = row.status === 'pending';
@@ -95,10 +96,16 @@ export function FamilyInvitationTableRow({
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {row.roomNumber ? `Room ${row.roomNumber}` : '—'}
-            {row.homeName ? ` · ${row.homeName}` : ''}
+            {!showSite && row.homeName ? ` · ${row.homeName}` : ''}
           </Typography>
         </Stack>
       </TableCell>
+
+      {showSite && (
+        <TableCell sx={{ whiteSpace: 'nowrap', textTransform: 'capitalize' }}>
+          {row.homeName || '—'}
+        </TableCell>
+      )}
 
       <TableCell align="center">
         <Label variant="soft" color={status.color}>

@@ -47,6 +47,7 @@ const AppraisalSignOffPage = lazy(() => import('src/pages/dashboard/active-route
 const TeamCompliancePage = lazy(() => import('src/pages/dashboard/active-routes/team-compliance'));
 const TeamComplianceDetailPage = lazy(() => import('src/pages/dashboard/active-routes/team-compliance/detail'));
 const TrainingPage = lazy(() => import('src/pages/dashboard/active-routes/training'));
+const TrainingEvidencePage = lazy(() => import('src/pages/dashboard/active-routes/training/evidence'));
 const RequirementsPage = lazy(() => import('src/pages/dashboard/active-routes/requirements'));
 const RequirementDetailPage = lazy(() => import('src/pages/dashboard/active-routes/requirements/detail'));
 const RotaPage = lazy(() => import('src/pages/dashboard/active-routes/rota'));
@@ -343,6 +344,7 @@ export const ownerDashboardRoutes = [
         ],
       },
       { path: 'training', element: <TrainingPage /> },
+      { path: 'training/evidence', element: <TrainingEvidencePage /> },
       { path: 'requirements', element: <RequirementsPage /> },
       { path: 'requirements/:id', element: <RequirementDetailPage /> },
       { path: 'tempy-connection', element: <TempyConnectionPage ownerDashboard /> },

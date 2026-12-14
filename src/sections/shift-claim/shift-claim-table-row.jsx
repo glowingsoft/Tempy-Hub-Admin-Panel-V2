@@ -10,7 +10,7 @@ import { fDate, fDateTime } from 'src/utils/format-time';
 import { Label } from 'src/components/label';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 
-import { getShiftClaimStaffName } from './utils';
+import { getShiftClaimStaffName, isExpiredPendingClaim } from './utils';
 import { getShiftClaimStatusMeta, getShiftClaimVisibilityLabel } from './mocks/data';
 
 // ----------------------------------------------------------------------
@@ -29,7 +29,8 @@ export function ShiftClaimTableRow({ row, serialNumber, onApprove, onReject, onS
   const detailPath = claimBase.detail(row._id);
 
   const status = getShiftClaimStatusMeta(row.status);
-  const canApprove = row.status === 'open' || row.status === 'pending';
+  const isExpired = isExpiredPendingClaim(row);
+  const canApprove = (row.status === 'open' || row.status === 'pending') && !isExpired;
 
   const actions = [
     {
@@ -91,7 +92,7 @@ export function ShiftClaimTableRow({ row, serialNumber, onApprove, onReject, onS
 
       <TableCell align="center">
         <Label variant="soft" color={status.color}>
-          {status.label}
+          {isExpired ? `${status.label} (expired)` : status.label}
         </Label>
       </TableCell>
 

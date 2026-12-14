@@ -52,6 +52,7 @@ const AppraisalSignOffPage = lazy(() => import('src/pages/dashboard/active-route
 
 //training
 const TrainingPage = lazy(() => import('src/pages/dashboard/active-routes/training'));
+const TrainingEvidencePage = lazy(() => import('src/pages/dashboard/active-routes/training/evidence'));
 const RequirementsPage = lazy(() => import('src/pages/dashboard/active-routes/requirements'));
 const RequirementDetailPage = lazy(() => import('src/pages/dashboard/active-routes/requirements/detail'));
 
@@ -162,6 +163,8 @@ export const lineManagerDashboardRoutes = [
             { path: "appraisals/:id/sign-off", element: <AppraisalSignOffPage /> },
 
             { path: "training", element: <TrainingPage /> },
+
+            { path: "training/evidence", element: <TrainingEvidencePage /> },
 
             { path: "requirements", element: <RequirementsPage /> },
 

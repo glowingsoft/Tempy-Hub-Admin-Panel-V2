@@ -218,7 +218,7 @@ export default function SupervisionDetailView() {
         action={
           isStaffRoute ? null : (
             <Stack direction="row" spacing={1}>
-              {isScheduled && !pathname.startsWith('/line-manager') && (
+              {isScheduled && (
                 <Button
                   variant="contained"
                   color="success"

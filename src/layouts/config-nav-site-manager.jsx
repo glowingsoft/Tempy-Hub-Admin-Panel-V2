@@ -153,10 +153,20 @@ export const navDataSiteManager = [
     subheader: 'Family engagement',
     items: [
       { title: 'Overview', path: paths.siteManager.familyEngagement.overview, icon: ICONS.directory, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
-      { title: 'Moderation', path: paths.siteManager.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+      { title: 'Approvals', path: paths.siteManager.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+    ],
+  },
+  {
+    subheader: 'Share with families',
+    items: [
       { title: 'Community Wall', path: paths.siteManager.familyEngagement.communityWall, icon: ICONS.blog, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       { title: 'Newsletters', path: paths.siteManager.familyEngagement.newsletters, icon: ICONS.mail, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       { title: 'Family Journal', path: paths.siteManager.familyEngagement.gazettes, icon: ICONS.document, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+    ],
+  },
+  {
+    subheader: 'Families',
+    items: [
       { title: 'Family Groups', path: paths.siteManager.familyEngagement.familyGroups, icon: ICONS.user, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       {
         title: 'Family Invite',

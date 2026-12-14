@@ -104,16 +104,45 @@ export const organizationsApi = createApi({
       providesTags: ['ModuleDefinition'],
     }),
 
+    // GET /admin/organizations/:organizationId/dashboard
+    //   ?period=thisWeek|thisMonth|thisQuarter&branchId=
+    //   (both optional; branchId omitted = all sites)
     getOrganizationDashboard: builder.query({
       extraOptions: { disableToast: true },
-      query: (organizationId) => ({
+      query: ({ organizationId, period, branchId } = {}) => ({
         url: API_ROUTES.ORGANIZATION_DASHBOARD(organizationId),
         method: 'GET',
         headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+        params: {
+          ...(period ? { period } : {}),
+          ...(branchId ? { branchId } : {}),
+        },
       }),
       transformResponse: (res) => res?.data ?? {},
-      providesTags: (result, error, organizationId) => [
+      providesTags: (result, error, { organizationId } = {}) => [
         { type: 'OrganizationDashboard', id: organizationId },
+      ],
+    }),
+
+   
+    getOrganizationComplianceTrackers: builder.query({
+      extraOptions: { disableToast: true },
+      query: ({ organizationId, period, branchId, departmentId, keyword, page, limit } = {}) => ({
+        url: API_ROUTES.ORGANIZATION_DASHBOARD_COMPLIANCE_TRACKERS(organizationId),
+        method: 'GET',
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+        params: {
+          ...(period ? { period } : {}),
+          ...(branchId && branchId !== 'all' ? { branchId } : {}),
+          ...(departmentId ? { departmentId } : {}),
+          ...(keyword ? { keyword } : {}),
+          ...(page ? { page } : {}),
+          ...(limit ? { limit } : {}),
+        },
+      }),
+      transformResponse: (res) => ({ data: res?.data ?? {}, meta: res?.meta ?? {} }),
+      providesTags: (result, error, { organizationId } = {}) => [
+        { type: 'OrganizationDashboard', id: `${organizationId}-compliance-trackers` },
       ],
     }),
 
@@ -195,6 +224,7 @@ export const {
   useUpdateOrganizationModuleAccessMutation,
   useGetModuleDefinitionsQuery,
   useGetOrganizationDashboardQuery,
+  useGetOrganizationComplianceTrackersQuery,
   useGetOrganizationSiteDashboardQuery,
   useGetOrganizationLineDashboardQuery,
   useGetOrganizationStaffHomeDashboardQuery,

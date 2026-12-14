@@ -40,6 +40,11 @@ import { downloadCsvFromApi } from 'src/utils/export-helper';
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { DataUsageSummaryCard } from 'src/sections/data-usage/data-usage-summary-card';
 import {
+  ALL_BRANCHES_VALUE,
+  OwnerBranchFilterActions,
+  useOwnerBranchFilter,
+} from 'src/sections/branch/owner-branch-select';
+import {
   useGetAppStaffAppraisalsQuery,
   useGetAppraisalsQuery,
 } from 'src/store/Reducer/appraisals-api';
@@ -118,12 +123,31 @@ export function AppraisalListView({
     user?.basicInfo?._id,
     user?.id,
   ].find(Boolean);
-  const userBranchId = branchIdProp || user?.branchId?._id || user?.branchId;
+  const baseBranchId = branchIdProp || user?.branchId?._id || user?.branchId;
+  const isOwner = pathname.startsWith(paths.owner.root);
 
   const table = useTable({
     defaultDense: true,
     defaultRowsPerPage: 10,
   });
+
+  // Owner: site filter (default "All sites"). Other roles keep their own site.
+  const { branchId: ownerBranchId, onBranchChange } = useOwnerBranchFilter();
+  const handleBranchChange = useCallback(
+    (nextBranchId) => {
+      onBranchChange(nextBranchId);
+      table.onResetPage();
+    },
+    [onBranchChange, table]
+  );
+  const userBranchId = isOwner
+    ? ownerBranchId && ownerBranchId !== ALL_BRANCHES_VALUE
+      ? ownerBranchId
+      : undefined
+    : baseBranchId;
+  const tableHead = isOwner
+    ? TABLE_HEAD.flatMap((column) => (column.id === 'staff' ? [column, { id: 'site', label: 'Site' }] : [column]))
+    : TABLE_HEAD;
 
   const bookModal = useBoolean();
   const logModal = useBoolean();
@@ -331,6 +355,29 @@ export function AppraisalListView({
     }
   }, [isStaffView, organizationId, trimmedKeyword, filters.state.status, userBranchId]);
 
+  const headerButtons = (
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ xs: 'stretch', sm: 'center' }}>
+      {!isStaffView && (
+        <Button
+          variant="contained"
+          color="primary"
+          startIcon={<Iconify icon="solar:calendar-add-bold" />}
+          onClick={() => handleOpenBook(null)}
+        >
+          Book Appraisal
+        </Button>
+      )}
+      <Button
+        variant="outlined"
+        color="inherit"
+        startIcon={<Iconify icon="solar:export-bold" />}
+        onClick={handleExportCSV}
+      >
+        Export CSV
+      </Button>
+    </Stack>
+  );
+
   return (
     <DashboardContent>
       <CustomBreadcrumbs
@@ -340,26 +387,13 @@ export function AppraisalListView({
           { name: 'Appraisals' },
         ]}
         action={
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ xs: 'stretch', sm: 'center' }}>
-            {!isStaffView && (
-              <Button
-                variant="contained"
-                color="primary"
-                startIcon={<Iconify icon="solar:calendar-add-bold" />}
-                onClick={() => handleOpenBook(null)}
-              >
-                Book Appraisal
-              </Button>
-            )}
-            <Button
-              variant="outlined"
-              color="inherit"
-              startIcon={<Iconify icon="solar:export-bold" />}
-              onClick={handleExportCSV}
-            >
-              Export CSV
-            </Button>
-          </Stack>
+          isOwner ? (
+            <OwnerBranchFilterActions value={ownerBranchId} onChange={handleBranchChange}>
+              {headerButtons}
+            </OwnerBranchFilterActions>
+          ) : (
+            headerButtons
+          )
         }
         sx={{ mb: 3 }}
       />
@@ -439,7 +473,7 @@ export function AppraisalListView({
             <Scrollbar>
               <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 800 }}>
                 <TableHeadCustom
-                  headLabel={isStaffView ? TABLE_HEAD.filter((column) => column.id !== 'actions') : TABLE_HEAD}
+                  headLabel={isStaffView ? tableHead.filter((column) => column.id !== 'actions') : tableHead}
                 />
 
                 <TableBody>
@@ -457,6 +491,12 @@ export function AppraisalListView({
                             <Skeleton variant="rounded" height={12} width={180} />
                           </Stack>
                         </TableCell>
+                        {/* Site (owner only) */}
+                        {isOwner && (
+                          <TableCell sx={{ py: table.dense ? 0.8 : 1.5 }}>
+                            <Skeleton variant="rounded" height={table.dense ? 16 : 18} width={90} />
+                          </TableCell>
+                        )}
                         {/* Review Period */}
                         <TableCell sx={{ py: table.dense ? 0.8 : 1.5 }}>
                           <Skeleton variant="rounded" height={table.dense ? 16 : 18} width={120} />
@@ -500,6 +540,7 @@ export function AppraisalListView({
                           onSignOff={() => handleOpenSignOff(row)}
                           basePath={basePath}
                           readOnly={isStaffView}
+                          showSite={isOwner}
                         />
                       ))}
 
@@ -529,7 +570,7 @@ export function AppraisalListView({
             open={bookModal.value}
             row={selectedRow}
             organizationId={organizationId}
-            branchId={userBranchId}
+            branchId={baseBranchId}
             onClose={() => {
               bookModal.onFalse();
               setSelectedRow(null);

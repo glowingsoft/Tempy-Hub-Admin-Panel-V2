@@ -36,6 +36,11 @@ import { downloadCsvFromApi } from 'src/utils/export-helper';
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { DataUsageSummaryCard } from 'src/sections/data-usage/data-usage-summary-card';
 import {
+  ALL_BRANCHES_VALUE,
+  OwnerBranchFilterActions,
+  useOwnerBranchFilter,
+} from 'src/sections/branch/owner-branch-select';
+import {
   useGetAppSupervisionsQuery,
   useGetSupervisionsQuery,
 } from 'src/store/Reducer/supervision-api';
@@ -54,6 +59,7 @@ const TABLE_HEAD = [
   { id: 'last', label: 'Last session' },
   { id: 'scheduledAt', label: 'Scheduled at' },
   { id: 'status', label: 'Status', align: 'center' },
+  { id: 'sessionState', label: 'Session state', align: 'center' },
   { id: 'actions', label: 'Actions', align: 'center' },
 ];
 
@@ -103,12 +109,30 @@ function SupervisionListView({
     (isStaffRoute
       ? paths.staff.dashboard
       : paths.lineManager.root);
-  const userBranchId = branchIdProp || user?.branchId?._id || user?.branchId;
+  const isOwner = pathname.startsWith(paths.owner.root);
 
   const table = useTable({
     defaultDense: true,
     defaultRowsPerPage: 10,
   });
+
+  // Owner: site filter (default "All sites"). Other roles keep their own site.
+  const { branchId: ownerBranchId, onBranchChange } = useOwnerBranchFilter();
+  const handleBranchChange = useCallback(
+    (nextBranchId) => {
+      onBranchChange(nextBranchId);
+      table.onResetPage();
+    },
+    [onBranchChange, table]
+  );
+  const userBranchId = isOwner
+    ? ownerBranchId && ownerBranchId !== ALL_BRANCHES_VALUE
+      ? ownerBranchId
+      : undefined
+    : branchIdProp || user?.branchId?._id || user?.branchId;
+  const tableHead = isOwner
+    ? TABLE_HEAD.map((column) => (column.id === 'createdAt' ? { id: 'site', label: 'Site' } : column))
+    : TABLE_HEAD;
 
   const logModal = useBoolean();
   const completeModal = useBoolean();
@@ -312,6 +336,29 @@ function SupervisionListView({
     }
   }, [isStaffView, organizationId, trimmedKeyword, filters.state.status, userBranchId]);
 
+  const headerButtons = (
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ xs: 'stretch', sm: 'center' }}>
+      {!isStaffView && (
+        <Button
+          variant="contained"
+          color="primary"
+          startIcon={<Iconify icon="solar:calendar-add-bold" />}
+          onClick={() => handleOpenLog(null)}
+        >
+          Book supervision
+        </Button>
+      )}
+      <Button
+        variant="outlined"
+        color="inherit"
+        startIcon={<Iconify icon="solar:export-bold" />}
+        onClick={handleExportCSV}
+      >
+        Export CSV
+      </Button>
+    </Stack>
+  );
+
   return (
     <DashboardContent>
       <CustomBreadcrumbs
@@ -321,26 +368,13 @@ function SupervisionListView({
           { name: 'Supervision' },
         ]}
         action={
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ xs: 'stretch', sm: 'center' }}>
-            {!isStaffView && (
-              <Button
-                variant="contained"
-                color="primary"
-                startIcon={<Iconify icon="solar:calendar-add-bold" />}
-                onClick={() => handleOpenLog(null)}
-              >
-                Book supervision
-              </Button>
-            )}
-            <Button
-              variant="outlined"
-              color="inherit"
-              startIcon={<Iconify icon="solar:export-bold" />}
-              onClick={handleExportCSV}
-            >
-              Export CSV
-            </Button>
-          </Stack>
+          isOwner ? (
+            <OwnerBranchFilterActions value={ownerBranchId} onChange={handleBranchChange}>
+              {headerButtons}
+            </OwnerBranchFilterActions>
+          ) : (
+            headerButtons
+          )
         }
         sx={{ mb: 3 }}
       />
@@ -426,7 +460,7 @@ function SupervisionListView({
             <Scrollbar>
               <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 800 }}>
                 <TableHeadCustom
-                  headLabel={isStaffView ? TABLE_HEAD.filter((column) => column.id !== 'actions') : TABLE_HEAD}
+                  headLabel={isStaffView ? tableHead.filter((column) => column.id !== 'actions') : tableHead}
                 />
 
                 <TableBody>
@@ -444,7 +478,7 @@ function SupervisionListView({
                             <Skeleton variant="rounded" height={12} width={180} />
                           </Stack>
                         </TableCell>
-                        {/* Created at */}
+                        {/* Created at (owner: Site) */}
                         <TableCell sx={{ py: table.dense ? 0.8 : 1.5 }}>
                           <Skeleton variant="rounded" height={table.dense ? 16 : 18} width={110} />
                         </TableCell>
@@ -457,6 +491,15 @@ function SupervisionListView({
                           <Skeleton variant="rounded" height={table.dense ? 16 : 18} width={110} />
                         </TableCell>
                         {/* Status */}
+                        <TableCell align="center" sx={{ py: table.dense ? 0.8 : 1.5 }}>
+                          <Skeleton
+                            variant="rounded"
+                            height={24}
+                            width={80}
+                            sx={{ borderRadius: 1, mx: 'auto' }}
+                          />
+                        </TableCell>
+                        {/* Session state */}
                         <TableCell align="center" sx={{ py: table.dense ? 0.8 : 1.5 }}>
                           <Skeleton
                             variant="rounded"
@@ -486,6 +529,7 @@ function SupervisionListView({
                           onComplete={() => handleOpenComplete(row)}
                           onSignOff={() => handleOpenSignOff(row)}
                           readOnly={isStaffView}
+                          showSite={isOwner}
                         />
                       ))}
 

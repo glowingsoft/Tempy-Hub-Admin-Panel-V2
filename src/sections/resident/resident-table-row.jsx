@@ -155,27 +155,33 @@ export function ResidentTableRow({
                         sx={{
                             fontFamily: 'monospace',
                             fontWeight: 600,
-                            minWidth: 64,
+                            minWidth: 76,
                             textAlign: 'center',
                         }}
                     >
-                        {showPassword ? (securityPassword || '—') : '••••••••'}
+                        {securityPassword ? (showPassword ? securityPassword : '••••••••') : '—'}
                     </Typography>
 
-                    {canViewPassword && (
-                        <Tooltip title={showPassword ? 'Hide Visitor Passcode' : 'Show Visitor Passcode'}>
-                            <IconButton
-                                size="small"
-                                color="default"
-                                onClick={() => setShowPassword((prev) => !prev)}
-                            >
-                                <Iconify
-                                    icon={showPassword ? 'solar:eye-closed-bold' : 'solar:eye-bold'}
-                                    width={16}
-                                />
+                    {/* No passcode set → nothing to reveal: keep an invisible slot so the icons stay aligned across rows. */}
+                    {canViewPassword &&
+                        (securityPassword ? (
+                            <Tooltip title={showPassword ? 'Hide Visitor Passcode' : 'Show Visitor Passcode'}>
+                                <IconButton
+                                    size="small"
+                                    color="default"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                >
+                                    <Iconify
+                                        icon={showPassword ? 'solar:eye-closed-bold' : 'solar:eye-bold'}
+                                        width={16}
+                                    />
+                                </IconButton>
+                            </Tooltip>
+                        ) : (
+                            <IconButton size="small" disabled aria-hidden sx={{ visibility: 'hidden' }}>
+                                <Iconify icon="solar:eye-bold" width={16} />
                             </IconButton>
-                        </Tooltip>
-                    )}
+                        ))}
 
                     {onEditSecurity && (
                         <Tooltip title="Edit Security Password">

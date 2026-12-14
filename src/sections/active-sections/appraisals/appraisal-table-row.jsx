@@ -59,6 +59,7 @@ export default function AppraisalTableRow({
   onSignOff,
   basePath,
   readOnly = false,
+  showSite = false,
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -211,6 +212,9 @@ export default function AppraisalTableRow({
         </Stack>
       </TableCell>
 
+      {/* Owner: Site, next to Staff Member */}
+      {showSite && <TableCell sx={{ textTransform: 'capitalize' }}>{row?.branch?.name || '—'}</TableCell>}
+
       <TableCell>{period}</TableCell>
 
       <TableCell>{lastReviewDate ? fDate(lastReviewDate) : '—'}</TableCell>
@@ -252,4 +256,5 @@ AppraisalTableRow.propTypes = {
   onSignOff: PropTypes.func,
   basePath: PropTypes.string,
   readOnly: PropTypes.bool,
+  showSite: PropTypes.bool,
 };

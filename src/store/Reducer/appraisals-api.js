@@ -3,6 +3,9 @@ import { API_ROUTES } from '../apiRoutes';
 import { createCustomFetchBaseQuery } from '../baseQuery';
 
 // ----------------------------------------------------------------------
+// GET /admin/organizations/:organizationId/appraisals?branchId&staffId&page&limit
+//   Rows are expected to include `branch: { _id, name }` like the supervision list
+//   (owner Site column). TODO: confirm against a real response.
 
 export const appraisalsApi = createApi({
   reducerPath: 'appraisalsApi',

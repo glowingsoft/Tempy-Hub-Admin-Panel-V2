@@ -84,6 +84,8 @@ export function mapOwnerDashboard(data = {}) {
       todayVisitors: summary.todayVisitors ?? 0,
       totalContractors: summary.totalContractors ?? 0,
       totalProfessionals: summary.totalProfessionals ?? 0,
+      activeSites: summary.activeSites ?? 0,
+      agencyShiftsFilled: summary.agencyShiftsFilled ?? 0,
     },
     attendance: {
       categories: attendance.map((item) => item.day),

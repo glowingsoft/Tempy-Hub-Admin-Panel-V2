@@ -34,6 +34,16 @@ export function getRowStatus(row) {
     return row.badge || row.upcoming?.status || row.status || 'notYetDue';
 }
 
+// `sessionState` from the list API (e.g. "overdue", "completed") → readable label.
+function sessionStateText(value) {
+    if (STATUS_LABEL_TEXT[value]) return STATUS_LABEL_TEXT[value];
+    const words = String(value)
+        .replace(/[_-]+/g, ' ')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function statusText(row) {
     const scheduledDate = row.scheduledAt || row.nextDueAt || row.upcoming?.scheduledAt || row.nextDue;
     if (scheduledDate) {
@@ -50,6 +60,7 @@ const SupervisionTableRow = ({
     onSignOff,
     serialNumber,
     readOnly = false,
+    showSite = false,
 }) => {
     const router = useRouter();
     const pathname = usePathname();
@@ -74,8 +85,8 @@ const SupervisionTableRow = ({
     const isSignedOff = Boolean(row.signedOff || row.signature);
     const isBooked = currentStatus === 'booked' || currentStatus === 'scheduled' || !!row.upcoming;
 
-    const isLineManager = pathname.startsWith('/line-manager');
-    const canComplete = !isLineManager && !isCompleted;
+    // Owner, site manager and line manager can all complete a session.
+    const canComplete = !isCompleted;
 
     const managementActions = [
         ...(!isCompleted
@@ -207,12 +218,16 @@ const SupervisionTableRow = ({
                 </Stack>
             </TableCell>
 
-            {/* Created at */}
-            <TableCell>
-                <Typography variant="body2" color="text.primary">
-                    {row.createdAt ? fDateTime(row.createdAt) : '—'}
-                </Typography>
-            </TableCell>
+            {/* Owner: Site (in place of Created at) */}
+            {showSite ? (
+                <TableCell sx={{ textTransform: 'capitalize' }}>{row.branch?.name || '—'}</TableCell>
+            ) : (
+                <TableCell>
+                    <Typography variant="body2" color="text.primary">
+                        {row.createdAt ? fDateTime(row.createdAt) : '—'}
+                    </Typography>
+                </TableCell>
+            )}
 
             {/* Last session */}
             <TableCell>{lastSessionDate ? fDate(lastSessionDate) : '—'}</TableCell>
@@ -229,6 +244,17 @@ const SupervisionTableRow = ({
                 <Label color={STATUS_LABEL_COLOR[currentStatus] || 'default'}>
                     {STATUS_LABEL_TEXT[currentStatus] || currentStatus}
                 </Label>
+            </TableCell>
+
+            {/* Session state (API `sessionState`, e.g. overdue / completed) */}
+            <TableCell align="center">
+                {row.sessionState ? (
+                    <Label color={STATUS_LABEL_COLOR[row.sessionState] || 'default'}>
+                        {sessionStateText(row.sessionState)}
+                    </Label>
+                ) : (
+                    '—'
+                )}
             </TableCell>
 
             {!isStaffView && (
@@ -252,6 +278,7 @@ SupervisionTableRow.propTypes = {
     onSignOff: PropTypes.func,
     serialNumber: PropTypes.number,
     readOnly: PropTypes.bool,
+    showSite: PropTypes.bool,
 };
 
 export default SupervisionTableRow;

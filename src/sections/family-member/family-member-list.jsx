@@ -23,6 +23,11 @@ import { useDebounce } from 'src/hooks/use-debounce';
 import { useSetState } from 'src/hooks/use-set-state';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/use-family-engagement-paths';
+import {
+  ALL_BRANCHES_VALUE,
+  OwnerBranchSelect,
+  useOwnerBranchFilter,
+} from 'src/sections/branch/owner-branch-select';
 import { useGetFamilyRelationshipsQuery } from 'src/store/Reducer/family-invitations-api';
 import { useGetFamilyMembersQuery } from 'src/store/Reducer/family-members-api';
 
@@ -44,6 +49,11 @@ const TABLE_HEAD = [
   { id: 'actions', label: 'Actions', align: 'center', width: 120 },
 ];
 
+// Owner view: Site column right after Resident.
+const OWNER_TABLE_HEAD = TABLE_HEAD.flatMap((cell) =>
+  cell.id === 'resident' ? [cell, { id: 'site', label: 'Site', minWidth: 140 }] : [cell]
+);
+
 const FILTER_FIELDS = [
   createFilterField.status({
     options: FAMILY_MEMBER_STATUS_OPTIONS,
@@ -60,7 +70,13 @@ export function FamilyMemberListView() {
     defaultRowsPerPage: 10,
   });
   const familyPaths = useFamilyEngagementPaths();
-  const { organizationId } = useCurrentOrganization();
+  const { organizationId, isOwner } = useCurrentOrganization();
+
+  // Owner-only Site filter ("All sites" sends no branchId); other roles are unchanged.
+  const { branchId: ownerBranchFilter, onBranchChange } = useOwnerBranchFilter();
+  const ownerBranchId =
+    isOwner && ownerBranchFilter !== ALL_BRANCHES_VALUE ? ownerBranchFilter : undefined;
+  const tableHead = isOwner ? OWNER_TABLE_HEAD : TABLE_HEAD;
 
   const filters = useSetState({
     search: '',
@@ -78,8 +94,18 @@ export function FamilyMemberListView() {
       limit: table.rowsPerPage,
       ...(status && status !== 'all' ? { status } : {}),
       ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
+      ...(ownerBranchId ? { branchId: ownerBranchId } : {}),
     },
     { skip: !organizationId }
+  );
+
+  const { onResetPage } = table;
+  const handleBranchChange = useCallback(
+    (nextBranchId) => {
+      onResetPage();
+      onBranchChange(nextBranchId);
+    },
+    [onBranchChange, onResetPage]
   );
 
   const members = data?.data ?? [];
@@ -135,6 +161,9 @@ export function FamilyMemberListView() {
           { name: 'Memberships', href: familyPaths.familyMemberships?.members?.root },
           { name: 'Members' },
         ]}
+        action={
+          isOwner && <OwnerBranchSelect value={ownerBranchFilter} onChange={handleBranchChange} />
+        }
         sx={{ mb: { xs: 3, md: 5 } }}
       />
 
@@ -156,13 +185,13 @@ export function FamilyMemberListView() {
         <Box sx={{ position: 'relative' }}>
           <Scrollbar>
             <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 960 }}>
-              <TableHeadCustom headLabel={TABLE_HEAD} />
+              <TableHeadCustom headLabel={tableHead} />
 
               <TableBody>
                 {loading ? (
                   <TableBodySkeleton
                     rowCount={table.rowsPerPage}
-                    cellCount={TABLE_HEAD.length}
+                    cellCount={tableHead.length}
                     dense={table.dense}
                   />
                 ) : (
@@ -177,6 +206,7 @@ export function FamilyMemberListView() {
                           relationshipOptions={relationshipOptions}
                           onDeactivate={askDeactivate}
                           onDelete={askDelete}
+                          showSite={isOwner}
                           detailPath={familyPaths.familyMemberships?.members?.detail(memberId) || '#'}
                           editPath={familyPaths.familyMemberships?.members?.edit(memberId) || '#'}
                         />

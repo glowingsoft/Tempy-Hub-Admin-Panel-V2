@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 
 import Box from '@mui/material/Box';
@@ -17,9 +17,9 @@ import { CONFIG } from 'src/config-global';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useRouter } from 'src/routes/hooks';
+import { ALL_BRANCHES_VALUE, OwnerBranchSelect, useOwnerBranchFilter } from 'src/sections/branch/owner-branch-select';
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
 import { getUserBranchId } from 'src/utils/organization';
-import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useGetFamilyOverviewQuery } from 'src/store/Reducer/family-overview-api';
 
 import { FamilyActivityCard } from '../family-activity-card';
@@ -92,26 +92,13 @@ export function FamilyOverviewView() {
   const { organizationId, isOwner, user } = useCurrentOrganization();
 
   const staffBranchId = getUserBranchId(user, organizationId);
-  const [ownerBranchId, setOwnerBranchId] = useState('');
+  // Owner: site filter defaults to "All sites" (no branchId sent).
+  const { branchId: ownerBranchFilter, onBranchChange: onOwnerBranchChange } = useOwnerBranchFilter();
+  const ownerBranchId = ownerBranchFilter === ALL_BRANCHES_VALUE ? '' : ownerBranchFilter;
   const [period, setPeriod] = useState('7');
 
   const branchId = isOwner ? ownerBranchId : staffBranchId;
   const selectedPeriod = PERIOD_OPTIONS.find((option) => option.value === period) || PERIOD_OPTIONS[0];
-
-  const { data: branchesData, isLoading: branchesLoading } = useGetBranchesQuery(
-    { organizationId, page: 1, limit: 100 },
-    { skip: !isOwner || !organizationId }
-  );
-  const branches = branchesData?.data ?? [];
-
-  useEffect(() => {
-    if (!isOwner || !branches.length) return;
-    if (!ownerBranchId || !branches.some((branch) => branch._id === ownerBranchId)) {
-      setOwnerBranchId(branches[0]._id);
-    }
-  }, [branches, isOwner, ownerBranchId]);
-
-  const waitingForBranch = isOwner && (branchesLoading || (branches.length > 0 && !branchId));
 
   const { data, isLoading, isFetching, isError } = useGetFamilyOverviewQuery(
     {
@@ -119,12 +106,11 @@ export function FamilyOverviewView() {
       ...(branchId ? { branchId } : {}),
       ...(selectedPeriod.days != null ? { days: selectedPeriod.days } : {}),
     },
-    { skip: !organizationId || waitingForBranch || (!isOwner && !branchId) }
+    { skip: !organizationId || (!isOwner && !branchId) }
   );
 
-  const selectedBranchName =
-    branches.find((branch) => branch._id === branchId)?.name || user?.branch?.name || '';
-  const siteName = data?.site?.name || selectedBranchName;
+  // Without branchId the API picks a site and returns it in `site`, so show that name.
+  const siteName = data?.site?.name || (isOwner ? (ownerBranchId ? '' : 'All sites') : user?.branch?.name || '');
   const stats = data?.stats || {};
   const gazette = data?.gazette;
   const issueNumber = gazette?.number ? `Issue ${gazette.number}` : 'Issue';
@@ -133,7 +119,7 @@ export function FamilyOverviewView() {
     [data?.checklist, issueNumber]
   );
 
-  const showInitialLoad = (isLoading || waitingForBranch) && !data;
+  const showInitialLoad = isLoading && !data;
 
   return (
     <>
@@ -154,28 +140,12 @@ export function FamilyOverviewView() {
               Family overview
             </Typography>
             <Typography variant="subtitle1" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-              {data?.site?.name || siteName}
+              {siteName}
             </Typography>
           </Box>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ width: { xs: 1, md: 'auto' } }}>
-            {isOwner && (
-              <TextField
-                select
-                size="small"
-                label="Site"
-                value={ownerBranchId}
-                onChange={(event) => setOwnerBranchId(event.target.value)}
-                disabled={!branches.length}
-                sx={{ minWidth: { xs: 1, sm: 220 } }}
-              >
-                {branches.map((branch) => (
-                  <MenuItem key={branch._id} value={branch._id} sx={{ textTransform: 'capitalize' }}>
-                    {branch.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
+            {isOwner && <OwnerBranchSelect value={ownerBranchFilter} onChange={onOwnerBranchChange} />}
 
             <TextField
               select

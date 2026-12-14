@@ -119,8 +119,18 @@ export const navDataLineManager = [
   {
     subheader: 'Family engagement',
     items: [
-      { title: 'Moderation', path: paths.lineManager.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+      { title: 'Approvals', path: paths.lineManager.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+    ],
+  },
+  {
+    subheader: 'Share with families',
+    items: [
       { title: 'Community Wall', path: paths.lineManager.familyEngagement.communityWall, icon: ICONS.blog, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+    ],
+  },
+  {
+    subheader: 'Families',
+    items: [
       {
         title: 'Memberships',
         path: paths.lineManager.familyEngagement.memberships.root,

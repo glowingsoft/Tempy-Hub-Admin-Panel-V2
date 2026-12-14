@@ -31,6 +31,7 @@ import { useSetState } from 'src/hooks/use-set-state';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { paths } from 'src/routes/paths';
 import { usePathname } from 'src/routes/hooks';
+import { RouterLink } from 'src/routes/components';
 import { exportToCSV } from 'src/utils/export-helper';
 import { fDate } from 'src/utils/format-time';
 import { DataUsageSummaryCard } from 'src/sections/data-usage/data-usage-summary-card';
@@ -41,6 +42,7 @@ import {
 
 import { TrainingRecordTableRow } from '../training-record-table-row';
 import { AddTrainingRecordDialog } from '../add-training-record-dialog';
+import { UploadEvidenceDialog } from '../upload-evidence-dialog';
 
 // ----------------------------------------------------------------------
 
@@ -96,14 +98,25 @@ export default function TrainingListView({ dashboardHref: dashboardHrefProp }) {
     user?.basicInfo?._id,
     user?.id,
   ].find(Boolean);
-  const visibleTableHead = isStaffRoute
-    ? TABLE_HEAD.filter((column) => column.id !== 'actions')
-    : TABLE_HEAD;
+  const canUploadEvidence = isStaffRoute && isStaffRole;
   const table = useTable({ defaultDense: true, defaultRowsPerPage: 10 });
   const filters = useSetState(DEFAULT_FILTERS);
 
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [openAddDialog, setOpenAddDialog] = useState(false);
+  const [evidenceAssignment, setEvidenceAssignment] = useState(null);
+
+  // Managers: "Evidence" page for the current role (staff have none).
+  const evidenceHref = isStaffRoute
+    ? ''
+    : pathname.startsWith(paths.owner.root)
+      ? paths.owner.trainingEvidence
+      : pathname.startsWith(paths.siteManager.root)
+        ? paths.siteManager.trainingEvidence
+        : paths.lineManager.trainingEvidence;
+
+  const handleOpenUploadEvidence = useCallback((row) => setEvidenceAssignment(row), []);
+  const handleCloseUploadEvidence = useCallback(() => setEvidenceAssignment(null), []);
 
   const debouncedKeyword = useDebounce(filters.state.keyword, 500)?.trim();
 
@@ -133,6 +146,15 @@ export default function TrainingListView({ dashboardHref: dashboardHrefProp }) {
   const { data, isLoading, isFetching, isError, error } = trainingQuery;
 
   const records = useMemo(() => data?.data ?? [], [data]);
+
+  // Staff: the Actions column (Upload evidence) only appears when a row on this page
+  // is still in progress; if everything is completed/expired it is hidden.
+  const showStaffActions =
+    canUploadEvidence && records.some((row) => (row.status || row.cellStatus) === 'in_progress');
+  const visibleTableHead =
+    isStaffRoute && !showStaffActions
+      ? TABLE_HEAD.filter((column) => column.id !== 'actions')
+      : TABLE_HEAD;
   const totalRecords = data?.meta?.totalRecords ?? records.length;
   const statusCounts = data?.meta?.statusCounts ?? data?.meta?.counts ?? {};
   const compliance = data?.meta?.compliance;
@@ -224,6 +246,17 @@ export default function TrainingListView({ dashboardHref: dashboardHrefProp }) {
         ]}
         action={
           <Stack direction="row" spacing={1}>
+            {evidenceHref && (
+              <Button
+                component={RouterLink}
+                href={evidenceHref}
+                variant="outlined"
+                color="inherit"
+                startIcon={<Iconify icon="solar:document-text-bold" />}
+              >
+                Evidence
+              </Button>
+            )}
             <Button
               variant="outlined"
               color="inherit"
@@ -335,6 +368,7 @@ export default function TrainingListView({ dashboardHref: dashboardHrefProp }) {
                         row={row}
                         serialNumber={table.page * table.rowsPerPage + index + 1}
                         onAddRecord={handleOpenAddRecord}
+                        onUploadEvidence={showStaffActions ? handleOpenUploadEvidence : undefined}
                         readOnly={isStaffRoute}
                         showDocuments={!isStaffRoute}
                       />
@@ -365,6 +399,15 @@ export default function TrainingListView({ dashboardHref: dashboardHrefProp }) {
           open={openAddDialog}
           onClose={handleCloseAddRecord}
           assignment={selectedAssignment}
+        />
+      )}
+
+      {/* Staff: upload evidence for an in-progress training */}
+      {canUploadEvidence && (
+        <UploadEvidenceDialog
+          open={Boolean(evidenceAssignment)}
+          onClose={handleCloseUploadEvidence}
+          assignment={evidenceAssignment}
         />
       )}
     </DashboardContent>

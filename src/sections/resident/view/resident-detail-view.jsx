@@ -19,14 +19,13 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useParams, usePathname, useRouter } from 'src/routes/hooks';
 import { paths } from 'src/routes/paths';
-import { fDateTime } from 'src/utils/format-time';
+import { fDate, fDateTime } from 'src/utils/format-time';
 
 import { useGetResidentQuery } from 'src/store/Reducer/residents-api';
 import { getPeepLevelMeta, getPeepRecordById, PEEP_RECORDS } from 'src/sections/peep-records/mocks/data';
 
 import {
     getMockResidentById,
-    RESIDENT_CARE_LEVEL_OPTIONS,
     RESIDENT_STATUS_OPTIONS,
     RESIDENT_ADMISSION_STATUS_OPTIONS,
 } from '../mocks/data';
@@ -45,11 +44,6 @@ export function ResidentDetailView() {
 
     const isOwner = pathname.startsWith(paths.owner.root);
     const isLineManager = pathname.startsWith(paths.lineManager.root);
-    const isSiteManager = pathname.startsWith(paths.siteManager.root) || pathname.startsWith('/site-manager');
-    // Same visibility rule as the residents table (resident-table-row.jsx).
-    const canViewPassword = isOwner || isSiteManager;
-
-    const [showPassword, setShowPassword] = useState(false);
 
     const { organizationId } = useCurrentOrganization();
 
@@ -73,45 +67,6 @@ export function ResidentDetailView() {
     const resident = localResident || apiResident || mockResident;
 
     const isOut = isResidentOut(resident);
-    const securityPassword = resident?.visitorPasscode || resident?.securityPassword || resident?.passcode || '';
-
-    const peepRecordId =
-        resident?.peepRecordId ||
-        resident?.peepId ||
-        resident?.peepRecord?._id ||
-        resident?.peepRecord?.id ||
-        resident?.peep?._id ||
-        resident?.peep?.id ||
-        (typeof resident?.peepRecord === 'string' ? resident.peepRecord : null) ||
-        (typeof resident?.peep === 'string' ? resident.peep : null);
-
-    const mockPeepRecord = useMemo(() => {
-        if (!id && !resident?._id) return null;
-        const lookupId = peepRecordId || resident?._id || id;
-        return (
-            getPeepRecordById(lookupId) ||
-            PEEP_RECORDS.find((r) => r.residentId === id || r.residentId === resident?._id || r.id === lookupId) ||
-            null
-        );
-    }, [id, resident?._id, peepRecordId]);
-
-    const peepRecord = useMemo(() => {
-        if (resident?.peep && typeof resident.peep === 'object') {
-            return {
-                ...resident.peep,
-                resident: {
-                    name: resident.name,
-                    email: resident.email,
-                    roomNumber: resident.roomNumber,
-                },
-                branch: resident.branch,
-            };
-        }
-        return (
-            (typeof resident?.peepRecord === 'object' && resident?.peepRecord ? resident.peepRecord : null) ||
-            mockPeepRecord
-        );
-    }, [resident, mockPeepRecord]);
 
     // This view is mounted under three different dashboards (site manager,
     // line manager, owner) — resolve the right breadcrumb/back links from the
@@ -121,13 +76,6 @@ export function ResidentDetailView() {
         if (isLineManager) return { dashboardRoot: paths.lineManager.root, residentsRoot: paths.lineManager.residents };
         return { dashboardRoot: paths.siteManager.root, residentsRoot: paths.siteManager.residents.root };
     }, [isLineManager, isOwner]);
-
-    const statusValue = resident?.admissionStatus || resident?.status;
-    const status =
-        RESIDENT_ADMISSION_STATUS_OPTIONS.find((option) => option.value === statusValue) ||
-        RESIDENT_STATUS_OPTIONS.find((option) => option.value === statusValue);
-    const residentPeepLevel = resident?.peep?.level || resident?.peep?.peepLevel || resident?.careLevel;
-    const careLevel = RESIDENT_CARE_LEVEL_OPTIONS.find((option) => option.value === residentPeepLevel);
 
     if (isLoading && !localResident) {
         return <ResidentDetailSkeleton />;
@@ -200,6 +148,133 @@ export function ResidentDetailView() {
                 sx={{ mb: 3 }}
             />
 
+            <ResidentDetailContent
+                resident={resident}
+                residentId={id}
+                organizationId={organizationId}
+                showHistory={Boolean(apiResident)}
+            />
+
+            <ResidentSecurityDialog
+                open={securityDialog.value}
+                resident={resident}
+                onClose={securityDialog.onFalse}
+                onSave={setLocalResident}
+                organizationId={organizationId}
+            />
+
+            <ResidentAddEditDialog
+                open={editDialog.value}
+                currentResident={resident}
+                onClose={editDialog.onFalse}
+                onSave={(updated) => {
+                    // API residents refetch after the update (Resident tag), so drop the local copy
+                    // to show the fresh data, including the edited PEEP answers.
+                    if (apiResident) {
+                        setLocalResident(null);
+                        refetchResident?.();
+                    } else {
+                        setLocalResident(updated);
+                    }
+                }}
+                ownerDashboard={isOwner}
+                organizationId={organizationId}
+            />
+
+            <ResidentRestrictionDialog
+                open={restrictionDialog.value}
+                resident={resident}
+                onClose={restrictionDialog.onFalse}
+                onSave={setLocalResident}
+                organizationId={organizationId}
+            />
+
+            <ResidentOutDialog
+                open={outDialog.value}
+                resident={resident}
+                onClose={outDialog.onFalse}
+                onSave={(updated) => {
+                    setLocalResident(updated);
+                    refetchResident?.();
+                }}
+                organizationId={organizationId}
+            />
+        </DashboardContent>
+    );
+}
+
+// ----------------------------------------------------------------------
+// Resident summary + PEEP record + PEEP history. Used by the resident detail page
+// and by the PEEP Floor Map (details of the clicked pin's resident).
+// ----------------------------------------------------------------------
+
+export function ResidentDetailContent({ resident, residentId: id, organizationId, showHistory = false }) {
+    const pathname = usePathname();
+    const isOwner = pathname.startsWith(paths.owner.root);
+    const isSiteManager = pathname.startsWith(paths.siteManager.root) || pathname.startsWith('/site-manager');
+    // Same visibility rule as the residents table (resident-table-row.jsx).
+    const canViewPassword = isOwner || isSiteManager;
+
+    const [showPassword, setShowPassword] = useState(false);
+
+    const isOut = isResidentOut(resident);
+    const securityPassword = resident?.visitorPasscode || resident?.securityPassword || resident?.passcode || '';
+
+    const peepRecordId =
+        resident?.peepRecordId ||
+        resident?.peepId ||
+        resident?.peepRecord?._id ||
+        resident?.peepRecord?.id ||
+        resident?.peep?._id ||
+        resident?.peep?.id ||
+        (typeof resident?.peepRecord === 'string' ? resident.peepRecord : null) ||
+        (typeof resident?.peep === 'string' ? resident.peep : null);
+
+    const mockPeepRecord = useMemo(() => {
+        if (!id && !resident?._id) return null;
+        const lookupId = peepRecordId || resident?._id || id;
+        return (
+            getPeepRecordById(lookupId) ||
+            PEEP_RECORDS.find((r) => r.residentId === id || r.residentId === resident?._id || r.id === lookupId) ||
+            null
+        );
+    }, [id, resident?._id, peepRecordId]);
+
+    const peepRecord = useMemo(() => {
+        if (resident?.peep && typeof resident.peep === 'object') {
+            return {
+                ...resident.peep,
+                resident: {
+                    name: resident.name,
+                    email: resident.email,
+                    roomNumber: resident.roomNumber,
+                },
+                branch: resident.branch,
+            };
+        }
+        return (
+            (typeof resident?.peepRecord === 'object' && resident?.peepRecord ? resident.peepRecord : null) ||
+            mockPeepRecord
+        );
+    }, [resident, mockPeepRecord]);
+
+    // Next PEEP evaluation review (peep.reviewDueAt from the API; never the mock record).
+    const peepReviewDueAt =
+        resident?.peep?.reviewDueAt ||
+        (typeof resident?.peepRecord === 'object' ? resident?.peepRecord?.reviewDueAt : null) ||
+        null;
+    const isPeepReviewOverdue =
+        Boolean(peepReviewDueAt) && new Date(peepReviewDueAt).setHours(23, 59, 59, 999) < Date.now();
+
+    const statusValue = resident?.admissionStatus || resident?.status;
+    const status =
+        RESIDENT_ADMISSION_STATUS_OPTIONS.find((option) => option.value === statusValue) ||
+        RESIDENT_STATUS_OPTIONS.find((option) => option.value === statusValue);
+
+    if (!resident) return null;
+
+    return (
+        <>
             <Card sx={{ p: 3, mb: 3 }}>
                 <Stack
                     direction={{ xs: 'column', md: 'row' }}
@@ -222,18 +297,24 @@ export function ResidentDetailView() {
                     <Stack direction="row" spacing={4} flexWrap="wrap" useFlexGap>
                         <InfoItem label="Room" value={resident.roomNumber || '—'} />
                         <InfoItem label="Site" value={resident.branch?.name || resident.branchName || resident.branch || '—'} />
+                        <InfoItem label="Status" value={<Label variant="soft" color={status?.color || 'default'}>{status?.label || '—'}</Label>} />
                         <InfoItem
-                            label="Care level"
+                            label="Next PEEP evaluation review due at"
                             value={
-                                <Label
-                                    variant="soft"
-                                    color={careLevel?.value === 'high' ? 'error' : careLevel?.value === 'medium' ? 'warning' : 'success'}
-                                >
-                                    {careLevel?.label || '—'}
-                                </Label>
+                                peepReviewDueAt ? (
+                                    <Stack direction="row" spacing={1} alignItems="center">
+                                        <span>{fDate(peepReviewDueAt)}</span>
+                                        {isPeepReviewOverdue && (
+                                            <Label variant="soft" color="error">
+                                                Overdue
+                                            </Label>
+                                        )}
+                                    </Stack>
+                                ) : (
+                                    '—'
+                                )
                             }
                         />
-                        <InfoItem label="Status" value={<Label variant="soft" color={status?.color || 'default'}>{status?.label || '—'}</Label>} />
                         {resident.restricted && (
                             <InfoItem
                                 label="Restriction"
@@ -268,9 +349,10 @@ export function ResidentDetailView() {
                                             width: `${Math.max(8, securityPassword.length)}ch`,
                                         }}
                                     >
-                                        {showPassword ? securityPassword || '—' : '••••••••'}
+                                        {securityPassword ? (showPassword ? securityPassword : '••••••••') : '—'}
                                     </Typography>
-                                    {canViewPassword && (
+                                    {/* No passcode set → nothing to reveal, so no eye icon. */}
+                                    {canViewPassword && securityPassword && (
                                         <Tooltip title={showPassword ? 'Hide Visitor Passcode' : 'Show Visitor Passcode'}>
                                             <IconButton size="small" color="default" onClick={() => setShowPassword((prev) => !prev)}>
                                                 <Iconify
@@ -368,7 +450,7 @@ export function ResidentDetailView() {
                         <DetailItem label="Consent Status" value={formatStatus(peepRecord.consentStatus)} />
                         <DetailItem label="Zone" value={peepRecord.zone} />
                         <DetailItem label="Score" value={peepRecord.score} />
-                        <DetailItem label="Review Due" value={formatDate(peepRecord.reviewDueAt)} />
+                        <DetailItem label="Next PEEP evaluation review due at" value={formatDate(peepRecord.reviewDueAt)} />
                         <DetailItem label="Last Reviewed" value={formatDate(peepRecord.lastReviewedAt)} />
                         {peepRecord.primaryRoute && (
                             <DetailItem label="Primary Route" value={peepRecord.primaryRoute} />
@@ -408,7 +490,7 @@ export function ResidentDetailView() {
                 )}
             </Card>
 
-            {peepRecord && apiResident && (
+            {peepRecord && showHistory && (
                 <>
                     <Typography variant="h6" sx={{ mt: 3, mb: 1.5 }}>
                         PEEP history
@@ -421,52 +503,7 @@ export function ResidentDetailView() {
                     />
                 </>
             )}
-
-            <ResidentSecurityDialog
-                open={securityDialog.value}
-                resident={resident}
-                onClose={securityDialog.onFalse}
-                onSave={setLocalResident}
-                organizationId={organizationId}
-            />
-
-            <ResidentAddEditDialog
-                open={editDialog.value}
-                currentResident={resident}
-                onClose={editDialog.onFalse}
-                onSave={(updated) => {
-                    // API residents refetch after the update (Resident tag), so drop the local copy
-                    // to show the fresh data, including the edited PEEP answers.
-                    if (apiResident) {
-                        setLocalResident(null);
-                        refetchResident?.();
-                    } else {
-                        setLocalResident(updated);
-                    }
-                }}
-                ownerDashboard={isOwner}
-                organizationId={organizationId}
-            />
-
-            <ResidentRestrictionDialog
-                open={restrictionDialog.value}
-                resident={resident}
-                onClose={restrictionDialog.onFalse}
-                onSave={setLocalResident}
-                organizationId={organizationId}
-            />
-
-            <ResidentOutDialog
-                open={outDialog.value}
-                resident={resident}
-                onClose={outDialog.onFalse}
-                onSave={(updated) => {
-                    setLocalResident(updated);
-                    refetchResident?.();
-                }}
-                organizationId={organizationId}
-            />
-        </DashboardContent>
+        </>
     );
 }
 

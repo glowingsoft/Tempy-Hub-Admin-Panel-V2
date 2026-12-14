@@ -21,6 +21,7 @@ export function FamilyMemberTableRow({
   onDelete,
   detailPath,
   editPath,
+  showSite = false,
 }) {
   const router = useRouter();
   const memberId = getFamilyMemberId(row);
@@ -97,10 +98,16 @@ export function FamilyMemberTableRow({
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {row.roomNumber ? `Room ${row.roomNumber}` : '—'}
-            {row.homeName ? ` · ${row.homeName}` : ''}
+            {!showSite && row.homeName ? ` · ${row.homeName}` : ''}
           </Typography>
         </Stack>
       </TableCell>
+
+      {showSite && (
+        <TableCell sx={{ whiteSpace: 'nowrap', textTransform: 'capitalize' }}>
+          {row.homeName || '—'}
+        </TableCell>
+      )}
 
       <TableCell align="center">
         <Label variant="soft" color={row.isNextOfKin ? 'primary' : 'default'}>

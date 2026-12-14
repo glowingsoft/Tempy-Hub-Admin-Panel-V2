@@ -32,10 +32,10 @@ import { useBoolean } from 'src/hooks/use-boolean';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useDebounce } from 'src/hooks/use-debounce';
 import { DashboardContent } from 'src/layouts/dashboard';
+import { ALL_BRANCHES_VALUE, OwnerBranchSelect, useOwnerBranchFilter } from 'src/sections/branch/owner-branch-select';
 import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/use-family-engagement-paths';
 import { getUserBranchId } from 'src/utils/organization';
 import { getListStatusTabCount } from 'src/utils/table-utils';
-import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import {
   useGetFamilyPostAuthorsQuery,
   useGetTaggableResidentsQuery,
@@ -71,21 +71,11 @@ export function CommunityWallView() {
   const { organizationId, isOwner, user } = useCurrentOrganization();
 
   const staffBranchId = getUserBranchId(user, organizationId);
-  const [ownerBranchId, setOwnerBranchId] = useState('');
+  // Owner: site filter defaults to "All sites" (no branchId sent).
+  const { branchId: ownerBranchFilter, onBranchChange: onOwnerBranchChange } = useOwnerBranchFilter();
+  const ownerBranchId = ownerBranchFilter === ALL_BRANCHES_VALUE ? '' : ownerBranchFilter;
   const branchId = isOwner ? ownerBranchId : staffBranchId;
-
-  const { data: branchesData } = useGetBranchesQuery(
-    { organizationId, page: 1, limit: 100 },
-    { skip: !isOwner || !organizationId }
-  );
-  const branches = branchesData?.data ?? [];
-
-  useEffect(() => {
-    if (!isOwner || !branches.length) return;
-    if (!ownerBranchId || !branches.some((branch) => branch._id === ownerBranchId)) {
-      setOwnerBranchId(branches[0]._id);
-    }
-  }, [branches, isOwner, ownerBranchId]);
+  const hasBranchScope = isOwner || Boolean(branchId);
 
   const authorQueryArgs = useMemo(
     () => ({ organizationId, branchId }),
@@ -165,6 +155,7 @@ export function CommunityWallView() {
     organizationId,
     branchId,
     filters: listFilters,
+    allowAllBranches: isOwner,
   });
 
   const { data: taggableResidents = [] } = useGetTaggableResidentsQuery(
@@ -264,24 +255,7 @@ export function CommunityWallView() {
           ]}
           action={
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
-              {isOwner && (
-                <TextField
-                  select
-                  size="small"
-                  label="Site"
-                  value={ownerBranchId}
-                  onChange={(event) => {
-                    setOwnerBranchId(event.target.value);
-                  }}
-                  sx={{ minWidth: { xs: 1, sm: 240 } }}
-                >
-                  {branches.map((branch) => (
-                    <MenuItem key={branch._id} value={branch._id} sx={{ textTransform: 'capitalize' }}>
-                      {branch.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              )}
+              {isOwner && <OwnerBranchSelect value={ownerBranchFilter} onChange={onOwnerBranchChange} />}
               {canManageFamily && (
                 <Button
                   variant="contained"
@@ -355,7 +329,7 @@ export function CommunityWallView() {
             useQuery={useGetFamilyPostAuthorsQuery}
             queryArgs={authorQueryArgs}
             mapOption={mapAuthorOption}
-            enabled={Boolean(organizationId && branchId)}
+            enabled={Boolean(organizationId && hasBranchScope)}
             placeholder="Author"
             size="small"
             forcePopupIcon
@@ -520,7 +494,7 @@ export function CommunityWallView() {
 
         <Grid container spacing={3}>
           <Grid item xs={12} lg={8}>
-            {!branchId ? (
+            {!hasBranchScope ? (
               <Card sx={{ p: 5, textAlign: 'center' }}>
                 <Typography variant="subtitle1" fontWeight={700}>
                   {isOwner ? 'Select a site to view posts' : 'No site assigned'}

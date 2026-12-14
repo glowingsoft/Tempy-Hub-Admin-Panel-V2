@@ -195,7 +195,7 @@ export function LandingNavbar() {
         {/* Desktop Menu */}
         <Stack
           direction="row"
-          spacing={3.5}
+          spacing={{ md: 4.5, lg: 6 }}
           alignItems="center"
           sx={{
             display: { xs: 'none', md: 'flex' },
@@ -210,6 +210,8 @@ export function LandingNavbar() {
               onClick={(e) => handleNavLinkClick(e, link.href)}
               sx={{
                 fontSize: 12,
+                fontWeight: 600,
+                letterSpacing: '0.06em',
                 color: textColor,
                 opacity: 0.8,
                 transition: 'opacity 0.2s ease, color 0.4s ease',
@@ -293,6 +295,8 @@ export function LandingNavbar() {
                 alignItems: 'center',
                 minHeight: 44,
                 fontSize: 12,
+                fontWeight: 600,
+                letterSpacing: '0.06em',
                 color: textColor,
                 '&:hover': { color: 'var(--indigo)' },
                 '&:focus-visible': {

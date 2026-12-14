@@ -19,7 +19,9 @@ export const invitationsApi = createApi({
 
   endpoints: (builder) => ({
     getInvitations: builder.query({
-      query: ({ organizationId, page = 1, limit = 10, status, keyword }) => ({
+      // GET /admin/organizations/:organizationId/invitations?page&limit&status&keyword&branchId
+      //   `branchId` (owner Site filter) is only sent when a single site is selected.
+      query: ({ organizationId, page = 1, limit = 10, status, keyword, branchId }) => ({
         url: API_ROUTES.ORGANIZATION_INVITATIONS(organizationId),
         method: 'GET',
         params: {
@@ -27,6 +29,7 @@ export const invitationsApi = createApi({
           limit,
           ...(status && status !== 'all' ? { status } : {}),
           ...(keyword ? { keyword } : {}),
+          ...(branchId ? { branchId } : {}),
         },
       }),
       transformResponse: (res) => ({

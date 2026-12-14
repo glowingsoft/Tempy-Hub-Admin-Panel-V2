@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 
@@ -27,6 +28,11 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { RouterLink } from 'src/routes/components';
 import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/use-family-engagement-paths';
 import {
+  ALL_BRANCHES_VALUE,
+  OwnerBranchSelect,
+  useOwnerBranchFilter,
+} from 'src/sections/branch/owner-branch-select';
+import {
   useGetFamilyInvitationsQuery,
   useGetFamilyRelationshipsQuery,
 } from 'src/store/Reducer/family-invitations-api';
@@ -48,6 +54,11 @@ const TABLE_HEAD = [
   { id: 'actions', label: 'Actions', width: 140, align: 'center' },
 ];
 
+// Owner view: Site column right after Resident.
+const OWNER_TABLE_HEAD = TABLE_HEAD.flatMap((cell) =>
+  cell.id === 'resident' ? [cell, { id: 'site', label: 'Site', minWidth: 140 }] : [cell]
+);
+
 const FILTER_FIELDS = [
   createFilterField.status({ options: FAMILY_INVITATION_STATUS_OPTIONS, showCounts: true }),
   createFilterField.search({ placeholder: 'Search name, email, or resident...' }),
@@ -59,7 +70,13 @@ export function FamilyInvitationListView() {
     defaultRowsPerPage: 10,
   });
   const familyPaths = useFamilyEngagementPaths();
-  const { organizationId } = useCurrentOrganization();
+  const { organizationId, isOwner } = useCurrentOrganization();
+
+  // Owner-only Site filter ("All sites" sends no branchId); other roles are unchanged.
+  const { branchId: ownerBranchFilter, onBranchChange } = useOwnerBranchFilter();
+  const ownerBranchId =
+    isOwner && ownerBranchFilter !== ALL_BRANCHES_VALUE ? ownerBranchFilter : undefined;
+  const tableHead = isOwner ? OWNER_TABLE_HEAD : TABLE_HEAD;
 
   const filters = useSetState({
     search: '',
@@ -77,8 +94,18 @@ export function FamilyInvitationListView() {
       limit: table.rowsPerPage,
       ...(status && status !== 'all' ? { status } : {}),
       ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
+      ...(ownerBranchId ? { branchId: ownerBranchId } : {}),
     },
     { skip: !organizationId }
+  );
+
+  const { onResetPage } = table;
+  const handleBranchChange = useCallback(
+    (nextBranchId) => {
+      onResetPage();
+      onBranchChange(nextBranchId);
+    },
+    [onBranchChange, onResetPage]
   );
 
   const invitations = data?.data ?? [];
@@ -131,15 +158,22 @@ export function FamilyInvitationListView() {
           { name: 'Invitations' },
         ]}
         action={
-          <Button
-            component={RouterLink}
-            href={newPath}
-            variant="contained"
-            color="primary"
-            startIcon={<Iconify icon="mingcute:add-line" />}
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            alignItems={{ xs: 'stretch', sm: 'center' }}
           >
-            Invite Family Member
-          </Button>
+            {isOwner && <OwnerBranchSelect value={ownerBranchFilter} onChange={handleBranchChange} />}
+            <Button
+              component={RouterLink}
+              href={newPath}
+              variant="contained"
+              color="primary"
+              startIcon={<Iconify icon="mingcute:add-line" />}
+            >
+              Invite Family Member
+            </Button>
+          </Stack>
         }
         sx={{ mb: { xs: 3, md: 5 } }}
       />
@@ -162,13 +196,13 @@ export function FamilyInvitationListView() {
         <Box sx={{ position: 'relative' }}>
           <Scrollbar>
             <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 960 }}>
-              <TableHeadCustom headLabel={TABLE_HEAD} />
+              <TableHeadCustom headLabel={tableHead} />
 
               <TableBody>
                 {loading ? (
                   <TableBodySkeleton
                     rowCount={table.rowsPerPage}
-                    cellCount={TABLE_HEAD.length}
+                    cellCount={tableHead.length}
                     dense={table.dense}
                   />
                 ) : (
@@ -183,6 +217,7 @@ export function FamilyInvitationListView() {
                           relationshipOptions={relationshipOptions}
                           onResend={resend}
                           onRevoke={askRevoke}
+                          showSite={isOwner}
                           detailPath={
                             familyPaths.familyMemberships?.invitations?.detail(invitationId) || '#'
                           }

@@ -11,6 +11,9 @@ import Tooltip from '@mui/material/Tooltip';
 import { Iconify } from 'src/components/iconify';
 import { Label } from 'src/components/label';
 import { fDate } from 'src/utils/format-time';
+import { useBoolean } from 'src/hooks/use-boolean';
+
+import { TrainingDocumentsDialog } from './training-documents-dialog';
 
 // ----------------------------------------------------------------------
 
@@ -27,6 +30,7 @@ export function TrainingRecordTableRow({
   row,
   serialNumber,
   onAddRecord,
+  onUploadEvidence,
   readOnly = false,
   showDocuments = true,
 }) {
@@ -35,6 +39,7 @@ export function TrainingRecordTableRow({
   const status = row?.status || row?.cellStatus || 'in_progress';
   const completedDate = row?.completedAt || row?.record?.completedAt;
   const attachedDocs = row?.record?.documents || [];
+  const docsDialog = useBoolean();
 
   return (
     <TableRow hover>
@@ -96,20 +101,39 @@ export function TrainingRecordTableRow({
       </TableCell>
 
       {/* Actions */}
-      {showDocuments && (
+      {(showDocuments || onUploadEvidence) && (
         <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
           <Stack direction="row" spacing={0.5} justifyContent="center" alignItems="center">
-            {attachedDocs.length > 0 && (
-              <Tooltip title={`${attachedDocs.length} PDF document(s) attached`}>
+            {/* Staff: upload evidence while the training is in progress. */}
+            {onUploadEvidence && status === 'in_progress' && (
+              <Tooltip title="Upload evidence" placement="top" arrow>
+                <IconButton color="primary" onClick={() => onUploadEvidence(row)}>
+                  <Iconify icon="solar:upload-bold" />
+                </IconButton>
+              </Tooltip>
+            )}
+
+            {showDocuments && attachedDocs.length > 0 && (
+              <Tooltip title={`View ${attachedDocs.length} PDF document(s)`}>
                 <Chip
                   icon={<Iconify icon="solar:file-text-bold" width={14} />}
                   label={attachedDocs.length}
                   size="small"
                   variant="outlined"
                   color="info"
+                  onClick={docsDialog.onTrue}
                   sx={{ height: 24, fontSize: 11 }}
                 />
               </Tooltip>
+            )}
+
+            {showDocuments && attachedDocs.length > 0 && (
+              <TrainingDocumentsDialog
+                open={docsDialog.value}
+                onClose={docsDialog.onFalse}
+                documents={attachedDocs}
+                title={[staff.name, requirement.name].filter(Boolean).join(' — ')}
+              />
             )}
 
             {!readOnly && status !== 'completed' && (
@@ -130,6 +154,7 @@ TrainingRecordTableRow.propTypes = {
   row: PropTypes.object.isRequired,
   serialNumber: PropTypes.number.isRequired,
   onAddRecord: PropTypes.func,
+  onUploadEvidence: PropTypes.func,
   readOnly: PropTypes.bool,
   showDocuments: PropTypes.bool,
 };

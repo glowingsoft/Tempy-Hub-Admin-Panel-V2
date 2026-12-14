@@ -20,6 +20,17 @@ export function getOwnerOrganizationName(user) {
 }
 
 /**
+ * A pending claim the API says can no longer be decided (`canDecide: false`) is shown as
+ * "Pending (expired)" with no approve/reject actions. Strict `false`: a response without
+ * `canDecide` keeps the normal pending behaviour.
+ * @param {object} claim
+ * @returns {boolean}
+ */
+export function isExpiredPendingClaim(claim) {
+  return claim?.status === 'pending' && claim?.canDecide === false;
+}
+
+/**
  * @param {object} claim
  * @returns {string} the claiming staff member's name, or a fallback label
  */

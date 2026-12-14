@@ -310,6 +310,7 @@ export const paths = {
     teamCompliance: `${ROOTS.SITE_MANAGER}/team-compliance`,
     teamComplianceDetail: (id) => `${ROOTS.SITE_MANAGER}/team-compliance/${id}`,
     training: `${ROOTS.SITE_MANAGER}/training`,
+    trainingEvidence: `${ROOTS.SITE_MANAGER}/training/evidence`,
     requirements: `${ROOTS.SITE_MANAGER}/requirements`,
     requirementDetail: (id) => `${ROOTS.SITE_MANAGER}/requirements/${id}`,
     invitaions: {
@@ -498,6 +499,7 @@ export const paths = {
     appraisalDetail: (id) => `${ROOTS.LINE_MANAGER}/appraisals/${id}`,
     appraisalSignOff: (id) => `${ROOTS.LINE_MANAGER}/appraisals/${id}/sign-off`,
     training: `${ROOTS.LINE_MANAGER}/training`,
+    trainingEvidence: `${ROOTS.LINE_MANAGER}/training/evidence`,
     requirements: `${ROOTS.LINE_MANAGER}/requirements`,
     requirementDetail: (id) => `${ROOTS.LINE_MANAGER}/requirements/${id}`,
     photoApproval: `${ROOTS.LINE_MANAGER}/photo-approval`,
@@ -676,6 +678,7 @@ export const paths = {
     teamCompliance: `${ROOTS.OWNER_DASHBOARD}/team-compliance`,
     teamComplianceDetail: (id) => `${ROOTS.OWNER_DASHBOARD}/team-compliance/${id}`,
     training: `${ROOTS.OWNER_DASHBOARD}/training`,
+    trainingEvidence: `${ROOTS.OWNER_DASHBOARD}/training/evidence`,
     requirements: `${ROOTS.OWNER_DASHBOARD}/requirements`,
     requirementDetail: (id) => `${ROOTS.OWNER_DASHBOARD}/requirements/${id}`,
     reports: `${ROOTS.OWNER_DASHBOARD}/reports`,

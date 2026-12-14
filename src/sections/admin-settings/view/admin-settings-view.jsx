@@ -7,7 +7,6 @@ import Card from '@mui/material/Card';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
@@ -29,6 +28,7 @@ import {
   useUpdateAllSettingsMutation,
 } from 'src/store/Reducer/settings-api';
 
+import { ALL_BRANCHES_VALUE, OwnerBranchSelect, useOwnerBranchFilter } from 'src/sections/branch/owner-branch-select';
 import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/use-family-engagement-paths';
 
 // ----------------------------------------------------------------------
@@ -36,6 +36,10 @@ import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/u
 function dateInputValue(value) {
   if (!value) return '';
   return String(value).slice(0, 10);
+}
+
+function isFilled(value) {
+  return value !== '' && value !== null && value !== undefined;
 }
 
 function toNumber(value, fallback = 0) {
@@ -77,7 +81,9 @@ export function AdminSettingsView({ variant = 'owner' }) {
   const isOwner = variant === 'owner';
   const familyPaths = useFamilyEngagementPaths();
   const { organizationId } = useCurrentOrganization();
-  const [branchId, setBranchId] = useState('');
+  // Owner: site filter defaults to "All sites" (no branchId sent).
+  const { branchId: ownerBranchFilter, onBranchChange: onOwnerBranchChange } = useOwnerBranchFilter();
+  const branchId = ownerBranchFilter === ALL_BRANCHES_VALUE ? '' : ownerBranchFilter;
 
   const { branches, isBranchesLoading } = useOrganizationLookups({
     organizationId: isOwner ? organizationId : null,
@@ -87,23 +93,24 @@ export function AdminSettingsView({ variant = 'owner' }) {
     limit: 100,
   });
 
-  useEffect(() => {
-    if (!isOwner) return;
-    if (!branches.length) {
-      setBranchId('');
-      return;
-    }
-    if (!branchId || !branches.some((branch) => branch._id === branchId)) {
-      setBranchId(branches[0]._id);
-    }
-  }, [branchId, branches, isOwner]);
+  const skip = isOwner ? !organizationId : false;
 
-  const skip = isOwner ? !organizationId || !branchId : false;
+  const {
+    data: anyData,
+    currentData,
+    isLoading,
+    isFetching,
+    isError,
+  } = useGetAllSettingsQuery(isOwner ? { organizationId, ...(branchId ? { branchId } : {}) } : {}, { skip });
 
-  const { data, isLoading, isError } = useGetAllSettingsQuery(
-    isOwner ? { organizationId, branchId } : {},
-    { skip }
-  );
+  // Owner: only use the settings of the selected site, never the previous site's
+  // data while a new one loads (avoids showing stale values / a blink on switch).
+  const data = isOwner ? currentData : anyData;
+
+  // Owner: wait for the organization (and the site list used for the "no sites" state)
+  // so the page doesn't flash empty values.
+  const isPreparingOwner = isOwner && (!organizationId || isBranchesLoading);
+  const isOwnerContentLoading = isOwner && (isPreparingOwner || (isFetching && !currentData));
 
   const [updateAllSettings, { isLoading: isSaving }] = useUpdateAllSettingsMutation();
 
@@ -146,7 +153,7 @@ export function AdminSettingsView({ variant = 'owner' }) {
       return [
         { name: 'Dashboard', href: familyPaths.dashboardRoot },
         { name: 'Family Engagement', href: familyPaths.familyOverview },
-        { name: 'Settings' },
+        { name: 'Family settings' },
       ];
     }
 
@@ -196,19 +203,25 @@ export function AdminSettingsView({ variant = 'owner' }) {
       const payload = isOwner
         ? {
           organizationId,
-          branchId,
+          ...(branchId ? { branchId } : {}),
           body: {
+            // Empty fields are left out instead of being sent as 0 / '' (an empty
+            // anchor date or a cleared number would otherwise be saved or rejected).
             family: {
               gazette: {
-                issueEveryDays: toNumber(family.issueEveryDays),
-                messageCap: toNumber(family.messageCap),
-                anchorDate: family.anchorDate,
+                ...(isFilled(family.issueEveryDays)
+                  ? { issueEveryDays: toNumber(family.issueEveryDays) }
+                  : {}),
+                ...(isFilled(family.messageCap) ? { messageCap: toNumber(family.messageCap) } : {}),
+                ...(family.anchorDate ? { anchorDate: family.anchorDate } : {}),
               },
             },
             visits: {
-              branchId,
-              daysAhead: toNumber(visits.daysAhead),
-              maxPartySize: toNumber(visits.maxPartySize),
+              ...(branchId ? { branchId } : {}),
+              ...(isFilled(visits.daysAhead) ? { daysAhead: toNumber(visits.daysAhead) } : {}),
+              ...(isFilled(visits.maxPartySize)
+                ? { maxPartySize: toNumber(visits.maxPartySize) }
+                : {}),
               paused: Boolean(visits.paused),
             },
           },
@@ -235,25 +248,27 @@ export function AdminSettingsView({ variant = 'owner' }) {
       variant="contained"
       color="primary"
       loading={isSaving}
-      disabled={!isDirty || isSaving}
+      disabled={!isDirty || isSaving || isOwnerContentLoading}
       onClick={handleSave}
     >
       Save changes
     </LoadingButton>
   );
 
-  const loading = isLoading || (isOwner && isBranchesLoading);
+  const heading = isOwner ? 'Family settings' : 'Settings';
 
   if (isOwner && !isBranchesLoading && !branches.length && organizationId) {
     return (
       <DashboardContent>
-        <CustomBreadcrumbs heading="Settings" links={headingLinks} sx={{ mb: { xs: 3, md: 5 } }} />
+        <CustomBreadcrumbs heading={heading} links={headingLinks} sx={{ mb: { xs: 3, md: 5 } }} />
         <EmptyContent filled title="Select a site to load family and visit settings" sx={{ py: 10 }} />
       </DashboardContent>
     );
   }
 
-  if (loading) {
+  // Super admin keeps the original full-page loader. The owner page keeps its header
+  // (title, site picker, save) on screen and shows the loader in the content area.
+  if (!isOwner && isLoading) {
     return (
       <DashboardContent>
         <LoadingScreen sx={{ py: 10 }} />
@@ -261,10 +276,10 @@ export function AdminSettingsView({ variant = 'owner' }) {
     );
   }
 
-  if (isError) {
+  if (isError && !isOwnerContentLoading) {
     return (
       <DashboardContent>
-        <CustomBreadcrumbs heading="Settings" links={headingLinks} sx={{ mb: { xs: 3, md: 5 } }} />
+        <CustomBreadcrumbs heading={heading} links={headingLinks} sx={{ mb: { xs: 3, md: 5 } }} />
         <EmptyContent filled title="Unable to load settings" sx={{ py: 10 }} />
       </DashboardContent>
     );
@@ -273,25 +288,12 @@ export function AdminSettingsView({ variant = 'owner' }) {
   return (
     <DashboardContent>
       <CustomBreadcrumbs
-        heading="Settings"
+        heading={heading}
         links={headingLinks}
         action={
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
             {isOwner ? (
-              <TextField
-                select
-                size="small"
-                label="Site"
-                value={branchId}
-                onChange={(event) => setBranchId(event.target.value)}
-                sx={{ minWidth: { xs: 1, sm: 260 } }}
-              >
-                {branches.map((branch) => (
-                  <MenuItem key={branch._id} value={branch._id} sx={{ textTransform: 'capitalize' }}>
-                    {branch.name}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <OwnerBranchSelect value={ownerBranchFilter} onChange={onOwnerBranchChange} />
             ) : null}
             {saveButton}
           </Stack>
@@ -343,7 +345,9 @@ export function AdminSettingsView({ variant = 'owner' }) {
           </Card>
         )}
 
-        {isOwner && (
+        {isOwnerContentLoading && <LoadingScreen sx={{ py: 10 }} />}
+
+        {isOwner && !isOwnerContentLoading && (
           <>
             <Card>
               <CardHeader

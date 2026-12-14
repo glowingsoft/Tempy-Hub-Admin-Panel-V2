@@ -181,10 +181,20 @@ export const navDataOwner = [
     subheader: 'Family engagement',
     items: [
       { title: 'Overview', path: paths.owner.familyEngagement.overview, icon: ICONS.directory, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
-      { title: 'Moderation', path: paths.owner.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+      { title: 'Approvals', path: paths.owner.familyEngagement.moderation, icon: ICONS.pendingApproval, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+    ],
+  },
+  {
+    subheader: 'Share with families',
+    items: [
       { title: 'Community Wall', path: paths.owner.familyEngagement.communityWall, icon: ICONS.blog, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       { title: 'Newsletters', path: paths.owner.familyEngagement.newsletters, icon: ICONS.mail, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       { title: 'Family Journal', path: paths.owner.familyEngagement.gazettes, icon: ICONS.document, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+    ],
+  },
+  {
+    subheader: 'Families',
+    items: [
       { title: 'Family Groups', path: paths.owner.familyEngagement.familyGroups, icon: ICONS.user, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
       {
         title: 'Family Invite',
@@ -197,7 +207,12 @@ export const navDataOwner = [
         ],
       },
       { title: 'Messages', path: paths.owner.messages, icon: ICONS.chat, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
-      { title: 'Settings', path: paths.owner.familyEngagement.settings, icon: ICONS.settings, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
+    ],
+  },
+  {
+    subheader: 'Set up',
+    items: [
+      { title: 'Family settings', path: paths.owner.familyEngagement.settings, icon: ICONS.settings, moduleSlug: ModuleSlug.FAMILY_ENGAGEMENT },
     ],
   },
 ];

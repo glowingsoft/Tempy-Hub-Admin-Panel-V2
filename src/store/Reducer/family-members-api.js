@@ -7,7 +7,8 @@ import { familyGroupsApi } from './family-groups-api';
 // ----------------------------------------------------------------------
 // Family members
 //
-// GET    /admin/organizations/:organizationId/family-members?page&limit&status&keyword
+// GET    /admin/organizations/:organizationId/family-members?page&limit&status&keyword&branchId
+//   `branchId` (owner Site filter) is only sent when a single site is selected.
 // GET    /admin/organizations/:organizationId/family-members/:memberId
 // PUT    /admin/family/members/:memberId  { relationship }
 // PUT    /admin/family/members/:memberId/access  { action: "activate" | "deactivate" }
@@ -41,7 +42,7 @@ export const familyMembersApi = createApi({
   tagTypes: ['FamilyMember'],
   endpoints: (builder) => ({
     getFamilyMembers: builder.query({
-      query: ({ organizationId, page = 1, limit = 10, status, keyword } = {}) => {
+      query: ({ organizationId, page = 1, limit = 10, status, keyword, branchId } = {}) => {
         const trimmedKeyword = typeof keyword === 'string' ? keyword.trim() : '';
 
         return {
@@ -53,6 +54,7 @@ export const familyMembersApi = createApi({
             limit,
             ...(status && status !== 'all' ? { status } : {}),
             ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
+            ...(branchId ? { branchId } : {}),
           },
         };
       },

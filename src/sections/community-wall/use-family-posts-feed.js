@@ -15,7 +15,8 @@ function getPostsErrorMessage(error) {
   );
 }
 
-export function useFamilyPostsFeed({ organizationId, branchId, filters, skip = false }) {
+// `allowAllBranches`: owner "All sites" filter — query without a branchId.
+export function useFamilyPostsFeed({ organizationId, branchId, filters, skip = false, allowAllBranches = false }) {
   const [page, setPage] = useState(1);
   const [feedGeneration, setFeedGeneration] = useState(0);
   const loadLockRef = useRef(false);
@@ -43,7 +44,7 @@ export function useFamilyPostsFeed({ organizationId, branchId, filters, skip = f
     ...filters,
   };
 
-  const canQuery = Boolean(organizationId && branchId) && !skip;
+  const canQuery = Boolean(organizationId && (branchId || allowAllBranches)) && !skip;
 
   const { data, error, isError, isFetching, isLoading, isUninitialized, refetch } = useGetFamilyPostsQuery(
     queryArg,

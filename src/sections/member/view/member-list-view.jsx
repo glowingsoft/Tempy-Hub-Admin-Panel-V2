@@ -15,6 +15,11 @@ import { DashboardContent } from 'src/layouts/dashboard';
 
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetMembersQuery } from 'src/store/Reducer/members-api';
+import {
+  ALL_BRANCHES_VALUE,
+  OwnerBranchSelect,
+  useOwnerBranchFilter,
+} from 'src/sections/branch/owner-branch-select';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { Scrollbar } from 'src/components/scrollbar';
 import { createFilterField } from 'src/components/generic-table/table-filter-fields';
@@ -66,7 +71,21 @@ export function MemberListView() {
     defaultRowsPerPage: 10,
   });
 
-  const { organizationId, organizationName: orgName } = useCurrentOrganization();
+  const { organizationId, organizationName: orgName, isOwner } = useCurrentOrganization();
+
+  // Owner-only Site filter ("All sites" sends no branchId).
+  const { branchId: ownerBranchFilter, onBranchChange } = useOwnerBranchFilter();
+  const ownerBranchId =
+    isOwner && ownerBranchFilter !== ALL_BRANCHES_VALUE ? ownerBranchFilter : undefined;
+
+  const { onResetPage } = table;
+  const handleBranchChange = useCallback(
+    (nextBranchId) => {
+      onResetPage();
+      onBranchChange(nextBranchId);
+    },
+    [onBranchChange, onResetPage]
+  );
 
   const filters = useSetState({ search: '', status: 'all' });
   const keyword = useDebounce(filters.state.search, 500);
@@ -80,6 +99,7 @@ export function MemberListView() {
       limit: table.rowsPerPage,
       ...(status && status !== 'all' ? { status } : {}),
       ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
+      ...(ownerBranchId ? { branchId: ownerBranchId } : {}),
     },
     { skip: !organizationId }
   );
@@ -133,6 +153,9 @@ export function MemberListView() {
           { name: 'Members' },
           ...(orgName ? [{ name: orgName }] : []),
         ]}
+        action={
+          isOwner && <OwnerBranchSelect value={ownerBranchFilter} onChange={handleBranchChange} />
+        }
         sx={{ mb: { xs: 3, md: 5 } }}
       />
 

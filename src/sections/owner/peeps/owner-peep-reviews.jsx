@@ -1,55 +1,81 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Box from '@mui/material/Box';
+import Avatar from '@mui/material/Avatar';
 import Card from '@mui/material/Card';
+import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
-import MenuItem from '@mui/material/MenuItem';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 
 import { CONFIG } from 'src/config-global';
+import { fDate } from 'src/utils/format-time';
+import { useCurrentOrganization } from 'src/hooks/use-current-organization';
+import { useGetResidentsQuery } from 'src/store/Reducer/residents-api';
 
 import { Label } from 'src/components/label';
+import { TableNoData, TablePaginationCustom, useTable } from 'src/components/table';
 
 import { getPeepLevelMeta } from 'src/sections/peep-records/mocks/data';
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
+import { ALL_BRANCHES_VALUE } from 'src/sections/branch/owner-branch-select';
 
-import { PEEP_REVIEW_ROWS, PEEP_REVIEW_STATUS } from './peeps-mock-data';
+import { OwnerTableRowSkeleton } from '../owner-table-row-skeleton';
 
 // ----------------------------------------------------------------------
 // Owner dashboard → "PEEPs" workspace tab.
-// MOCK DATA ONLY (see ./peeps-mock-data.js). The site filter and Collapse work locally.
+// Data: GET /admin/residents (rows) + meta.peepCounts (cards). See residents-api.js.
+// Site: follows the dashboard header's Site filter.
 // ----------------------------------------------------------------------
 
-const ALL_SITES = 'all';
+// `peep.reviewStatus` from the API: "inDate" seen; anything else counts as due / out of date
+// (matches meta.peepCounts { inDate, due }).
+function getReviewStatus(reviewStatus) {
+  if (!reviewStatus) return null;
+  if (reviewStatus === 'inDate') return { label: 'In date', color: 'success' };
+  return { label: 'Review due / out of date', color: 'error' };
+}
 
-export function OwnerPeepReviews({ sx }) {
+// `branchId`: the dashboard header's Site filter ('all' = every site).
+export function OwnerPeepReviews({ branchId = ALL_BRANCHES_VALUE, sx }) {
   const [open, setOpen] = useState(true);
-  const [site, setSite] = useState(ALL_SITES);
+  const { organizationId } = useCurrentOrganization();
+  const table = useTable({ defaultDense: true, defaultRowsPerPage: 10 });
 
-  const sites = useMemo(() => [...new Set(PEEP_REVIEW_ROWS.map((row) => row.site))], []);
+  // A new site starts again from page 1.
+  const { onResetPage } = table;
+  useEffect(() => {
+    onResetPage();
+  }, [branchId, onResetPage]);
 
-  const rows = useMemo(
-    () => (site === ALL_SITES ? PEEP_REVIEW_ROWS : PEEP_REVIEW_ROWS.filter((r) => r.site === site)),
-    [site]
+  // currentData: only the response for the current site/page, never the previous site's.
+  const { currentData: data, isLoading, isFetching, isError, error } = useGetResidentsQuery(
+    {
+      organizationId,
+      page: table.page + 1,
+      limit: table.rowsPerPage,
+      ...(branchId && branchId !== ALL_BRANCHES_VALUE ? { branchId } : {}),
+    },
+    { skip: !organizationId }
   );
 
-  const summary = useMemo(() => {
-    const inDate = rows.filter((row) => row.status === 'inDate').length;
-    return [
-      { label: 'Residents with PEEP', value: rows.length, icon: 'ic-users', color: 'primary' },
-      { label: 'In date', value: inDate, icon: 'ic-check', color: 'success' },
-      { label: 'Out of date / due', value: rows.length - inDate, icon: 'ic-clock', color: 'error' },
-    ];
-  }, [rows]);
+  const rows = data?.data ?? [];
+  const meta = data?.meta ?? {};
+  const peepCounts = meta.peepCounts ?? {};
+  const loading = !organizationId || isLoading || isFetching;
+
+  const summary = [
+    { label: 'Residents with PEEP', value: peepCounts.withPeep ?? 0, icon: 'ic-users', color: 'primary' },
+    { label: 'In date', value: peepCounts.inDate ?? 0, icon: 'ic-check', color: 'success' },
+    { label: 'Out of date / due', value: peepCounts.due ?? 0, icon: 'ic-clock', color: 'error' },
+  ];
 
   return (
     <Card sx={{ p: { xs: 2, md: 3 }, ...sx }}>
@@ -72,17 +98,14 @@ export function OwnerPeepReviews({ sx }) {
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1} alignItems="center">
-          <MockTag />
-          <Button
-            size="small"
-            variant="outlined"
-            color="inherit"
-            onClick={() => setOpen((prev) => !prev)}
-          >
-            {open ? 'Collapse' : 'Expand'}
-          </Button>
-        </Stack>
+        <Button
+          size="small"
+          variant="outlined"
+          color="inherit"
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          {open ? 'Collapse' : 'Expand'}
+        </Button>
       </Stack>
 
       <Collapse in={open} unmountOnExit>
@@ -102,26 +125,17 @@ export function OwnerPeepReviews({ sx }) {
                 total={item.value}
                 color={item.color}
                 icon={`${CONFIG.site.basePath}/assets/icons/navbar/${item.icon}.svg`}
+                loading={loading}
                 sx={{ width: 1 }}
               />
             ))}
           </Box>
 
-          <TextField
-            select
-            size="small"
-            label="Site"
-            value={site}
-            onChange={(event) => setSite(event.target.value)}
-            sx={{ maxWidth: { md: 280 } }}
-          >
-            <MenuItem value={ALL_SITES}>All sites</MenuItem>
-            {sites.map((item) => (
-              <MenuItem key={item} value={item}>
-                {item}
-              </MenuItem>
-            ))}
-          </TextField>
+          {isError && (
+            <Alert severity="error">
+              {error?.data?.message || error?.error || 'Unable to load residents.'}
+            </Alert>
+          )}
 
           <TableContainer
             sx={{
@@ -142,54 +156,88 @@ export function OwnerPeepReviews({ sx }) {
               </TableHead>
 
               <TableBody>
-                {rows.map((row) => {
-                  const level = getPeepLevelMeta(row.peepLevel);
-                  const status = PEEP_REVIEW_STATUS[row.status];
+                {loading ? (
+                  <OwnerTableRowSkeleton
+                    rowCount={table.rowsPerPage}
+                    cells={['text', 'chip', 'text', 'text', 'chip']}
+                  />
+                ) : (
+                  <>
+                    {rows.map((row) => {
+                      const peep = row.peep || {};
+                      const level = peep.level ? getPeepLevelMeta(peep.level) : null;
+                      const status = getReviewStatus(peep.reviewStatus);
 
-                  return (
-                    <TableRow key={row.id} hover>
-                      <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                        {row.resident}
-                      </TableCell>
-                      <TableCell sx={{ color: 'text.secondary' }}>{row.site}</TableCell>
-                      <TableCell>
-                        <Label variant="soft" color={level.color}>
-                          {level.label}
-                        </Label>
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.lastReviewed}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.reviewDue}</TableCell>
-                      <TableCell>
-                        <Label variant="soft" color={status.color}>
-                          {status.label}
-                        </Label>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                      return (
+                        <TableRow key={row._id} hover>
+                          {/* Resident: photo, name and email, as in the residents table */}
+                          <TableCell>
+                            <Stack direction="row" spacing={2} alignItems="center">
+                              <Avatar
+                                alt={row.name}
+                                src={row.photoUrl || row.image}
+                                sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
+                              >
+                                {row.name?.charAt(0)}
+                              </Avatar>
+                              <Stack sx={{ typography: 'body2', minWidth: 0 }}>
+                                <Box sx={{ fontWeight: 600, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
+                                  {row.name || '—'}
+                                </Box>
+                                <Box sx={{ color: 'text.secondary', typography: 'caption' }}>
+                                  {row.email || '—'}
+                                </Box>
+                              </Stack>
+                            </Stack>
+                          </TableCell>
+                          <TableCell sx={{ color: 'text.secondary', textTransform: 'capitalize' }}>
+                            {row.branch?.name || '—'}
+                          </TableCell>
+                          <TableCell>
+                            {level ? (
+                              <Label variant="soft" color={level.color}>
+                                {level.label}
+                              </Label>
+                            ) : (
+                              '—'
+                            )}
+                          </TableCell>
+                          {/* Not in the list response yet (only on GET /admin/residents/:id). */}
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            {peep.lastReviewedAt ? fDate(peep.lastReviewedAt) : '—'}
+                          </TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            {peep.reviewDueAt ? fDate(peep.reviewDueAt) : '—'}
+                          </TableCell>
+                          <TableCell>
+                            {status ? (
+                              <Label variant="soft" color={status.color}>
+                                {status.label}
+                              </Label>
+                            ) : (
+                              '—'
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
 
-                {!rows.length && (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                      No residents match this site.
-                    </TableCell>
-                  </TableRow>
+                    <TableNoData notFound={!rows.length} />
+                  </>
                 )}
               </TableBody>
             </Table>
           </TableContainer>
+
+          <TablePaginationCustom
+            page={table.page}
+            count={meta.totalRecords ?? 0}
+            rowsPerPage={table.rowsPerPage}
+            onPageChange={table.onChangePage}
+            onRowsPerPageChange={table.onChangeRowsPerPage}
+          />
         </Stack>
       </Collapse>
     </Card>
-  );
-}
-
-// ----------------------------------------------------------------------
-
-function MockTag() {
-  return (
-    <Label variant="soft" color="warning" sx={{ height: 20, px: 0.75, fontSize: 10, flexShrink: 0 }}>
-      Mock data
-    </Label>
   );
 }

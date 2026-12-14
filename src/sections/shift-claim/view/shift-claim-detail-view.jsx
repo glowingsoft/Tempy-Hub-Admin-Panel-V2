@@ -27,7 +27,7 @@ import { getShiftClaimStatusMeta } from '../mocks/data';
 import { ShiftClaimActionDialog } from '../shift-claim-action-dialog';
 import { ShiftClaimDetailSkeleton } from '../shift-claim-detail-skeleton';
 import { useShiftClaimActions } from '../use-shift-claim-actions';
-import { getShiftClaimStaffName } from '../utils';
+import { getShiftClaimStaffName, isExpiredPendingClaim } from '../utils';
 
 // ----------------------------------------------------------------------
 
@@ -106,7 +106,8 @@ export function ShiftClaimDetailView() {
 
   const status = getShiftClaimStatusMeta(claim.status);
   const shiftStatus = getShiftClaimStatusMeta(claim.shift?.status);
-  const canApprove = claim.status === 'open' || claim.status === 'pending';
+  const isExpired = isExpiredPendingClaim(claim);
+  const canApprove = (claim.status === 'open' || claim.status === 'pending') && !isExpired;
   const staffName = getShiftClaimStaffName(claim);
   const staffEmail = displayEmail(claim.staff);
   const employeeCode = claim.staff?.employeeCode || '';
@@ -178,7 +179,7 @@ export function ShiftClaimDetailView() {
 
             <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1} sx={{ mt: 1.25 }}>
               <Label variant="soft" color={status.color} sx={{ textTransform: 'capitalize' }}>
-                {status.label}
+                {isExpired ? `${status.label} (expired)` : status.label}
               </Label>
               {claim.shift?.status && (
                 <Label variant="soft" color={shiftStatus.color} sx={{ textTransform: 'capitalize' }}>

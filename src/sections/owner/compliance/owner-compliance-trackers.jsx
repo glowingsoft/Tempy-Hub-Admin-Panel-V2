@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Link from '@mui/material/Link';
+import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
+import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 import MenuItem from '@mui/material/MenuItem';
 import TableRow from '@mui/material/TableRow';
+import Skeleton from '@mui/material/Skeleton';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
@@ -18,34 +22,47 @@ import LinearProgress from '@mui/material/LinearProgress';
 import TableContainer from '@mui/material/TableContainer';
 
 import { CONFIG } from 'src/config-global';
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+import { useDebounce } from 'src/hooks/use-debounce';
+import { useCurrentOrganization } from 'src/hooks/use-current-organization';
+import { useGetOrganizationComplianceTrackersQuery } from 'src/store/Reducer/organizations-api';
 
 import { Label } from 'src/components/label';
+import { TableNoData, TablePaginationCustom, useTable } from 'src/components/table';
 
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
 
+import { OwnerTableRowSkeleton } from '../owner-table-row-skeleton';
+
 import {
+  TRACKER_CARDS,
   TRACKER_STATUS,
   REQUIREMENT_ROLES,
-  COMPLIANCE_SUMMARY,
-  STAFF_TRACKER_ROWS,
-  COMPLIANCE_TRACKERS,
   TRACKER_VIEW_OPTIONS,
   REQUIREMENT_DEPARTMENTS,
-  COMPLETION_BY_DEPARTMENT,
 } from './compliance-mock-data';
 
 // ----------------------------------------------------------------------
 // Owner dashboard → "Compliance trackers" workspace tab.
-// MOCK DATA ONLY (see ./compliance-mock-data.js). Filters and Collapse work locally;
-// Print / Bulk upload / Preview / "Open … tracker" are static until the API exists.
+// Data: GET /admin/organizations/:id/dashboard/compliance-trackers (see organizations-api.js).
+// Print / Bulk upload buttons are static (no endpoint yet).
 // ----------------------------------------------------------------------
 
 const TRACKER_COLUMNS = [
   { key: 'supervision', label: 'Supervision' },
   { key: 'appraisal', label: 'Appraisal' },
-  { key: 'competencies', label: 'Competencies' },
+  { key: 'competency', label: 'Competencies' },
   { key: 'training', label: 'Training record' },
 ];
+
+// Owner page for each tracker card's "Open … tracker" link.
+const TRACKER_LINKS = {
+  supervision: paths.owner.supervision,
+  appraisal: paths.owner.appraisal,
+  competency: paths.owner.teamCompliance,
+  training: paths.owner.training,
+};
 
 const ALL_DEPARTMENTS = 'all';
 
@@ -57,9 +74,15 @@ const tileSx = {
   bgcolor: 'background.paper',
 };
 
+const formatPercent = (value) => `${Number.isFinite(Number(value)) ? Number(value) : 0}%`;
+
 // ----------------------------------------------------------------------
 
-export function OwnerComplianceTrackers({ sx }) {
+// `period`: thisWeek | thisMonth | thisQuarter. `branchId`: dashboard Site filter ('all' = no filter).
+export function OwnerComplianceTrackers({ period = 'thisWeek', branchId, sx }) {
+  const { organizationId } = useCurrentOrganization();
+  const table = useTable({ defaultDense: true, defaultRowsPerPage: 10 });
+
   const [open, setOpen] = useState({
     workspace: true,
     byTracker: true,
@@ -67,8 +90,63 @@ export function OwnerComplianceTrackers({ sx }) {
     staff: true,
     requirement: true,
   });
-
   const toggle = (key) => () => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const [department, setDepartment] = useState(ALL_DEPARTMENTS);
+  const [search, setSearch] = useState('');
+  const keyword = useDebounce(search, 400).trim();
+
+  // A department belongs to the previous site's breakdown: reset it when the site changes.
+  useEffect(() => {
+    setDepartment(ALL_DEPARTMENTS);
+  }, [branchId]);
+
+  // Any scope change starts the staff table again from page 1.
+  const { onResetPage } = table;
+  useEffect(() => {
+    onResetPage();
+  }, [period, branchId, department, keyword, onResetPage]);
+
+  // currentData: only the response for the current site/period/filters, never stale data.
+  const {
+    currentData: data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+  } = useGetOrganizationComplianceTrackersQuery(
+    {
+      organizationId,
+      period,
+      branchId,
+      ...(department !== ALL_DEPARTMENTS ? { departmentId: department } : {}),
+      ...(keyword ? { keyword } : {}),
+      page: table.page + 1,
+      limit: table.rowsPerPage,
+    },
+    { skip: !organizationId }
+  );
+
+  const loading = !organizationId || isLoading || isFetching;
+  const result = data?.data ?? {};
+  const meta = data?.meta ?? {};
+  const summary = result.summary ?? {};
+  const trackers = result.trackers ?? {};
+
+  // Department filter options: taken from the unfiltered department breakdown, so the
+  // list stays complete while one department is selected.
+  const [departmentOptions, setDepartmentOptions] = useState([]);
+  useEffect(() => {
+    if (department !== ALL_DEPARTMENTS || !Array.isArray(result.completionByDepartment)) return;
+    setDepartmentOptions(result.completionByDepartment.filter((item) => item.departmentId));
+  }, [department, result.completionByDepartment]);
+
+  const summaryCards = [
+    { label: 'Staff in tracker', value: summary.staffInTracker ?? 0, icon: 'ic-users', color: 'primary' },
+    { label: 'Overall due-item completion', value: formatPercent(summary.overallPercent), icon: 'ic-compliance', color: 'success' },
+    { label: 'Overdue staff items', value: summary.overdueItems ?? 0, icon: 'ic-clock', color: 'error' },
+    { label: 'Not yet due', value: summary.notYetDue ?? 0, icon: 'ic-calendar', color: 'info' },
+  ];
 
   return (
     <Card sx={{ p: { xs: 2, md: 3 }, ...sx }}>
@@ -79,26 +157,30 @@ export function OwnerComplianceTrackers({ sx }) {
         open={open.workspace}
         onToggle={toggle('workspace')}
         actions={
-          <>
-            <Button variant="outlined" color="inherit">
-              Print tracker / Save as PDF
-            </Button>
-            <MockTag />
-          </>
+          <Button variant="outlined" color="inherit">
+            Print tracker / Save as PDF
+          </Button>
         }
       />
 
       <Collapse in={open.workspace} unmountOnExit>
         <Stack spacing={2.5} sx={{ mt: 2.5 }}>
+          {isError && (
+            <Alert severity="error">
+              {error?.data?.message || error?.error || 'Unable to load compliance trackers.'}
+            </Alert>
+          )}
+
           {/* Summary cards: same shared card as the rest of the dashboards */}
           <Box sx={gridSx}>
-            {COMPLIANCE_SUMMARY.map((item) => (
+            {summaryCards.map((item) => (
               <CourseWidgetSummary
                 key={item.label}
                 title={item.label}
                 total={item.value}
                 color={item.color}
                 icon={`${CONFIG.site.basePath}/assets/icons/navbar/${item.icon}.svg`}
+                loading={loading}
                 sx={{ width: 1 }}
               />
             ))}
@@ -106,25 +188,29 @@ export function OwnerComplianceTrackers({ sx }) {
 
           {/* One card per separately managed tracker */}
           <Box sx={gridSx}>
-            {COMPLIANCE_TRACKERS.map((tracker) => (
+            {TRACKER_CARDS.map((tracker) => (
               <Stack key={tracker.key} spacing={0.5} sx={tileSx}>
-                <Typography variant="subtitle2">{tracker.title}</Typography>
+                <Typography variant="subtitle2">
+                  {trackers[tracker.key]?.label || tracker.title}
+                </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                   {tracker.description}
                 </Typography>
                 <Typography variant="h4" component="div" sx={{ ...metricSx, pt: 1 }}>
-                  {tracker.value}%
+                  {loading ? <Skeleton width={80} /> : formatPercent(trackers[tracker.key]?.percent)}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  {tracker.caption}
+                  Staff current in this period
                 </Typography>
-                {/* Static for now: tracker pages to be linked later. */}
-                <Typography
+                <Link
+                  component={RouterLink}
+                  href={TRACKER_LINKS[tracker.key]}
                   variant="caption"
-                  sx={{ color: 'primary.main', fontWeight: 700, pt: 0.5 }}
+                  underline="hover"
+                  sx={{ fontWeight: 700, pt: 0.5 }}
                 >
                   {tracker.linkLabel} →
-                </Typography>
+                </Link>
               </Stack>
             ))}
           </Box>
@@ -140,19 +226,19 @@ export function OwnerComplianceTrackers({ sx }) {
             <Box sx={{ ...tileSx, p: 2.5 }}>
               <SectionHeader
                 title="Completion by tracker"
-                subtitle="Share of requirements due that are complete · sample percentages"
+                subtitle="Share of requirements due that are complete"
                 open={open.byTracker}
                 onToggle={toggle('byTracker')}
               />
               <Collapse in={open.byTracker}>
                 <Stack spacing={1.5} sx={{ mt: 2.5 }}>
-                  {COMPLIANCE_TRACKERS.map((tracker) => (
-                    <ProgressRow
-                      key={tracker.key}
-                      label={tracker.title === 'Training record' ? 'Training' : tracker.title}
-                      value={tracker.value}
-                    />
-                  ))}
+                  {loading ? (
+                    <ProgressSkeleton rows={4} />
+                  ) : (
+                    (result.completionByTracker ?? []).map((item) => (
+                      <ProgressRow key={item.key} label={item.label} value={item.percent} />
+                    ))
+                  )}
                 </Stack>
               </Collapse>
             </Box>
@@ -160,32 +246,49 @@ export function OwnerComplianceTrackers({ sx }) {
             <Box sx={{ ...tileSx, p: 2.5 }}>
               <SectionHeader
                 title="Completion by department"
-                subtitle="Department rate and number of staff in scope · sample"
+                subtitle="Department rate and number of staff in scope"
                 open={open.byDepartment}
                 onToggle={toggle('byDepartment')}
               />
               <Collapse in={open.byDepartment}>
                 <Stack spacing={1.5} sx={{ mt: 2.5 }}>
-                  {COMPLETION_BY_DEPARTMENT.map((item) => (
-                    <ProgressRow key={item.label} label={item.label} value={item.value} />
-                  ))}
+                  {loading ? (
+                    <ProgressSkeleton rows={4} />
+                  ) : (result.completionByDepartment ?? []).length ? (
+                    result.completionByDepartment.map((item) => (
+                      <ProgressRow
+                        key={item.departmentId || item.name}
+                        label={item.name || '—'}
+                        caption={`${item.staffCount ?? 0} staff`}
+                        value={item.percent}
+                      />
+                    ))
+                  ) : (
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      No departments in scope.
+                    </Typography>
+                  )}
                   <Typography variant="caption" sx={{ color: 'text.secondary', pt: 0.5 }}>
-                    Show the eligible staff count next to each rate in live reporting. Small
-                    departments should be displayed with a count and interpreted carefully.
+                    Small departments should be interpreted carefully.
                   </Typography>
                 </Stack>
               </Collapse>
             </Box>
           </Box>
 
-          <StaffTracker open={open.staff} onToggle={toggle('staff')} />
-
-          <Note>
-            <strong>Score definition:</strong> completed requirements due ÷ total requirements due
-            for that staff member or department. &quot;Not yet due&quot; is reported separately and
-            excluded. Display the denominator (for example, 6 of 8 due) and allow managers to drill
-            into the underlying record; do not make a blended score hide an overdue mandatory item.
-          </Note>
+          <StaffTracker
+            open={open.staff}
+            onToggle={toggle('staff')}
+            rows={result.staff ?? []}
+            departmentOptions={departmentOptions}
+            department={department}
+            onDepartmentChange={setDepartment}
+            search={search}
+            onSearchChange={setSearch}
+            loading={loading}
+            table={table}
+            totalRecords={meta.totalRecords ?? 0}
+          />
 
           <RequirementSetup open={open.requirement} onToggle={toggle('requirement')} />
         </Stack>
@@ -196,32 +299,30 @@ export function OwnerComplianceTrackers({ sx }) {
 
 // ----------------------------------------------------------------------
 
-function StaffTracker({ open, onToggle }) {
-  const [department, setDepartment] = useState(ALL_DEPARTMENTS);
-  const [search, setSearch] = useState('');
+function StaffTracker({
+  open,
+  onToggle,
+  rows,
+  departmentOptions,
+  department,
+  onDepartmentChange,
+  search,
+  onSearchChange,
+  loading,
+  table,
+  totalRecords,
+}) {
   const [trackerView, setTrackerView] = useState('all');
-
-  const departments = useMemo(
-    () => [...new Set(STAFF_TRACKER_ROWS.map((row) => row.department))],
-    []
-  );
-
-  const rows = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return STAFF_TRACKER_ROWS.filter((row) => {
-      if (department !== ALL_DEPARTMENTS && row.department !== department) return false;
-      if (!query) return true;
-      return [row.name, row.role, row.department].some((text) =>
-        text.toLowerCase().includes(query)
-      );
-    });
-  }, [department, search]);
 
   const columns =
     trackerView === 'all'
       ? TRACKER_COLUMNS
       : TRACKER_COLUMNS.filter((column) => column.key === trackerView);
+
+  const handleDepartmentChange = useCallback(
+    (event) => onDepartmentChange(event.target.value),
+    [onDepartmentChange]
+  );
 
   return (
     <Box>
@@ -254,13 +355,13 @@ function StaffTracker({ open, onToggle }) {
             size="small"
             label="Department"
             value={department}
-            onChange={(event) => setDepartment(event.target.value)}
+            onChange={handleDepartmentChange}
             sx={{ minWidth: { md: 200 } }}
           >
             <MenuItem value={ALL_DEPARTMENTS}>All departments</MenuItem>
-            {departments.map((item) => (
-              <MenuItem key={item} value={item}>
-                {item}
+            {departmentOptions.map((item) => (
+              <MenuItem key={item.departmentId} value={item.departmentId} sx={{ textTransform: 'capitalize' }}>
+                {item.name}
               </MenuItem>
             ))}
           </TextField>
@@ -268,9 +369,9 @@ function StaffTracker({ open, onToggle }) {
           <TextField
             size="small"
             label="Search staff"
-            placeholder="Name or role"
+            placeholder="Name or email"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => onSearchChange(event.target.value)}
             sx={{ minWidth: { md: 200 } }}
           />
 
@@ -288,11 +389,6 @@ function StaffTracker({ open, onToggle }) {
               </MenuItem>
             ))}
           </TextField>
-
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Illustrative 22-person tracker · {STAFF_TRACKER_ROWS.length} anonymised example rows
-            shown here.
-          </Typography>
         </Stack>
 
         <TableContainer
@@ -314,35 +410,63 @@ function StaffTracker({ open, onToggle }) {
             </TableHead>
 
             <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.id} hover>
-                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{row.name}</TableCell>
-                  <TableCell sx={{ color: 'text.secondary' }}>
-                    {row.department} · {row.role}
-                  </TableCell>
-                  {columns.map((column) => (
-                    <TableCell key={column.key}>
-                      <StatusLabel status={row[column.key]} />
-                    </TableCell>
+              {loading ? (
+                <OwnerTableRowSkeleton
+                  rowCount={table.rowsPerPage}
+                  cells={['text', ...columns.map(() => 'chip'), 'short']}
+                />
+              ) : (
+                <>
+                  {rows.map((row) => (
+                    <TableRow key={row.staffId} hover>
+                      {/* Staff member: photo, name and email, as in the residents table */}
+                      <TableCell>
+                        <Stack direction="row" spacing={2} alignItems="center">
+                          <Avatar
+                            alt={row.name}
+                            src={row.photoUrl}
+                            sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
+                          >
+                            {row.name?.charAt(0)}
+                          </Avatar>
+                          <Stack sx={{ typography: 'body2', minWidth: 0 }}>
+                            <Box sx={{ fontWeight: 600, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
+                              {row.name?.trim() || '—'}
+                            </Box>
+                            <Box sx={{ color: 'text.secondary', typography: 'caption' }}>
+                              {row.email || '—'}
+                            </Box>
+                          </Stack>
+                        </Stack>
+                      </TableCell>
+                      <TableCell sx={{ color: 'text.secondary', textTransform: 'capitalize' }}>
+                        {[row.department, row.jobTitle].filter(Boolean).join(' · ') || '—'}
+                      </TableCell>
+                      {columns.map((column) => (
+                        <TableCell key={column.key}>
+                          <StatusLabel status={row[column.key]?.label} />
+                        </TableCell>
+                      ))}
+                      <TableCell sx={{ fontWeight: 700 }}>
+                        {formatPercent(row.individualPercent)}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                  <TableCell sx={{ fontWeight: 700 }}>{row.individual}%</TableCell>
-                </TableRow>
-              ))}
 
-              {!rows.length && (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length + 3}
-                    align="center"
-                    sx={{ py: 4, color: 'text.secondary' }}
-                  >
-                    No staff match these filters.
-                  </TableCell>
-                </TableRow>
+                  <TableNoData notFound={!rows.length} />
+                </>
               )}
             </TableBody>
           </Table>
         </TableContainer>
+
+        <TablePaginationCustom
+          page={table.page}
+          count={totalRecords}
+          rowsPerPage={table.rowsPerPage}
+          onPageChange={table.onChangePage}
+          onRowsPerPageChange={table.onChangeRowsPerPage}
+        />
       </Collapse>
     </Box>
   );
@@ -464,57 +588,58 @@ function SectionHeader({ overline, title, subtitle, actions, open, onToggle }) {
   );
 }
 
-function ProgressRow({ label, value }) {
+function ProgressRow({ label, caption, value }) {
+  const percent = Math.max(0, Math.min(100, Number(value) || 0));
+
   return (
     <Stack direction="row" spacing={2} alignItems="center">
-      <Typography variant="caption" noWrap sx={{ width: 140, flexShrink: 0, color: 'text.secondary' }}>
-        {label}
-      </Typography>
+      <Box sx={{ width: 160, flexShrink: 0, minWidth: 0 }}>
+        <Typography
+          variant="caption"
+          noWrap
+          component="div"
+          sx={{ color: 'text.secondary', textTransform: 'capitalize' }}
+        >
+          {label}
+        </Typography>
+        {caption && (
+          <Typography variant="caption" component="div" sx={{ color: 'text.disabled', fontSize: 11 }}>
+            {caption}
+          </Typography>
+        )}
+      </Box>
       <LinearProgress
         variant="determinate"
-        value={value}
+        value={percent}
         sx={{ flexGrow: 1, height: 8, borderRadius: 1 }}
       />
       <Typography variant="caption" sx={{ width: 36, textAlign: 'right', fontWeight: 700 }}>
-        {value}%
+        {percent}%
       </Typography>
     </Stack>
   );
 }
 
+// Shaped like ProgressRow: label, bar, percentage.
+function ProgressSkeleton({ rows }) {
+  return [...Array(rows)].map((_, index) => (
+    <Stack key={index} direction="row" spacing={2} alignItems="center">
+      <Skeleton variant="text" width={160} sx={{ flexShrink: 0, fontSize: '0.75rem' }} />
+      <Skeleton variant="rounded" height={8} sx={{ flexGrow: 1, borderRadius: 1 }} />
+      <Skeleton variant="text" width={36} sx={{ fontSize: '0.75rem' }} />
+    </Stack>
+  ));
+}
+
 function StatusLabel({ status }) {
-  const config = TRACKER_STATUS[status] ?? TRACKER_STATUS.notYetDue;
+  if (!status) return '—';
+  const config = TRACKER_STATUS[status] ?? {
+    label: status.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()),
+    color: 'default',
+  };
   return (
     <Label variant="soft" color={config.color}>
       {config.label}
-    </Label>
-  );
-}
-
-function Note({ children }) {
-  return (
-    <Typography
-      variant="caption"
-      component="div"
-      sx={{
-        px: 2,
-        py: 1.5,
-        borderRadius: 1,
-        color: 'text.secondary',
-        bgcolor: 'background.neutral',
-        borderLeft: (theme) => `3px solid ${theme.vars.palette.primary.main}`,
-        '& strong': { color: 'text.primary' },
-      }}
-    >
-      {children}
-    </Typography>
-  );
-}
-
-function MockTag() {
-  return (
-    <Label variant="soft" color="warning" sx={{ height: 20, px: 0.75, fontSize: 10, flexShrink: 0 }}>
-      Mock data
     </Label>
   );
 }
