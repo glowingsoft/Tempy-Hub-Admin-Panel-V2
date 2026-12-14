@@ -121,6 +121,27 @@ export const authApi = createApi({
       transformResponse: (res) => res?.data ?? res,
     }),
 
+    // Get visitor account invitation details by token (GET /auth/visitor-account-invitations/:token)
+    //   response: { name, email, organizationName, expiresAt, ... }
+    getVisitorAccountInvitationByToken: builder.query({
+      query: (token) => ({
+        url: API_ROUTES.AUTH.VISITOR_ACCOUNT_INVITATION_BY_TOKEN(token),
+        method: "GET",
+      }),
+      transformResponse: (res) => res?.data ?? res,
+    }),
+
+    // Accept visitor account invitation and set password
+    // (POST /auth/visitor-account-invitations/:token/accept, body { name, password })
+    acceptVisitorAccountInvitation: builder.mutation({
+      query: ({ token, ...body }) => ({
+        url: API_ROUTES.AUTH.ACCEPT_VISITOR_ACCOUNT_INVITATION(token),
+        method: "POST",
+        body,
+      }),
+      transformResponse: (res) => res?.data ?? res,
+    }),
+
     // Get family invitation details by inviteToken (GET /auth/family-invitations/:token)
     getFamilyInvitationByToken: builder.query({
       query: (token) => ({
@@ -188,6 +209,8 @@ export const {
   useAdminLoginMutation,
   useGetInvitationByTokenQuery,
   useAcceptInvitationMutation,
+  useGetVisitorAccountInvitationByTokenQuery,
+  useAcceptVisitorAccountInvitationMutation,
   useGetFamilyInvitationByTokenQuery,
   useAcceptFamilyInvitationMutation,
   useResendOtpEmailMutation,

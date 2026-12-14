@@ -20,6 +20,8 @@ import { toast } from 'src/components/snackbar';
 import {
   useGetInvitationByTokenQuery,
   useAcceptInvitationMutation,
+  useGetVisitorAccountInvitationByTokenQuery,
+  useAcceptVisitorAccountInvitationMutation,
 } from 'src/store/Reducer/auth';
 
 import { JwtUpdatePasswordView } from './jwt-update-password-view';
@@ -45,6 +47,11 @@ const ROLE_CONFIG = {
     loginPath: '/',
     loginButtonText: 'Continue to login',
   },
+  visitor: {
+    label: 'Visitor',
+    loginPath: '/',
+    loginButtonText: 'Continue to login',
+  },
 };
 
 function getRoleConfig(role) {
@@ -63,14 +70,20 @@ function getRoleConfig(role) {
 }
 
 // ----------------------------------------------------------------------
+// Shared by organization invites (/invite/:token) and visitor account invites
+// (/visitor-account-invite/:token, variant="visitor"). The variant only switches the API + role label.
 
-export function JwtInviteAcceptView() {
+export function JwtInviteAcceptView({ variant = 'organization' }) {
   const router = useRouter();
   const { token } = useParams();
 
+  const isVisitor = variant === 'visitor';
+  const cacheKey = `${isVisitor ? 'visitor_invite_accepted_' : 'invite_accepted_'}${token}`;
+  const resolveRoleConfig = (role) => (isVisitor ? ROLE_CONFIG.visitor : getRoleConfig(role));
+
   const [step, setStep] = useState(() => {
     if (typeof window !== 'undefined' && token) {
-      const cached = sessionStorage.getItem(`invite_accepted_${token}`);
+      const cached = sessionStorage.getItem(cacheKey);
       if (cached) return 'success';
     }
     return 'overview';
@@ -79,7 +92,7 @@ export function JwtInviteAcceptView() {
   const [savedInvitation, setSavedInvitation] = useState(() => {
     if (typeof window !== 'undefined' && token) {
       try {
-        const cached = sessionStorage.getItem(`invite_accepted_${token}`);
+        const cached = sessionStorage.getItem(cacheKey);
         if (cached) return JSON.parse(cached);
       } catch {
         // ignore
@@ -88,9 +101,15 @@ export function JwtInviteAcceptView() {
     return null;
   });
 
-  const { data: invitation, isLoading, isError, error } = useGetInvitationByTokenQuery(token, {
-    skip: !token || !!savedInvitation,
+  const orgInvitationQuery = useGetInvitationByTokenQuery(token, {
+    skip: isVisitor || !token || !!savedInvitation,
   });
+  const visitorInvitationQuery = useGetVisitorAccountInvitationByTokenQuery(token, {
+    skip: !isVisitor || !token || !!savedInvitation,
+  });
+  const { data: invitation, isLoading, isError, error } = isVisitor
+    ? visitorInvitationQuery
+    : orgInvitationQuery;
 
   useEffect(() => {
     if (invitation) {
@@ -100,7 +119,11 @@ export function JwtInviteAcceptView() {
 
   const displayInvitation = savedInvitation || invitation;
 
-  const [acceptInvitation, { isLoading: isSubmitting }] = useAcceptInvitationMutation();
+  const [acceptOrgInvitation, { isLoading: isOrgSubmitting }] = useAcceptInvitationMutation();
+  const [acceptVisitorInvitation, { isLoading: isVisitorSubmitting }] =
+    useAcceptVisitorAccountInvitationMutation();
+  const acceptInvitation = isVisitor ? acceptVisitorInvitation : acceptOrgInvitation;
+  const isSubmitting = isVisitor ? isVisitorSubmitting : isOrgSubmitting;
 
   const handleAcceptPassword = async (formData) => {
     try {
@@ -119,7 +142,7 @@ export function JwtInviteAcceptView() {
       }).unwrap();
 
       if (typeof window !== 'undefined' && token) {
-        sessionStorage.setItem(`invite_accepted_${token}`, JSON.stringify(payload));
+        sessionStorage.setItem(cacheKey, JSON.stringify(payload));
       }
 
       setSavedInvitation(payload);
@@ -143,7 +166,7 @@ export function JwtInviteAcceptView() {
   if (step === 'success') {
     const orgName = displayInvitation?.organizationName || 'your organization';
     const email = displayInvitation?.email || '';
-    const roleConfig = getRoleConfig(displayInvitation?.role);
+    const roleConfig = resolveRoleConfig(displayInvitation?.role);
     const loginUrl = `${roleConfig.loginPath}${
       email ? (roleConfig.loginPath.includes('?') ? '&' : '?') + `email=${encodeURIComponent(email)}` : ''
     }`;
@@ -252,7 +275,7 @@ export function JwtInviteAcceptView() {
             size="large"
             variant="contained"
             onClick={() => {
-              const roleConfig = getRoleConfig(displayInvitation?.role);
+              const roleConfig = resolveRoleConfig(displayInvitation?.role);
               router.push(roleConfig.loginPath);
             }}
             sx={{ mt: 2 }}
@@ -276,7 +299,7 @@ export function JwtInviteAcceptView() {
 
   // 4. Step 1: Overview & Organization Details
   if (step === 'overview') {
-    const roleConfig = getRoleConfig(displayInvitation?.role);
+    const roleConfig = resolveRoleConfig(displayInvitation?.role);
     const email = displayInvitation?.email || '';
     const loginUrl = `${roleConfig.loginPath}${
       email ? (roleConfig.loginPath.includes('?') ? '&' : '?') + `email=${encodeURIComponent(email)}` : ''

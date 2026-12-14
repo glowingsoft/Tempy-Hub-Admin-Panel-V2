@@ -18,6 +18,8 @@ export const API_ROUTES = {
         ACCEPT_INVITATION: (token) => `/auth/invitations/${token}/accept`,
         FAMILY_INVITATION_BY_TOKEN: (token) => `/auth/family-invitations/${token}`,
         ACCEPT_FAMILY_INVITATION: (token) => `/auth/family-invitations/${token}/accept`,
+        VISITOR_ACCOUNT_INVITATION_BY_TOKEN: (token) => `/auth/visitor-account-invitations/${token}`,
+        ACCEPT_VISITOR_ACCOUNT_INVITATION: (token) => `/auth/visitor-account-invitations/${token}/accept`,
     },
 
     WALLETS: '/wallets',

@@ -90,6 +90,28 @@ export function Router() {
       ),
     },
 
+    // Accept Visitor Account Invitation (acceptUrl: /visitor-account-invite/:token) — same page/flow as the organization invite
+    {
+      path: 'visitor-account-invite/:token',
+      element: (
+        <Suspense fallback={<SplashScreen />}>
+          <AuthCenteredLayout>
+            <InvitePage variant="visitor" />
+          </AuthCenteredLayout>
+        </Suspense>
+      ),
+    },
+    {
+      path: 'visitor-account-invite/:token/*',
+      element: (
+        <Suspense fallback={<SplashScreen />}>
+          <AuthCenteredLayout>
+            <InvitePage variant="visitor" />
+          </AuthCenteredLayout>
+        </Suspense>
+      ),
+    },
+
     // Dashboard
     ...dashboardRoutes,
 
