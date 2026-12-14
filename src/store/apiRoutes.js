@@ -109,6 +109,7 @@ export const API_ROUTES = {
         `/admin/organizations/${organizationId}/shift-claims/${claimId}`,
     SHIFT_CLAIM_BY_ID: (shiftClaimId) => `/admin/shift-claims/${shiftClaimId}`,
     SHIFT_CLAIM_APPROVE: (shiftClaimId) => `/admin/shift-claims/${shiftClaimId}/approve`,
+  SHIFT_CLAIM_REJECT: (shiftClaimId) => `/admin/shift-claims/${shiftClaimId}/reject`,
 
     // Leave requests / entitlements / approvals.
     STAFF_LEAVE_REQUESTS: '/app/leave-requests',

@@ -15,7 +15,7 @@ import { getShiftClaimStatusMeta, getShiftClaimVisibilityLabel } from './mocks/d
 
 // ----------------------------------------------------------------------
 
-export function ShiftClaimTableRow({ row, serialNumber, onApprove, onSendToTempy, tempyConnected }) {
+export function ShiftClaimTableRow({ row, serialNumber, onApprove, onReject, onSendToTempy, tempyConnected }) {
   const router = useRouter();
   const pathname = usePathname();
   const isLineManager = pathname.startsWith(paths.lineManager.root);
@@ -47,6 +47,17 @@ export function ShiftClaimTableRow({ row, serialNumber, onApprove, onSendToTempy
       onClick: (event) => {
         event.stopPropagation();
         onApprove(row);
+      },
+    },
+    {
+      key: 'reject',
+      icon: 'solar:close-circle-bold',
+      tooltip: 'Reject',
+      color: 'error',
+      hidden: !canApprove || !onReject,
+      onClick: (event) => {
+        event.stopPropagation();
+        onReject(row);
       },
     },
     {

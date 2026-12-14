@@ -88,7 +88,7 @@ export function ShiftClaimDetailView() {
     (typeof claim?.organizationId === 'object' ? claim?.organizationId?._id : claim?.organizationId) ||
     organizationId;
 
-  const { askApprove, confirmProps } = useShiftClaimActions({
+  const { askApprove, askReject, confirmProps } = useShiftClaimActions({
     organizationId: claimOrgId,
   });
 
@@ -125,14 +125,24 @@ export function ShiftClaimDetailView() {
         ]}
         action={
           canApproveClaims && canApprove && (
-            <Button
-              color="success"
-              variant="contained"
-              onClick={() => askApprove(claim)}
-              startIcon={<Iconify icon="solar:check-circle-bold" />}
-            >
-              Approve
-            </Button>
+            <Stack direction="row" spacing={1}>
+              <Button
+                color="error"
+                variant="outlined"
+                onClick={() => askReject(claim)}
+                startIcon={<Iconify icon="solar:close-circle-bold" />}
+              >
+                Reject
+              </Button>
+              <Button
+                color="success"
+                variant="contained"
+                onClick={() => askApprove(claim)}
+                startIcon={<Iconify icon="solar:check-circle-bold" />}
+              >
+                Approve
+              </Button>
+            </Stack>
           )
         }
         sx={{ mb: 3 }}

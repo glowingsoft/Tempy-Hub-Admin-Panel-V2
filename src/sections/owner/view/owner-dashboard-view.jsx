@@ -33,6 +33,8 @@ import { DashboardWidgetSkeleton } from '../dashboard-widget-skeleton';
 import { EmptyDashboardCard } from '../empty-dashboard-card';
 import { mapOwnerDashboard } from '../map-dashboard';
 import { OwnerResidentEvacuation } from '../owner-resident-evacuation';
+import { OwnerPeepReviews } from '../peeps/owner-peep-reviews';
+import { OwnerWorkspaceAreas } from '../workspace/owner-workspace-areas';
 import { OwnerComplianceTrackers } from '../compliance/owner-compliance-trackers';
 
 // ----------------------------------------------------------------------
@@ -55,12 +57,11 @@ const PERIOD_OPTIONS = [
   { value: 'quarter', label: 'This quarter' },
 ];
 
-// PEEPs and All workspace areas: no behaviour yet (shown, not selectable).
 const WORKSPACE_TABS = [
   { value: 'dashboard', label: 'Dashboard' },
   { value: 'compliance', label: 'Compliance trackers' },
-  { value: 'peeps', label: 'PEEPs', disabled: true },
-  { value: 'all', label: 'All workspace areas', disabled: true },
+  { value: 'peeps', label: 'PEEPs' },
+  { value: 'all', label: 'All workspace areas' },
 ];
 
 export function OwnerDashboardView() {
@@ -160,7 +161,7 @@ export function OwnerDashboardView() {
         </Stack>
       </Stack>
 
-      {/* Workspace tabs. PEEPs and All workspace areas are static for now. */}
+      {/* Workspace tabs. */}
       <Card
         sx={{
           mb: 3,
@@ -203,6 +204,10 @@ export function OwnerDashboardView() {
       </Card>
 
       {workspaceTab === 'compliance' && <OwnerComplianceTrackers />}
+
+      {workspaceTab === 'peeps' && <OwnerPeepReviews />}
+
+      {workspaceTab === 'all' && <OwnerWorkspaceAreas />}
 
       {workspaceTab === 'dashboard' && (
       <>

@@ -10,7 +10,8 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 // shifts flow (own slice, own tag). List is organization-scoped; read + approve
 // address a claim directly by its id.
 //
-// GET  /admin/organizations/:organizationId/shift-claims?page=1&limit=10
+// GET  /admin/organizations/:organizationId/shift-claims?page=1&limit=10&branchId=
+//   `branchId` (owner site filter) is only sent when a single site is selected.
 //   response:
 //   {
 //     "message": "string",
@@ -38,6 +39,11 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 // POST /admin/shift-claims/:shiftClaimId/approve
 //   -> { "message": "string", "data": ShiftClaim }
 //   TODO: confirm the approve response shape (assumed to return the updated claim).
+//
+// POST /admin/shift-claims/:shiftClaimId/reject
+//   body (optional): { "decisionNote": "string" }   // only sent when a reason is entered
+//   -> { "message": "string", "data": ShiftClaim }
+//   TODO: confirm the admin route accepts `decisionNote` (the app reject route documents it).
 // ----------------------------------------------------------------------
 
 const listTag = (organizationId) => ({ type: 'ShiftClaim', id: `LIST-${organizationId}` });
@@ -48,7 +54,7 @@ export const shiftClaimsApi = createApi({
   tagTypes: ['ShiftClaim'],
   endpoints: (builder) => ({
     getShiftClaims: builder.query({
-      query: ({ organizationId, page = 1, limit = 10, status, keyword }) => {
+      query: ({ organizationId, page = 1, limit = 10, status, keyword, branchId }) => {
         const trimmedKeyword = typeof keyword === 'string' ? keyword.trim() : '';
 
         return {
@@ -60,6 +66,7 @@ export const shiftClaimsApi = createApi({
             limit,
             ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
             ...(status && status !== 'all' ? { status } : {}),
+            ...(branchId && branchId !== 'all' ? { branchId } : {}),
           },
         };
       },
@@ -95,6 +102,20 @@ export const shiftClaimsApi = createApi({
         ...(organizationId ? [listTag(organizationId)] : []),
       ],
     }),
+
+    rejectShiftClaim: builder.mutation({
+      query: ({ shiftClaimId, organizationId, decisionNote }) => ({
+        url: API_ROUTES.SHIFT_CLAIM_REJECT(shiftClaimId),
+        method: 'POST',
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+        body: decisionNote ? { decisionNote } : undefined,
+      }),
+      transformResponse: (res) => res?.data ?? res,
+      invalidatesTags: (result, error, { shiftClaimId, organizationId }) => [
+        { type: 'ShiftClaim', id: shiftClaimId },
+        ...(organizationId ? [listTag(organizationId)] : []),
+      ],
+    }),
   }),
 });
 
@@ -102,4 +123,5 @@ export const {
   useGetShiftClaimsQuery,
   useGetShiftClaimQuery,
   useApproveShiftClaimMutation,
+  useRejectShiftClaimMutation,
 } = shiftClaimsApi;

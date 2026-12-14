@@ -31,6 +31,11 @@ import {
 
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useTempyConnection } from 'src/sections/tempy-connection/use-tempy-connection';
+import {
+  ALL_BRANCHES_VALUE,
+  useOwnerBranchFilter,
+  OwnerBranchFilterActions,
+} from 'src/sections/branch/owner-branch-select';
 import { useGetShiftClaimsQuery } from 'src/store/Reducer/shift-claims-api';
 
 import { SHIFT_CLAIM_STATUS_OPTIONS } from '../mocks/data';
@@ -55,7 +60,7 @@ const TABLE_HEAD = [
   { id: 'status', label: 'Status', width: 120, align: 'center' },
   { id: 'approvedBy', label: 'Approved By', minWidth: 150, align: 'center' },
   { id: 'createdAt', label: 'Created', width: 130 },
-  { id: 'actions', label: 'Actions', width: 90, align: 'center' },
+  { id: 'actions', label: 'Actions', width: 130, align: 'center' },
 ];
 
 const FILTER_FIELDS = [
@@ -79,6 +84,22 @@ export function ShiftClaimListView() {
   const trimmedKeyword = keyword.trim();
   const { status } = filters.state;
 
+  const pathname = usePathname();
+  const isLineManager = pathname.startsWith(paths.lineManager.root);
+  const isSiteManager = pathname.startsWith(paths.siteManager.root);
+  const isOwner = !isLineManager && !isSiteManager;
+
+  // Owner-only organisation-level site filter (site / line managers are already site-scoped).
+  const { branchId, onBranchChange } = useOwnerBranchFilter();
+
+  const handleBranchChange = useCallback(
+    (id) => {
+      table.onResetPage();
+      onBranchChange(id);
+    },
+    [onBranchChange, table]
+  );
+
   const { data, isLoading, isFetching, refetch } = useGetShiftClaimsQuery(
     {
       organizationId,
@@ -86,11 +107,12 @@ export function ShiftClaimListView() {
       limit: table.rowsPerPage,
       ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
       ...(status && status !== 'all' ? { status } : {}),
+      ...(isOwner && branchId && branchId !== ALL_BRANCHES_VALUE ? { branchId } : {}),
     },
     { skip: !organizationId }
   );
 
-  const { askApprove, confirmProps } = useShiftClaimActions({
+  const { askApprove, askReject, confirmProps } = useShiftClaimActions({
     organizationId,
     onChanged: refetch,
   });
@@ -148,9 +170,6 @@ export function ShiftClaimListView() {
     [filters, table]
   );
 
-  const pathname = usePathname();
-  const isLineManager = pathname.startsWith(paths.lineManager.root);
-  const isSiteManager = pathname.startsWith(paths.siteManager.root);
   const dashboardRoot = isLineManager
     ? paths.lineManager.root
     : isSiteManager
@@ -167,6 +186,11 @@ export function ShiftClaimListView() {
           { name: 'Shift Claims' },
           ...(orgName ? [{ name: orgName }] : []),
         ]}
+        action={
+          isOwner ? (
+            <OwnerBranchFilterActions value={branchId} onChange={handleBranchChange} />
+          ) : undefined
+        }
         sx={{ mb: { xs: 3, md: 5 } }}
       />
 
@@ -207,6 +231,7 @@ export function ShiftClaimListView() {
                         row={row}
                         serialNumber={table.page * table.rowsPerPage + index + 1}
                         onApprove={canApproveClaims ? askApprove : undefined}
+                        onReject={canApproveClaims ? askReject : undefined}
                         onSendToTempy={handleSendToTempy}
                         tempyConnected={tempyConnected}
                       />
