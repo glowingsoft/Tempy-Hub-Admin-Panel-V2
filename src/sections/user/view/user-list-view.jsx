@@ -468,16 +468,17 @@ export function UserListView() {
         action={
           currentTab === 'people' ? (
             <Stack direction={{ md: 'row', xs: 'column' }} spacing={1.5}>
-              <Button
+              <LoadingButton
                 variant="outlined"
                 color="primary"
                 startIcon={<Iconify icon="solar:export-bold" />}
                 onClick={handleExportCsv}
                 disabled={!organizationId || isExportingCsv}
                 loading={isExportingCsv}
+                loadingPosition="start"
               >
                 Export to CSV
-              </Button>
+              </LoadingButton>
               <Button
                 variant="contained"
                 color="primary"

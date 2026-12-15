@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Avatar from '@mui/material/Avatar';
@@ -20,6 +21,7 @@ import AvatarGroup from '@mui/material/AvatarGroup';
 import { useTheme } from '@mui/material/styles';
 
 import { fToNow } from 'src/utils/format-time';
+import { maxLine } from 'src/theme/styles';
 
 import { Iconify } from 'src/components/iconify';
 
@@ -63,6 +65,7 @@ export function CommunityWallPostCard({
   onRemove,
   onReactionToggle,
   onPreviewPhoto,
+  showReports = false,
   sx,
 }) {
   const theme = useTheme();
@@ -77,6 +80,9 @@ export function CommunityWallPostCard({
 
   // Seen-by Popover state
   const [seenAnchorEl, setSeenAnchorEl] = useState(null);
+
+  // Reported-by Popover state
+  const [reportsAnchorEl, setReportsAnchorEl] = useState(null);
 
   // Options Menu state (Pin, Edit, Delete)
   const [menuAnchorEl, setMenuAnchorEl] = useState(null);
@@ -96,9 +102,29 @@ export function CommunityWallPostCard({
   const postBody = post.message || post.content || '';
   const isPinned = !!post.isPinned;
 
+  // Long messages are clamped so cards stay the same height
+  const messageRef = useRef(null);
+  const [isMessageExpanded, setIsMessageExpanded] = useState(false);
+  const [isMessageClamped, setIsMessageClamped] = useState(false);
+
+  useEffect(() => {
+    const element = messageRef.current;
+    // Overflow can only be measured while the text is clamped
+    if (!element || isMessageExpanded) return undefined;
+
+    const observer = new ResizeObserver(() => {
+      setIsMessageClamped(element.scrollHeight > element.clientHeight + 1);
+    });
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [postBody, isMessageExpanded]);
+
   const seenCount = post.seenCount ?? 0;
   const totalAudience = post.audienceCount ?? 0;
   const recentReactors = post.recentReactors || [];
+  const reports = post.reports || [];
+  const reportCount = post.reportCount ?? reports.length;
 
   const handleOpenMenu = (event) => {
     event.stopPropagation();
@@ -172,8 +198,7 @@ export function CommunityWallPostCard({
           width: { xs: 1, md: 270 },
           minWidth: { md: 270 },
           maxWidth: { md: 270 },
-          height: { xs: 200, md: 'auto' },
-          minHeight: { md: 195 },
+          height: { xs: 220, md: 240 },
           borderRadius: 1.5,
           overflow: 'hidden',
           position: 'relative',
@@ -190,13 +215,13 @@ export function CommunityWallPostCard({
             component="img"
             src={photos[activeImageIndex] || photos[0]}
             alt={post.title}
+            // Absolute so the photo never sizes the card; scale-down shows it whole and never enlarges it
             sx={{
+              position: 'absolute',
+              inset: 0,
               width: 1,
               height: 1,
-              objectFit: 'cover',
-              display: 'block',
-              transition: 'transform 0.3s ease',
-              '&:hover': { transform: 'scale(1.02)' },
+              objectFit: 'scale-down',
             }}
           />
         ) : (
@@ -295,8 +320,12 @@ export function CommunityWallPostCard({
               sx={{
                 position: 'absolute',
                 bottom: 8,
-                left: 0,
-                right: 0,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                px: 0.75,
+                py: 0.5,
+                borderRadius: 1,
+                bgcolor: 'rgba(0, 0, 0, 0.55)',
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
@@ -392,6 +421,7 @@ export function CommunityWallPostCard({
                     fontSize: '0.72rem',
                     fontWeight: 700,
                     bgcolor: '#EEF2FF',
+                    '&:hover': { bgcolor: '#EEF2FF' },
                     color: '#4F46E5',
                     borderRadius: '12px',
                     px: 0.5,
@@ -415,17 +445,32 @@ export function CommunityWallPostCard({
           )}
 
           {/* Post Content */}
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-              lineHeight: 1.45,
-              fontSize: '0.8125rem',
-              mb: 1.25,
-            }}
-          >
-            {postBody}
-          </Typography>
+          <Box sx={{ mb: 1.25 }}>
+            <Typography
+              ref={messageRef}
+              variant="body2"
+              sx={{
+                color: 'text.secondary',
+                lineHeight: 1.45,
+                fontSize: '0.8125rem',
+                ...(!isMessageExpanded && maxLine({ line: 3 })),
+              }}
+            >
+              {postBody}
+            </Typography>
+
+            {isMessageClamped && (
+              <ButtonBase
+                onClick={() => setIsMessageExpanded((prev) => !prev)}
+                aria-expanded={isMessageExpanded}
+                sx={{ color: 'primary.main', borderRadius: 0.5, '&:hover': { opacity: 0.8 } }}
+              >
+                <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                  {isMessageExpanded ? 'Show less' : 'Show more'}
+                </Typography>
+              </ButtonBase>
+            )}
+          </Box>
 
           {/* Tagged Residents */}
           <Stack direction="row" spacing={0.75} flexWrap="wrap" alignItems="center" sx={{ mb: 1 }}>
@@ -448,6 +493,8 @@ export function CommunityWallPostCard({
                   fontSize: '0.72rem',
                   fontWeight: 600,
                   bgcolor: '#EEF2FF',
+                  // Not clickable, so override the theme's dark chip hover
+                  '&:hover': { bgcolor: '#EEF2FF' },
                   color: '#4338CA',
                   borderRadius: '12px',
                   '& .MuiChip-avatar': {
@@ -496,6 +543,21 @@ export function CommunityWallPostCard({
                 Seen {seenCount}/{totalAudience}
               </Typography>
             </Stack>
+
+            {/* Reports */}
+            {showReports && reportCount > 0 && (
+              <ButtonBase
+                onClick={(event) => setReportsAnchorEl(event.currentTarget)}
+                aria-haspopup="true"
+                aria-label={`View who reported this post (${reportCount})`}
+                sx={{ gap: 0.5, borderRadius: 0.5, color: 'error.main', '&:hover': { opacity: 0.8 } }}
+              >
+                <Iconify icon="solar:flag-bold" width={17} />
+                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.8125rem' }}>
+                  Reported {reportCount > 99 ? '99+' : reportCount}
+                </Typography>
+              </ButtonBase>
+            )}
           </Stack>
 
           <Stack direction="row" spacing={1} alignItems="center">
@@ -535,6 +597,7 @@ export function CommunityWallPostCard({
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   bgcolor: '#DCFCE7',
+                  '&:hover': { bgcolor: '#DCFCE7' },
                   color: '#15803D',
                   borderRadius: '12px',
                 }}
@@ -549,6 +612,7 @@ export function CommunityWallPostCard({
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   bgcolor: '#EDE9FE',
+                  '&:hover': { bgcolor: '#EDE9FE' },
                   color: '#6D28D9',
                   borderRadius: '12px',
                 }}
@@ -595,6 +659,65 @@ export function CommunityWallPostCard({
             </ListItem>
           ))}
         </List>
+      </Popover>
+
+      {/* Reported-by list */}
+      <Popover
+        open={Boolean(reportsAnchorEl)}
+        anchorEl={reportsAnchorEl}
+        onClose={() => setReportsAnchorEl(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        slotProps={{
+          paper: {
+            // Header stays fixed; only the list scrolls, however many reports there are.
+            sx: { width: 360, maxHeight: 400, p: 0, borderRadius: 2, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+          },
+        }}
+      >
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          sx={{ px: 2, py: 1.5, flexShrink: 0, borderBottom: `1px solid ${theme.palette.divider}` }}
+        >
+          <Iconify icon="solar:flag-bold" width={18} sx={{ color: 'error.main' }} />
+          <Typography variant="subtitle2" fontWeight={700}>
+            Reported by ({reportCount})
+          </Typography>
+        </Stack>
+
+        {reports.length > 0 ? (
+          <List disablePadding sx={{ overflowY: 'auto' }}>
+            {reports.map((report, index) => (
+              <ListItem key={report.reportId} divider={index < reports.length - 1} sx={{ px: 2, py: 1.25, gap: 1.5 }}>
+                <Avatar sx={{ width: 32, height: 32, fontSize: '0.8125rem' }}>
+                  {report.reporterName?.charAt(0).toUpperCase()}
+                </Avatar>
+
+                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                  <Stack direction="row" spacing={1} alignItems="baseline" justifyContent="space-between">
+                    <Typography variant="subtitle2" noWrap sx={{ fontSize: '0.8125rem' }}>
+                      {report.reporterName || 'Unknown user'}
+                    </Typography>
+                    {report.createdAt && (
+                      <Typography variant="caption" sx={{ flexShrink: 0, color: 'text.disabled' }}>
+                        {fToNow(report.createdAt)} ago
+                      </Typography>
+                    )}
+                  </Stack>
+                  <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', overflowWrap: 'anywhere' }}>
+                    {report.reason || 'No reason given'}
+                  </Typography>
+                </Box>
+              </ListItem>
+            ))}
+          </List>
+        ) : (
+          <Typography variant="body2" sx={{ p: 2, color: 'text.secondary' }}>
+            Reporter details are not available.
+          </Typography>
+        )}
       </Popover>
 
       {/* Options Menu (Pin, Edit, Remove) */}
@@ -653,6 +776,7 @@ CommunityWallPostCard.propTypes = {
   onRemove: PropTypes.func,
   onReactionToggle: PropTypes.func,
   onPreviewPhoto: PropTypes.func,
+  showReports: PropTypes.bool,
   sx: PropTypes.object,
 };
 

@@ -109,10 +109,11 @@ export function InfiniteAutocomplete({
   error = false,
   disabled = false,
   multiple = false,
+  openOnMount = false,
   textFieldProps,
   ...other
 }) {
-  const [popupOpen, setPopupOpen] = useState(false);
+  const [popupOpen, setPopupOpen] = useState(openOnMount);
   const [inputValue, setInputValue] = useState('');
   const [page, setPage] = useState(1);
   const [fetchedOptions, setFetchedOptions] = useState([]);
@@ -232,6 +233,8 @@ export function InfiniteAutocomplete({
       renderInput={(params) => (
         <TextField
           {...params}
+          // The popup closes on blur, so it needs focus when it starts open
+          autoFocus={openOnMount}
           label={label}
           placeholder={placeholder}
           error={error}

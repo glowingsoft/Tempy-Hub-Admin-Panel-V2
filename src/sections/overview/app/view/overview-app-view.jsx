@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import Grid from '@mui/material/Unstable_Grid2';
 import Typography from '@mui/material/Typography';
 
+import { ChartSelect } from 'src/components/chart';
 import { CONFIG } from 'src/config-global';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -39,7 +40,7 @@ export function OverviewAppView() {
   const { organizationId } = useCurrentOrganization();
   const [period, setPeriod] = useState('This year');
 
-  const { data, isLoading, isFetching } = useGetOrganizationSiteDashboardQuery(
+  const { data, currentData, isLoading, isFetching } = useGetOrganizationSiteDashboardQuery(
     {
       organizationId,
       period: PERIOD_TO_API[period],
@@ -48,6 +49,8 @@ export function OverviewAppView() {
   );
 
   const loading = !organizationId || isLoading || (isFetching && !data);
+  // currentData is empty while a newly selected period loads (data still holds the previous one).
+  const visitorActivityLoading = loading || (isFetching && !currentData);
   const dashboard = useMemo(() => mapSiteDashboard(data), [data]);
   const { summary } = dashboard;
 
@@ -160,7 +163,7 @@ export function OverviewAppView() {
         </Grid>
 
         <Grid xs={12}>
-          {loading ? (
+          {visitorActivityLoading ? (
             <DashboardWidgetSkeleton titleWidth={240} subheaderWidth={180} variant="chart" />
           ) : dashboard.hasVisitorActivity ? (
             <VisitorContractorActivity
@@ -170,7 +173,10 @@ export function OverviewAppView() {
               timeframeOptions={PERIOD_OPTIONS}
             />
           ) : (
-            <EmptyDashboardCard title="Visitor and contractor activity" />
+            <EmptyDashboardCard
+              title="Visitor and contractor activity"
+              action={<ChartSelect value={period} onChange={setPeriod} options={PERIOD_OPTIONS} />}
+            />
           )}
         </Grid>
 

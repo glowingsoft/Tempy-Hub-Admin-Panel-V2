@@ -262,7 +262,7 @@ export function CommunityWallView() {
                   color="primary"
                   startIcon={<Iconify icon="solar:pen-new-square-bold" />}
                   onClick={newPostDialog.onTrue}
-                  disabled={!branchId}
+                  disabled={!organizationId || !hasBranchScope}
                 >
                   Create post
                 </Button>
@@ -539,6 +539,7 @@ export function CommunityWallView() {
                         : undefined
                     }
                     onPreviewPhoto={handlePreviewPhoto}
+                    showReports={canManageFamily}
                   />
                 ))}
 
@@ -590,6 +591,7 @@ export function CommunityWallView() {
           onSuccess={resetFeed}
           organizationId={organizationId}
           branchId={branchId}
+          isOwner={isOwner}
         />
 
         <EditWallPostDialog

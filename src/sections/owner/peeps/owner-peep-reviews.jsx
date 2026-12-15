@@ -11,29 +11,47 @@ import Collapse from '@mui/material/Collapse';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
 import Typography from '@mui/material/Typography';
-import TableContainer from '@mui/material/TableContainer';
 
 import { CONFIG } from 'src/config-global';
 import { fDate } from 'src/utils/format-time';
+import { useDebounce } from 'src/hooks/use-debounce';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useGetResidentsQuery } from 'src/store/Reducer/residents-api';
 
 import { Label } from 'src/components/label';
-import { TableNoData, TablePaginationCustom, useTable } from 'src/components/table';
+import { Scrollbar } from 'src/components/scrollbar';
+import { createFilterField } from 'src/components/generic-table/table-filter-fields';
+import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar';
+import {
+  useTable,
+  TableNoData,
+  TableHeadCustom,
+  TableBodySkeleton,
+  TablePaginationCustom,
+} from 'src/components/table';
 
 import { getPeepLevelMeta } from 'src/sections/peep-records/mocks/data';
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
 import { ALL_BRANCHES_VALUE } from 'src/sections/branch/owner-branch-select';
-
-import { OwnerTableRowSkeleton } from '../owner-table-row-skeleton';
 
 // ----------------------------------------------------------------------
 // Owner dashboard → "PEEPs" workspace tab.
 // Data: GET /admin/residents (rows) + meta.peepCounts (cards). See residents-api.js.
 // Site: follows the dashboard header's Site filter.
 // ----------------------------------------------------------------------
+
+const TABLE_HEAD = [
+  { id: 'sr', label: 'Sr#', width: 50 },
+  { id: 'resident', label: 'Resident', minWidth: 220 },
+  { id: 'branch', label: 'Site', minWidth: 150 },
+  { id: 'peepLevel', label: 'PEEP Level', width: 120, align: 'center' },
+  { id: 'lastReviewed', label: 'Last reviewed', minWidth: 130 },
+  { id: 'reviewDue', label: 'Review due', minWidth: 130 },
+  { id: 'status', label: 'Status', minWidth: 180, align: 'center' },
+];
+
+const FILTER_FIELDS = [createFilterField.search({ placeholder: 'Search resident...' })];
 
 // `peep.reviewStatus` from the API: "inDate" seen; anything else counts as due / out of date
 // (matches meta.peepCounts { inDate, due }).
@@ -49,19 +67,23 @@ export function OwnerPeepReviews({ branchId = ALL_BRANCHES_VALUE, sx }) {
   const { organizationId } = useCurrentOrganization();
   const table = useTable({ defaultDense: true, defaultRowsPerPage: 10 });
 
-  // A new site starts again from page 1.
+  const [search, setSearch] = useState('');
+  const keyword = useDebounce(search, 400).trim();
+
+  // A new site or search starts again from page 1.
   const { onResetPage } = table;
   useEffect(() => {
     onResetPage();
-  }, [branchId, onResetPage]);
+  }, [branchId, keyword, onResetPage]);
 
-  // currentData: only the response for the current site/page, never the previous site's.
+  // currentData: only the response for the current site/search/page, never the previous site's.
   const { currentData: data, isLoading, isFetching, isError, error } = useGetResidentsQuery(
     {
       organizationId,
       page: table.page + 1,
       limit: table.rowsPerPage,
       ...(branchId && branchId !== ALL_BRANCHES_VALUE ? { branchId } : {}),
+      ...(keyword ? { keyword } : {}),
     },
     { skip: !organizationId }
   );
@@ -137,105 +159,112 @@ export function OwnerPeepReviews({ branchId = ALL_BRANCHES_VALUE, sx }) {
             </Alert>
           )}
 
-          <TableContainer
+          {/* Same toolbar, table and pagination as the project's list pages. It sits inside
+              the PEEPs card, so it uses a border instead of a shadow. */}
+          <Card
             sx={{
-              borderRadius: 2,
+              boxShadow: 'none',
               border: (theme) => `1px solid ${theme.vars.palette.divider}`,
             }}
           >
-            <Table size="small" sx={{ minWidth: 720 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Resident</TableCell>
-                  <TableCell>Site</TableCell>
-                  <TableCell>PEEP level</TableCell>
-                  <TableCell>Last reviewed</TableCell>
-                  <TableCell>Review due</TableCell>
-                  <TableCell>Status</TableCell>
-                </TableRow>
-              </TableHead>
+            <FlexibleTableToolbar
+              filterFields={FILTER_FIELDS}
+              filterValues={{ search }}
+              onFilterChange={(key, value) => setSearch(value)}
+            />
 
-              <TableBody>
-                {loading ? (
-                  <OwnerTableRowSkeleton
-                    rowCount={table.rowsPerPage}
-                    cells={['text', 'chip', 'text', 'text', 'chip']}
-                  />
-                ) : (
-                  <>
-                    {rows.map((row) => {
-                      const peep = row.peep || {};
-                      const level = peep.level ? getPeepLevelMeta(peep.level) : null;
-                      const status = getReviewStatus(peep.reviewStatus);
+            <Box sx={{ position: 'relative' }}>
+              <Scrollbar>
+                <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 980 }}>
+                  <TableHeadCustom headLabel={TABLE_HEAD} />
 
-                      return (
-                        <TableRow key={row._id} hover>
-                          {/* Resident: photo, name and email, as in the residents table */}
-                          <TableCell>
-                            <Stack direction="row" spacing={2} alignItems="center">
-                              <Avatar
-                                alt={row.name}
-                                src={row.photoUrl || row.image}
-                                sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
-                              >
-                                {row.name?.charAt(0)}
-                              </Avatar>
-                              <Stack sx={{ typography: 'body2', minWidth: 0 }}>
-                                <Box sx={{ fontWeight: 600, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
-                                  {row.name || '—'}
-                                </Box>
-                                <Box sx={{ color: 'text.secondary', typography: 'caption' }}>
-                                  {row.email || '—'}
-                                </Box>
-                              </Stack>
-                            </Stack>
-                          </TableCell>
-                          <TableCell sx={{ color: 'text.secondary', textTransform: 'capitalize' }}>
-                            {row.branch?.name || '—'}
-                          </TableCell>
-                          <TableCell>
-                            {level ? (
-                              <Label variant="soft" color={level.color}>
-                                {level.label}
-                              </Label>
-                            ) : (
-                              '—'
-                            )}
-                          </TableCell>
-                          {/* Not in the list response yet (only on GET /admin/residents/:id). */}
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                            {peep.lastReviewedAt ? fDate(peep.lastReviewedAt) : '—'}
-                          </TableCell>
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                            {peep.reviewDueAt ? fDate(peep.reviewDueAt) : '—'}
-                          </TableCell>
-                          <TableCell>
-                            {status ? (
-                              <Label variant="soft" color={status.color}>
-                                {status.label}
-                              </Label>
-                            ) : (
-                              '—'
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                  <TableBody>
+                    {loading ? (
+                      <TableBodySkeleton
+                        rowCount={table.rowsPerPage}
+                        cellCount={TABLE_HEAD.length}
+                        dense={table.dense}
+                      />
+                    ) : (
+                      <>
+                        {rows.map((row, index) => {
+                          const peep = row.peep || {};
+                          const level = peep.level ? getPeepLevelMeta(peep.level) : null;
+                          const status = getReviewStatus(peep.reviewStatus);
 
-                    <TableNoData notFound={!rows.length} />
-                  </>
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                          return (
+                            <TableRow key={row._id} hover>
+                              <TableCell>{table.page * table.rowsPerPage + index + 1}</TableCell>
+                              {/* Resident: photo, name and email, as in the residents table */}
+                              <TableCell>
+                                <Stack direction="row" spacing={2} alignItems="center">
+                                  <Avatar
+                                    alt={row.name}
+                                    src={row.photoUrl || row.image}
+                                    sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
+                                  >
+                                    {row.name?.charAt(0)}
+                                  </Avatar>
+                                  <Stack sx={{ typography: 'body2', minWidth: 0 }}>
+                                    <Box sx={{ fontWeight: 600, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
+                                      {row.name || '—'}
+                                    </Box>
+                                    <Box sx={{ color: 'text.secondary', typography: 'caption' }}>
+                                      {row.email || '—'}
+                                    </Box>
+                                  </Stack>
+                                </Stack>
+                              </TableCell>
+                              <TableCell sx={{ textTransform: 'capitalize' }}>
+                                {row.branch?.name || '—'}
+                              </TableCell>
+                              <TableCell align="center">
+                                {level ? (
+                                  <Label variant="soft" color={level.color}>
+                                    {level.label}
+                                  </Label>
+                                ) : (
+                                  '—'
+                                )}
+                              </TableCell>
+                              {/* Not in the list response yet (only on GET /admin/residents/:id). */}
+                              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                {peep.lastReviewedAt ? fDate(peep.lastReviewedAt) : '—'}
+                              </TableCell>
+                              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                {peep.reviewDueAt ? fDate(peep.reviewDueAt) : '—'}
+                              </TableCell>
+                              <TableCell align="center">
+                                {status ? (
+                                  <Label variant="soft" color={status.color}>
+                                    {status.label}
+                                  </Label>
+                                ) : (
+                                  '—'
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
 
-          <TablePaginationCustom
-            page={table.page}
-            count={meta.totalRecords ?? 0}
-            rowsPerPage={table.rowsPerPage}
-            onPageChange={table.onChangePage}
-            onRowsPerPageChange={table.onChangeRowsPerPage}
-          />
+                        <TableNoData notFound={!rows.length} />
+                      </>
+                    )}
+                  </TableBody>
+                </Table>
+              </Scrollbar>
+            </Box>
+
+            <TablePaginationCustom
+              page={table.page}
+              dense={table.dense}
+              count={meta.totalRecords ?? 0}
+              rowsPerPage={table.rowsPerPage}
+              onPageChange={table.onChangePage}
+              onChangeDense={table.onChangeDense}
+              onRowsPerPageChange={table.onChangeRowsPerPage}
+            />
+          </Card>
         </Stack>
       </Collapse>
     </Card>
