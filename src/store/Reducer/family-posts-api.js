@@ -8,6 +8,8 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 // Community wall / family posts
 //
 // GET    /admin/organizations/:organizationId/family-posts
+//        each post includes reportCount and
+//        reports: [{ reportId, reason, createdAt, reporterId, reporterName }]
 // GET    /admin/organizations/:organizationId/family-post-authors
 // POST   /admin/family/posts
 // PUT    /admin/family/posts/:postId

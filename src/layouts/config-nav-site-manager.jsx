@@ -80,6 +80,7 @@ export const navDataSiteManager = [
   {
     subheader: 'People & daily operations',
     items: [
+      { title: 'Team Attendance', path: paths.siteManager.teamAttendance, icon: ICONS.invitations, moduleSlug: ModuleSlug.SIGN_IN_ATTENDANCE },
       { title: 'Residents', path: paths.siteManager.residents.root, icon: ICONS.user, moduleSlug: ModuleSlug.RESIDENTS },
       { title: 'Announcements', path: paths.siteManager.announcements.root, icon: ICONS.blog },
       { title: 'Visitor Feedback', path: paths.siteManager.feedback, icon: ICONS.feedback },

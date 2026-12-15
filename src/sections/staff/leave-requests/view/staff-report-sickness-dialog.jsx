@@ -1,10 +1,9 @@
 import PropTypes from 'prop-types';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -17,23 +16,28 @@ import LoadingButton from '@mui/lab/LoadingButton';
 
 import { fDateTime } from 'src/utils/format-time';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
+import { InfiniteAutocomplete } from 'src/components/infinite-autocomplete';
 import { useGetMyShiftsQuery } from 'src/store/Reducer/shifts-api';
 
 // ----------------------------------------------------------------------
 
-const getShiftId = (shift) => String(shift?._id || shift?.id || '');
+const SHIFTS_ERROR_MESSAGE =
+  'Unable to load shifts for this date. Close this window and try again.';
 
-const isShiftOnDate = (shift, targetDate) => {
-  if (!targetDate || !dayjs(targetDate).isValid() || !shift?.startsAt) return false;
-  const target = dayjs(targetDate).startOf('day');
-  const start = dayjs(shift.startsAt);
-  const end = shift.endsAt ? dayjs(shift.endsAt) : start;
+const SHIFTS_LIMIT = 100;
 
-  const startsOnDay = start.isSame(target, 'day');
-  const endsOnDay = end.isSame(target, 'day');
-  const coversDay = target.isAfter(start.startOf('day')) && target.isBefore(end.endOf('day'));
+const mapShiftOption = (shift) => {
+  const times = [fDateTime(shift.startsAt), fDateTime(shift.endsAt)].filter(Boolean).join(' - ');
+  return {
+    value: String(shift._id || shift.id || ''),
+    label: shift.branch?.name ? `${times} (${shift.branch.name})` : times,
+  };
+};
 
-  return startsOnDay || endsOnDay || coversDay;
+// Returns '' for incomplete dates, including half-typed years such as 0002.
+const toDateParam = (value) => {
+  const date = value ? dayjs(value) : null;
+  return date?.isValid() && date.year() >= 1900 ? date.format('YYYY-MM-DD') : '';
 };
 
 // ----------------------------------------------------------------------
@@ -41,34 +45,43 @@ const isShiftOnDate = (shift, targetDate) => {
 export function StaffReportSicknessDialog({ open, onClose, onSubmit }) {
   const { organizationId } = useCurrentOrganization();
 
-  const { data: myShiftsData, isLoading: isShiftsLoading } = useGetMyShiftsQuery(
-    { organizationId, status: 'all' },
-    { skip: !open || !organizationId }
-  );
-
-  const allShifts = useMemo(() => myShiftsData?.data ?? [], [myShiftsData]);
-
   // By default, no date is selected
   const [startDate, setStartDate] = useState(null);
-  const [shiftId, setShiftId] = useState('');
-  const [shiftDropdownOpen, setShiftDropdownOpen] = useState(false);
+  const selectedDate = toDateParam(startDate);
+
+  // `page` and `limit` match the autocomplete's first request so both share one API call.
+  const {
+    currentData: shiftsData,
+    isFetching: isShiftsLoading,
+    isError: isShiftsError,
+  } = useGetMyShiftsQuery(
+    { organizationId, date: selectedDate, page: 1, limit: SHIFTS_LIMIT },
+    { skip: !open || !organizationId || !selectedDate, refetchOnMountOrArgChange: true }
+  );
+
+  // The API can return shifts from other dates, so drop any that don't start on the selected one.
+  // The autocomplete ignores rows mapped to null.
+  const mapOption = useCallback(
+    (shift) => (toDateParam(shift?.startsAt) === selectedDate ? mapShiftOption(shift) : null),
+    [selectedDate]
+  );
+
+  const shiftOptions = useMemo(
+    () => (isShiftsError ? [] : (shiftsData?.data ?? []).map(mapOption).filter(Boolean)),
+    [isShiftsError, mapOption, shiftsData]
+  );
+
+  const [shift, setShift] = useState(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Shifts matching the currently selected date
-  const shiftsOnSelectedDate = useMemo(() => {
-    if (!startDate || !dayjs(startDate).isValid()) return [];
-    return allShifts.filter((shift) => isShiftOnDate(shift, startDate));
-  }, [allShifts, startDate]);
-
-  // Reset form whenever modal opens
+  // Reset on close so reopening never requests shifts for the previous date
   useEffect(() => {
-    if (open) {
+    if (!open) {
       setStartDate(null);
-      setShiftId('');
-      setShiftDropdownOpen(false);
+      setShift(null);
       setReason('');
       setError('');
       setFieldErrors({});
@@ -80,28 +93,14 @@ export function StaffReportSicknessDialog({ open, onClose, onSubmit }) {
     setFieldErrors((prev) => ({ ...prev, startDate: '', shiftId: '' }));
     setError('');
 
-    if (newDate && dayjs(newDate).isValid()) {
-      const matching = allShifts.filter((s) => isShiftOnDate(s, newDate));
-      if (matching.length > 0) {
-        // Automatically select the shift on that date so it shows in the shift input
-        setShiftId(getShiftId(matching[0]));
-      } else {
-        setShiftId('');
-      }
-
-      // Automatically open the shift dropdown once date is picked
-      setTimeout(() => {
-        setShiftDropdownOpen(true);
-      }, 100);
-    } else {
-      setShiftId('');
-      setShiftDropdownOpen(false);
+    // Re-picking the same date sends no new request, so keep its selected shift
+    if (toDateParam(newDate) !== selectedDate) {
+      setShift(null);
     }
   };
 
-  const handleShiftChange = (event) => {
-    setShiftId(String(event.target.value));
-    setShiftDropdownOpen(false);
+  const handleShiftChange = (newShift) => {
+    setShift(newShift);
     setFieldErrors((prev) => ({ ...prev, shiftId: '' }));
     setError('');
   };
@@ -112,20 +111,26 @@ export function StaffReportSicknessDialog({ open, onClose, onSubmit }) {
     setError('');
   };
 
+  const noShiftMessage = selectedDate
+    ? `No shift available for ${dayjs(selectedDate).format('DD MMM YYYY')}.`
+    : '';
+
   const handleSubmit = async () => {
-    const isDateValid = startDate && dayjs(startDate).isValid();
+    if (isShiftsLoading) return;
 
     let shiftError = '';
-    if (!isDateValid) {
+    if (!selectedDate) {
       shiftError = '';
-    } else if (shiftsOnSelectedDate.length === 0) {
-      shiftError = 'No shift is scheduled on this date to report sickness against.';
-    } else if (!shiftId) {
+    } else if (isShiftsError) {
+      shiftError = SHIFTS_ERROR_MESSAGE;
+    } else if (shiftOptions.length === 0) {
+      shiftError = noShiftMessage;
+    } else if (!shift?.value) {
       shiftError = 'Please select the shift you are reporting sick for.';
     }
 
     const nextErrors = {
-      startDate: isDateValid ? '' : 'Please select a start date.',
+      startDate: selectedDate ? '' : 'Please select a start date.',
       shiftId: shiftError,
       reason: reason.trim() ? '' : 'Reason is required.',
     };
@@ -139,8 +144,8 @@ export function StaffReportSicknessDialog({ open, onClose, onSubmit }) {
     setIsSubmitting(true);
     try {
       await onSubmit({
-        startDate: dayjs(startDate).format('YYYY-MM-DD'),
-        shiftId,
+        startDate: selectedDate,
+        shiftId: shift.value,
         reason: reason.trim(),
       });
       onClose();
@@ -155,15 +160,10 @@ export function StaffReportSicknessDialog({ open, onClose, onSubmit }) {
     }
   };
 
-  const isShiftDisabled = !startDate || isShiftsLoading;
+  const isShiftDisabled = !selectedDate || isShiftsLoading || isShiftsError;
 
-  const shiftHelperText = (() => {
-    if (fieldErrors.shiftId) return fieldErrors.shiftId;
-    if (!startDate) return 'Select a start date above to view scheduled shifts.';
-    if (isShiftsLoading) return 'Loading scheduled shifts for this date...';
-    if (shiftsOnSelectedDate.length === 0) return 'No shifts scheduled on this date.';
-    return 'Select the scheduled shift affected by this sickness';
-  })();
+  // Only errors show under the field; "no shift available" shows inside the dropdown
+  const shiftErrorText = fieldErrors.shiftId || (isShiftsError ? SHIFTS_ERROR_MESSAGE : '');
 
   return (
     <Dialog
@@ -196,91 +196,29 @@ export function StaffReportSicknessDialog({ open, onClose, onSubmit }) {
             }}
           />
 
-          <TextField
-            select
-            label="Shift"
-            required
-            InputLabelProps={{ shrink: true }}
-            error={Boolean(fieldErrors.shiftId)}
-            helperText={shiftHelperText}
-            value={shiftId}
+          <InfiniteAutocomplete
+            // Remounts once the date's shifts load, which opens the dropdown
+            key={`${selectedDate || 'no-date'}-${isShiftDisabled ? 'disabled' : 'ready'}`}
+            openOnMount={!isShiftDisabled}
+            label="Shift *"
+            placeholder="Search shift..."
+            value={shift}
             onChange={handleShiftChange}
-            fullWidth
-            disabled={isShiftDisabled}
-            SelectProps={{
-              open: shiftDropdownOpen,
-              onOpen: () => setShiftDropdownOpen(true),
-              onClose: () => setShiftDropdownOpen(false),
-              displayEmpty: true,
-              renderValue: (selected) => {
-                if (!selected) {
-                  if (!startDate) {
-                    return (
-                      <Typography color="text.disabled" variant="body2">
-                        Select a start date first
-                      </Typography>
-                    );
-                  }
-                  if (shiftsOnSelectedDate.length === 0) {
-                    return (
-                      <Typography color="text.secondary" variant="body2">
-                        {`No scheduled shifts found for ${dayjs(startDate).format('DD MMM YYYY')}.`}
-                      </Typography>
-                    );
-                  }
-                  return (
-                    <Typography color="text.disabled" variant="body2">
-                      Select a shift
-                    </Typography>
-                  );
-                }
-
-                const selectedStr = String(selected);
-                const shift =
-                  allShifts.find((s) => getShiftId(s) === selectedStr) ||
-                  shiftsOnSelectedDate.find((s) => getShiftId(s) === selectedStr);
-
-                if (!shift) {
-                  return (
-                    <Typography color="text.disabled" variant="body2">
-                      Select a shift
-                    </Typography>
-                  );
-                }
-
-                const startFormatted = fDateTime(shift.startsAt);
-                const endFormatted = fDateTime(shift.endsAt);
-                const branchName = shift.branch?.name ? `(${shift.branch.name})` : '';
-                return endFormatted
-                  ? `${startFormatted} - ${endFormatted} ${branchName}`.trim()
-                  : `${startFormatted} ${branchName}`.trim();
-              },
-            }}
-          >
-            {shiftsOnSelectedDate.length === 0 ? (
-              <MenuItem value="" disabled sx={{ fontStyle: 'italic', color: 'text.secondary' }}>
-                {startDate
-                  ? `No scheduled shifts found for ${dayjs(startDate).format('DD MMM YYYY')}.`
-                  : 'Select a start date first'}
-              </MenuItem>
-            ) : (
-              shiftsOnSelectedDate.map((shift) => {
-                const sid = getShiftId(shift);
-                const startFormatted = fDateTime(shift.startsAt);
-                const endFormatted = fDateTime(shift.endsAt);
-                const branchName = shift.branch?.name ? `(${shift.branch.name})` : '';
-                const shiftLabel = endFormatted
-                  ? `${startFormatted} - ${endFormatted} ${branchName}`.trim()
-                  : `${startFormatted} ${branchName}`.trim();
-
-                return (
-                  <MenuItem key={sid} value={sid}>
-                    {shiftLabel}
-                  </MenuItem>
-                );
-              })
+            useQuery={useGetMyShiftsQuery}
+            queryArgs={{ organizationId, date: selectedDate }}
+            limit={SHIFTS_LIMIT}
+            mapOption={mapOption}
+            renderOption={(props, option) => (
+              <li {...props} key={option.value}>
+                <Typography variant="body2">{option.label}</Typography>
+              </li>
             )}
-          </TextField>
+            enabled={open && Boolean(organizationId) && Boolean(selectedDate)}
+            disabled={isShiftDisabled}
+            error={Boolean(shiftErrorText)}
+            helperText={shiftErrorText}
+            noOptionsText={shiftOptions.length === 0 ? noShiftMessage : 'No results found'}
+          />
 
           <TextField
             label="Reason"
@@ -308,6 +246,7 @@ export function StaffReportSicknessDialog({ open, onClose, onSubmit }) {
           variant="contained"
           onClick={handleSubmit}
           loading={isSubmitting}
+          disabled={isShiftsLoading}
         >
           Report Sickness
         </LoadingButton>

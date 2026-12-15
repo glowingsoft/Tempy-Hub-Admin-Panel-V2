@@ -10,7 +10,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 // GET    /admin/organizations/:organizationId/family-gazettes/:gazetteItemId
 // GET    /admin/organizations/:organizationId/family-gazettes/:gazetteItemId/pdf
 // GET    /admin/organizations/:organizationId/family-gazettes/download
-// POST   /admin/organizations/:organizationId/family-gazettes  { branchId }
+// POST   /admin/family/gazette-issues  { branchId }
 // PUT    /admin/family/gazettes/:gazetteItemId  { action: "regenerate" }
 // PUT    /admin/family/gazette-issues  { action: "printed", branchId }
 // ----------------------------------------------------------------------
@@ -124,7 +124,7 @@ export const familyGazettesApi = createApi({
 
     createFamilyGazette: builder.mutation({
       query: ({ organizationId, branchId } = {}) => ({
-        url: API_ROUTES.ORGANIZATION_FAMILY_GAZETTES(organizationId),
+        url: API_ROUTES.FAMILY_GAZETTE_ISSUES,
         method: 'POST',
         headers: orgHeaders(organizationId),
         body: { branchId },

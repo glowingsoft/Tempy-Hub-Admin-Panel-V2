@@ -9,16 +9,15 @@ import Stack from '@mui/material/Stack';
 
 export function CommunityWallPostSkeleton({ amount = 3 }) {
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2.5}>
       {Array.from({ length: amount }, (_, index) => (
         <Card
           key={index}
           sx={{
-            p: 2.5,
+            p: 2,
             display: 'flex',
             flexDirection: { xs: 'column', md: 'row' },
-            gap: 3,
-            minHeight: { md: 240 },
+            gap: 2.5,
             border: (theme) => `1px solid ${theme.palette.divider}`,
             boxShadow: 'none',
           }}
@@ -28,8 +27,7 @@ export function CommunityWallPostSkeleton({ amount = 3 }) {
             sx={{
               width: { xs: 1, md: 270 },
               minWidth: { md: 270 },
-              height: { xs: 200, md: 1 },
-              minHeight: { md: 210 },
+              height: { xs: 220, md: 240 },
               flexShrink: 0,
               borderRadius: 2,
             }}

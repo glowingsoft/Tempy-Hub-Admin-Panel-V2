@@ -53,7 +53,7 @@ export function InvitationTableRow({ row, selected, serialNumber, onResend, onCa
             ? [
                 {
                     key: 'resend',
-                    icon: 'solar:letter-bold',
+                    icon: 'solar:refresh-bold',
                     tooltip: 'Resend invite',
                     onClick: (e) => {
                         e.stopPropagation();

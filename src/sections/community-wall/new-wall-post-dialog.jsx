@@ -22,6 +22,8 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { Upload } from 'src/components/upload';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
+import { InfiniteAutocomplete } from 'src/components/infinite-autocomplete';
+import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import {
   useCreateFamilyPostMutation,
   useGetTaggableResidentsQuery,
@@ -33,7 +35,17 @@ import { FAMILY_POST_AUDIENCE_OPTIONS, FamilyPostAudience, MAX_POST_PHOTOS } fro
 
 // ----------------------------------------------------------------------
 
-export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, branchId }) {
+const mapBranchOption = (branch) => ({
+  value: branch._id,
+  label: branch.name,
+});
+
+export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, branchId, isOwner = false }) {
+  // Owner viewing "All sites": no branchId is passed, so the site is picked here.
+  const showSitePicker = isOwner && !branchId;
+  const [selectedSite, setSelectedSite] = useState(null);
+  const postBranchId = branchId || selectedSite?.value || '';
+
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [audience, setAudience] = useState(FamilyPostAudience.ALL);
@@ -41,9 +53,10 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
   const [photos, setPhotos] = useState([]);
   const [isPinned, setIsPinned] = useState(false);
 
-  const { data: taggableResidents = [] } = useGetTaggableResidentsQuery(
-    { organizationId, branchId },
-    { skip: !open || !organizationId || !branchId }
+  // currentData (not data) so the previous site's residents are never offered.
+  const { currentData: taggableResidents = [] } = useGetTaggableResidentsQuery(
+    { organizationId, branchId: postBranchId },
+    { skip: !open || !organizationId || !postBranchId }
   );
 
   const [uploadFamilyPostMedia] = useUploadFamilyPostMediaMutation();
@@ -54,6 +67,7 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
 
   useEffect(() => {
     if (!open) return;
+    setSelectedSite(null);
     setTitle('');
     setContent('');
     setAudience(FamilyPostAudience.ALL);
@@ -91,6 +105,11 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
     setPhotos((prev) => prev.filter((file) => file !== inputFile));
   }, []);
 
+  const handleSiteChange = (site) => {
+    setSelectedSite(site);
+    setTaggedResidents([]);
+  };
+
   const handleClose = () => {
     if (saving) return;
     onClose?.();
@@ -101,7 +120,7 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
       toast.error('Please enter post content.');
       return;
     }
-    if (!branchId) {
+    if (!postBranchId) {
       toast.error('Please select a site first.');
       return;
     }
@@ -125,7 +144,7 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
 
       await createFamilyPost({
         organizationId,
-        branchId,
+        branchId: postBranchId,
         title: title.trim(),
         message: content.trim(),
         mediaIds,
@@ -167,6 +186,21 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
 
       <DialogContent dividers sx={{ pt: 2.5, pb: 3 }}>
         <Stack spacing={2.5}>
+          {showSitePicker && (
+            <InfiniteAutocomplete
+              value={selectedSite}
+              onChange={handleSiteChange}
+              useQuery={useGetBranchesQuery}
+              queryArgs={{ organizationId }}
+              mapOption={mapBranchOption}
+              enabled={open && Boolean(organizationId)}
+              disabled={saving}
+              label="Site *"
+              placeholder="Select site"
+              helperText="The post will be published to this site"
+            />
+          )}
+
           <TextField
             fullWidth
             label="Title (optional)"
@@ -208,6 +242,7 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
 
           <Autocomplete
             multiple
+            disabled={!postBranchId}
             options={taggableResidents}
             getOptionLabel={(option) =>
               option.roomNumber ? `${option.name} (Room ${option.roomNumber})` : option.name
@@ -277,7 +312,7 @@ export function NewWallPostDialog({ open, onClose, onSuccess, organizationId, br
           variant="contained"
           color="primary"
           onClick={handleSubmit}
-          disabled={!content.trim() || saving}
+          disabled={!postBranchId || !content.trim() || saving}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Iconify icon="solar:send-bold" />}
         >
           Publish post
@@ -293,4 +328,5 @@ NewWallPostDialog.propTypes = {
   onSuccess: PropTypes.func,
   organizationId: PropTypes.string,
   branchId: PropTypes.string,
+  isOwner: PropTypes.bool,
 };

@@ -1,6 +1,7 @@
 import Button from '@mui/material/Button';
 
 import { paths } from 'src/routes/paths';
+import { usePathname } from 'src/routes/hooks';
 import { Iconify } from 'src/components/iconify';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { OwnerBranchFilterActions } from 'src/sections/branch/owner-branch-select';
@@ -8,6 +9,11 @@ import { OwnerBranchFilterActions } from 'src/sections/branch/owner-branch-selec
 // ----------------------------------------------------------------------
 
 export function AttendanceHeader({ ownerDashboard, branchId, onBranchChange, onExportCSV }) {
+  const pathname = usePathname();
+  const managerRoot = pathname.startsWith(paths.siteManager.root)
+    ? paths.siteManager.root
+    : paths.lineManager.root;
+
   const exportButton = (
     <Button
       variant="contained"
@@ -25,7 +31,7 @@ export function AttendanceHeader({ ownerDashboard, branchId, onBranchChange, onE
       links={[
         {
           name: 'Dashboard',
-          href: ownerDashboard ? paths.owner.root : paths.lineManager.root,
+          href: ownerDashboard ? paths.owner.root : managerRoot,
         },
         { name: 'Attendance' },
       ]}
