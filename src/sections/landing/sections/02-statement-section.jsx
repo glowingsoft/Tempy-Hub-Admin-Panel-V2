@@ -96,7 +96,7 @@ export function StatementSection({ imageSrc = null }) {
                 boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
               }}
             >
-              UK CARE HOMES · CQC COMPLIANT
+              UK CARE HOMES · BUILT AROUND CQC
             </Box>
           </Box>
         </Box>

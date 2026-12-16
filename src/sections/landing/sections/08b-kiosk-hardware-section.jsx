@@ -149,7 +149,7 @@ export function KioskHardwareSection() {
               }}
             />
 
-            {/* "ONLINE · 24V POWERED" Pill (Top-Left) */}
+            {/* "ONLINE · 24 V POWERED" Pill (Top-Left) */}
             <Stack
               direction="row"
               spacing={1}
@@ -179,7 +179,7 @@ export function KioskHardwareSection() {
                 }}
               />
               <Typography className="tempy-mono" sx={{ fontSize: 10, fontWeight: 800, color: '#22C55E' }}>
-                ONLINE · 24V POWERED
+                ONLINE · 24 V POWERED
               </Typography>
             </Stack>
           </Box>
@@ -363,7 +363,7 @@ export function KioskHardwareSection() {
                 <Stack direction="row" spacing={0.6} alignItems="center" sx={{ bgcolor: 'rgba(255,255,255,0.04)', px: 1.25, py: 0.5, borderRadius: 1.2, border: '1px solid rgba(255,255,255,0.08)' }}>
                   <Iconify icon="solar:battery-charge-bold" width={13} sx={{ color: '#22C55E' }} />
                   <Typography className="tempy-mono" sx={{ fontSize: 10, color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>
-                    72h Offline Cache
+                    72-hour offline cache
                   </Typography>
                 </Stack>
 

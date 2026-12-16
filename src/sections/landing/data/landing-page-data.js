@@ -8,7 +8,7 @@ export const LANDING_PAGE_DATA = {
   // Global & Navigation
   // ---------------------------------------------------------------------------
   global: {
-    brandName: 'TEMPYHUB',
+    brandName: 'TEMPY HUB',
     tagline: 'One platform. Every shift, every visit.',
     ticker: [
       'CQC READY',
@@ -22,7 +22,7 @@ export const LANDING_PAGE_DATA = {
       { label: 'PLATFORM', href: '#platform' },
       { label: 'SAFETY', href: '#safety' },
       { label: 'STAFFING', href: '#staffing' },
-      { label: 'SECURITY', href: '#security' },
+      { label: 'GOVERNANCE', href: '#governance' },
       { label: 'FAQ', href: '#faq' },
     ],
   },
@@ -31,16 +31,16 @@ export const LANDING_PAGE_DATA = {
   // 01. Hero Section
   // ---------------------------------------------------------------------------
   hero: {
-    kicker: 'Built for care homes · HIPAA compliant',
+    kicker: 'Built for UK care homes · UK GDPR · NHS DSPT · CQC aligned',
     h1: 'KNOW WHO IS IN THE BUILDING. EVERY SHIFT, EVERY VISIT.',
     // End of h1 shown in Tempy blue.
     h1Highlight: 'EVERY SHIFT, EVERY VISIT.',
     lines: ['KNOW WHO IS IN', 'THE BUILDING. EVERY', 'SHIFT, EVERY VISIT.'],
-    body: "TempyHub is the sign-in, staffing and compliance hub for care homes. One platform for the kiosk at reception, the apps your team and visitors carry, and the manager's desk.",
+    body: "Tempy Hub is the sign-in, staffing and compliance hub for care homes. One platform for the kiosk at reception, the apps your team and visitors carry, and the manager's desk.",
     primaryCta: 'EXPLORE THE ECOSYSTEM',
     cta: 'EXPLORE THE ECOSYSTEM',
     chips: {
-      badge: 'LIVE 3D TWIN · ISOMETRIC',
+      badge: '3D BUILDING VIEW · ISOMETRIC',
     },
     badges: [
       'CQC Inspection Ready',
@@ -67,12 +67,12 @@ export const LANDING_PAGE_DATA = {
       after: 'Automated shift schedules with one-click internal bidding and agency fallback',
     },
     {
-      before: 'Frantic morning calls to expensive agencies with hidden fees',
-      after: 'Transparent agency spend with guaranteed fill rates on Tempy Connect',
+      before: 'Frantic morning calls to agencies, with rates agreed over the phone',
+      after: 'Transparent agency spend, with fill rates visible on Tempy Connect',
     },
     {
       before: 'Paper fire drill clipboards with outdated mobility and room info',
-      after: 'Instant evacuation roll call with live, colour-coded PEEP pins',
+      after: 'Evacuation roll call from the drill register, with PEEP pins on the floor plan',
     },
     {
       before: 'Worried families calling the front desk for daily resident status',
@@ -80,7 +80,7 @@ export const LANDING_PAGE_DATA = {
     },
     {
       before: 'Stressed managers dreading inspections and hunting for compliance records',
-      after: 'One-click audit reports ready for fire inspectors and Care Quality Commissioners',
+      after: 'One-click audit reports ready for fire safety inspectors and CQC inspectors',
     },
   ],
 
@@ -221,7 +221,7 @@ export const LANDING_PAGE_DATA = {
       },
       {
         title: 'Resident PEEPs on file.',
-        desc: 'Floor plans with room pins, reviewed on a monthly cycle.',
+        desc: 'Floor plans with room pins, reviewed on a cycle your home sets.',
         icon: 'solar:map-point-bold',
         color: '#74D4FF',
       },
@@ -287,37 +287,14 @@ export const LANDING_PAGE_DATA = {
   },
 
   // ---------------------------------------------------------------------------
-  // 06. Operational Stats
+  // 06. What the platform does
+  // Feature statements only: a number goes here once it has a named home and a date behind it.
   // ---------------------------------------------------------------------------
   stats: [
-    {
-      value: 1000000,
-      prefix: '',
-      suffix: '+',
-      label: 'Shifts Scheduled',
-      sub: 'Across residential, nursing, and dementia care homes nationwide',
-    },
-    {
-      value: 26,
-      prefix: '',
-      suffix: '%',
-      label: 'Agency Spend Reduced',
-      sub: 'Achieved in the first quarter via smart internal shift claiming',
-    },
-    {
-      value: 48,
-      prefix: '',
-      suffix: ' HRS',
-      label: 'Typical Onboarding',
-      sub: 'Zero setup friction; import your current staff rotas in minutes',
-    },
-    {
-      value: 15,
-      prefix: '',
-      suffix: '+ HRS',
-      label: 'Manager Admin Saved Weekly',
-      sub: 'Reclaim precious hours for resident care and team leadership',
-    },
+    { label: 'Verified attendance on every shift' },
+    { label: 'Live on-site headcount, all shift types' },
+    { label: 'Guided setup with a UK support team' },
+    { label: 'One click to your Tempy agency network' },
   ],
 
   // ---------------------------------------------------------------------------
@@ -341,7 +318,7 @@ export const LANDING_PAGE_DATA = {
     {
       idx: '02',
       role: 'REGISTERED MANAGERS',
-      highlight: 'Reclaim 15+ hours a week and eliminate rota panic',
+      highlight: 'Less time on rota admin, and no rota panic on a Friday',
       desc: 'Go home knowing the weekend shifts are covered without frantic phone calls. Walk into CQC inspections with instant digital audits and timestamped evidence.',
     },
     {
@@ -353,13 +330,13 @@ export const LANDING_PAGE_DATA = {
     {
       idx: '04',
       role: 'FAMILIES',
-      highlight: 'Peace of mind with weekly gazettes and life updates',
+      highlight: 'Peace of mind with photo updates and gazettes',
       desc: 'Receive digital photo updates, activity milestones, and notices directly through the secure family portal with full GDPR consent safeguards.',
     },
     {
       idx: '05',
       role: 'RECEPTION & VISITORS',
-      highlight: 'Fast, secure touchless entry with auto muster roll calls',
+      highlight: 'Fast, secure sign-in with automatic muster roll call',
       desc: 'Visitors and visiting healthcare professionals sign in at the kiosk with one-time passcodes, instantly appearing on the live evacuation register.',
     },
   ],
@@ -370,16 +347,16 @@ export const LANDING_PAGE_DATA = {
   kioskHardware: {
     kicker: 'PHYSICAL HARDWARE · RECEPTION TABLET KIOSK',
     headline: 'HARDWARE DESIGNED FOR THE FRONT DESK.',
-    intro: 'Commercial-grade, wall-mounted or desktop tablet stations designed for continuous 24/7 care home reception operation. Sealed anti-tamper enclosure with POE or 24V supply.',
+    intro: 'Commercial-grade, wall-mounted or desktop tablet stations designed for continuous 24/7 care home reception operation. Sealed anti-tamper enclosure with PoE or 24 V supply.',
     pills: {
-      leftPhoto: 'ONLINE · 24V POWERED',
+      leftPhoto: 'ONLINE · 24 V POWERED',
       pinPhoto: 'SARAH J. · SENIOR CARER CLOCKED IN',
     },
     features: [
       {
         idx: '01',
         title: '4-DIGIT PIN & RFID VERIFICATION',
-        desc: 'Sub-second clock-in for carers and nurses. Automatically computes shift handovers, breaks, and overtime rules.',
+        desc: 'Fast clock-in for carers and nurses. Automatically computes shift handovers, breaks, and overtime rules.',
         icon: 'solar:key-minimalistic-square-bold',
         accent: '#22C55E',
       },
@@ -392,7 +369,7 @@ export const LANDING_PAGE_DATA = {
       },
       {
         idx: '03',
-        title: 'INSTANT LIVE FIRE MUSTER SYNC',
+        title: 'FIRE MUSTER ROLL CALL',
         desc: 'Every tap immediately synchronises on-site headcounts with the emergency evacuation map on any manager tablet.',
         icon: 'solar:fire-bold',
         accent: '#FF4842',
@@ -420,7 +397,7 @@ export const LANDING_PAGE_DATA = {
   security: [
     {
       title: 'UK DATA RESIDENCY',
-      desc: 'Hosted in UK Sovereign data centres with ISO 27001 certification and NHS Data Security and Protection Toolkit (DSPT) alignment.',
+      desc: 'Hosted in UK data centres, with ISO 27001 alignment and NHS Data Security and Protection Toolkit (DSPT) alignment.',
       icon: 'solar:shield-check-bold',
     },
     {
@@ -447,7 +424,6 @@ export const LANDING_PAGE_DATA = {
     'NURSING HOMES',
     'RESIDENTIAL CARE',
     'DEMENTIA SPECIALISTS',
-    'ASSISTED LIVING',
     'MULTI-SITE CARE GROUPS',
     'EXTRA CARE HOUSING',
   ],
@@ -458,7 +434,7 @@ export const LANDING_PAGE_DATA = {
   faqs: [
     {
       q: 'How fast can our care home onboard onto Tempy Hub?',
-      a: 'Most single homes and small groups go fully live in under 48 hours. Our UK support team imports your staff rosters, resident room lists, and existing floor plans directly.',
+      a: 'A single home can usually be set up in days, not months. Our UK support team imports your staff rosters, resident room lists, and existing floor plans directly.',
     },
     {
       q: 'Does Tempy Hub support multi-site care group management?',
@@ -474,7 +450,7 @@ export const LANDING_PAGE_DATA = {
     },
     {
       q: 'How does Tempy Hub comply with CQC regulations and UK GDPR?',
-      a: 'All data is stored exclusively in UK ISO 27001 certified data centres. We adhere strictly to NHS DSPT standards, maintain tamper-evident audit logs, and provide instant CQC evidence packs.',
+      a: 'Data is stored in UK data centres, with ISO 27001 alignment and NHS DSPT alignment. We maintain tamper-evident audit logs and provide instant CQC evidence packs.',
     },
   ],
 
@@ -486,6 +462,7 @@ export const LANDING_PAGE_DATA = {
     subtext: 'No credit card required. Free 30-minute operational consultation and demo included.',
     btnLabel: 'BOOK A DEMO',
     secondary: 'SPEAK WITH A CARE TECH SPECIALIST',
+    nextStep: 'A short call, then a guided setup.',
   },
 
   // ---------------------------------------------------------------------------
@@ -497,14 +474,14 @@ export const LANDING_PAGE_DATA = {
     cols: [
       {
         title: 'Platform',
-        links: ['Rota Scheduling', 'Tempy Connect', 'Kiosk & Attendance', 'Live PEEP Maps', 'Supervision & Audits'],
+        links: ['Rota Scheduling', 'Tempy Connect', 'Kiosk & Attendance', 'PEEP Floor Plans', 'Supervision & Audits'],
       },
       {
         title: 'Solutions',
         links: ['Registered Managers', 'Care Home Owners', 'Carers & Staff', 'Family Engagement', 'CQC Inspection Pack'],
       },
       {
-        title: 'Security & Legal',
+        title: 'Governance & Legal',
         links: ['UK Data Hosting', 'ISO 27001 Alignment', 'NHS DSPT Standards', 'GDPR & Privacy Policy', 'Terms of Service'],
       },
     ],
@@ -513,7 +490,7 @@ export const LANDING_PAGE_DATA = {
       links: [
         { label: 'PRIVACY POLICY', href: '#' },
         { label: 'TERMS OF SERVICE', href: '#' },
-        { label: 'SECURITY', href: '#' },
+        { label: 'GOVERNANCE', href: '#governance' },
       ],
     },
   },

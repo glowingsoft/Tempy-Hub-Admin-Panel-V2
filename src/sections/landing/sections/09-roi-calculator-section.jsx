@@ -15,7 +15,6 @@ export function RoiCalculatorSection() {
   const [agencyHours, setAgencyHours] = useState(280);
 
   const monthlySavings = Math.round(agencyHours * 12.5);
-  const adminHoursSaved = Math.min(28, Math.max(8, Math.round(beds * 0.35)));
 
   return (
     <Box
@@ -119,7 +118,7 @@ export function RoiCalculatorSection() {
               </Box>
 
               <Typography className="tempy-body" sx={{ fontSize: 13, color: '#5B6075' }}>
-                Based on UK national care home benchmarks for agency margin recovery and internal staff rota uptake.
+                Based on the bed count and agency hours you enter.
               </Typography>
             </Stack>
 
@@ -142,25 +141,12 @@ export function RoiCalculatorSection() {
                 </Typography>
                 <Typography className="tempy-display" sx={{ fontSize: { xs: 32, md: 44 }, color: '#1B1F2E', fontWeight: 800 }}>
                   £{monthlySavings.toLocaleString()}
-                  <Box component="span" sx={{ fontSize: 20, color: '#22C55E' }}>+</Box>
                 </Typography>
               </Box>
 
-              <Box sx={{ borderTop: '1px solid #E2E8F0', pt: 2 }}>
-                <Typography className="tempy-mono" sx={{ fontSize: 10, color: '#5B6075' }}>
-                  MANAGER ADMIN HOURS RECLAIMED WEEKLY
-                </Typography>
-                <Typography className="tempy-display" sx={{ fontSize: 28, color: 'var(--indigo)', fontWeight: 800 }}>
-                  {adminHoursSaved} HRS <Box component="span" sx={{ fontSize: 14, color: '#5B6075' }}>/ WEEK</Box>
-                </Typography>
-              </Box>
-
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ color: '#22C55E' }}>
-                <Box component="span">✓</Box>
-                <Typography className="tempy-mono" sx={{ fontSize: 11, fontWeight: 600 }}>
-                  ESTIMATED PAYBACK PERIOD UNDER 30 DAYS
-                </Typography>
-              </Stack>
+              <Typography className="tempy-mono" sx={{ fontSize: 11, fontWeight: 600, color: '#22C55E' }}>
+                ESTIMATED PAYBACK PERIOD 30 DAYS
+              </Typography>
 
               <Button
                 href="#demo"
@@ -173,6 +159,7 @@ export function RoiCalculatorSection() {
                   color: '#FFFFFF',
                   borderRadius: '9999px',
                   py: 1.5,
+                  textAlign: 'center',
                   fontSize: 12,
                   fontFamily: 'var(--font-mono)',
                   fontWeight: 700,
@@ -182,12 +169,7 @@ export function RoiCalculatorSection() {
                   },
                 }}
               >
-                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                  SEE HOW MUCH YOUR HOME CAN SAVE
-                </Box>
-                <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
-                  SEE MORE
-                </Box>
+                SEE HOW MUCH YOUR HOME CAN SAVE
               </Button>
             </Box>
           </Box>

@@ -258,11 +258,12 @@ export function SafetyEvacuationSection() {
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
-                        cursor: 'pointer',
-                        zIndex: activePin === pin.id ? 20 : 10,
+                        // Phones: pins stay still and show no details popup (it does not fit the small image).
+                        cursor: { xs: 'default', sm: 'pointer' },
+                        zIndex: { xs: 10, sm: activePin === pin.id ? 20 : 10 },
                         transition: 'transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
                         '&:hover': {
-                          transform: 'translate(-50%, -55%) scale(1.15)',
+                          transform: { sm: 'translate(-50%, -55%) scale(1.15)' },
                         },
                       }}
                     >
@@ -328,10 +329,12 @@ export function SafetyEvacuationSection() {
                         </Typography>
                       </Box>
 
-                      {/* Detailed Tooltip on Hover/Click */}
+                      {/* Detailed Tooltip on Hover/Click (tablet and up) */}
                       {activePin === pin.id && (
                         <Box
+                          className="pin-details"
                           sx={{
+                            display: { xs: 'none', sm: 'block' },
                             position: 'absolute',
                             ...(openBelow ? { top: '100%', mt: 1.5 } : { bottom: '100%', mb: 1.5 }),
                             ...horizontalAlign,
