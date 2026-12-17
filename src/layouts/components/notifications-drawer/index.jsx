@@ -9,12 +9,16 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Badge from '@mui/material/Badge';
 import Drawer from '@mui/material/Drawer';
+import Portal from '@mui/material/Portal';
 import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
+import ClickAwayListener from '@mui/material/ClickAwayListener';
 
+import { useRouter } from 'src/routes/hooks';
 import { useBoolean } from 'src/hooks/use-boolean';
+import { paper, varAlpha, stylesMode } from 'src/theme/styles';
 import { selectUser } from 'src/store/slices/userSlice';
 import {
   useGetNotificationsInfiniteQuery,
@@ -27,12 +31,30 @@ import { varHover } from 'src/components/animate';
 import { Scrollbar } from 'src/components/scrollbar';
 
 import { NotificationItem } from './notification-item';
+import { getNotificationPath } from './get-notification-path';
+
+// ----------------------------------------------------------------------
+
+// Same look as the theme's modal drawers, which it doesn't apply to persistent ones.
+const panelStyles = (theme) => ({
+  ...paper({ theme }),
+  width: 1,
+  maxWidth: 420,
+  borderLeft: 'none',
+  boxShadow: `-40px 40px 80px -8px ${varAlpha(theme.vars.palette.grey['500Channel'], 0.24)}`,
+  [stylesMode.dark]: {
+    boxShadow: `-40px 40px 80px -8px ${varAlpha(theme.vars.palette.common.blackChannel, 0.24)}`,
+  },
+});
 
 // ----------------------------------------------------------------------
 
 export function NotificationsDrawer({ sx, ...other }) {
   const drawer = useBoolean();
-  const signedIn = useSelector((state) => Boolean(selectUser(state)?.token));
+  const bellRef = useRef(null);
+  const router = useRouter();
+  const user = useSelector(selectUser);
+  const signedIn = Boolean(user?.token);
   const scrollRef = useRef(null);
   const loadMoreRef = useRef(null);
   const {
@@ -75,9 +97,39 @@ export function NotificationsDrawer({ sx, ...other }) {
     return () => observer.disconnect();
   }, [drawer.value, fetchNextPage, hasNextPage, isError, isFetching, isUpdating]);
 
-  const handleOpen = () => {
-    drawer.onTrue();
-    if (signedIn) refetch();
+  const { value: isOpen, onFalse: closeDrawer } = drawer;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      closeDrawer();
+      bellRef.current?.focus();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, closeDrawer]);
+
+  const handleToggle = () => {
+    if (!isOpen && signedIn) refetch();
+    drawer.onToggle();
+  };
+
+  const handleClickAway = (event) => {
+    // The bell toggles the drawer itself
+    if (!bellRef.current?.contains(event.target)) closeDrawer();
+  };
+
+  const handleNotificationClick = (notification) => {
+    if (!notification.isRead) markRead(notification._id);
+
+    const path = getNotificationPath(notification, user);
+    if (path) {
+      drawer.onFalse();
+      router.push(path);
+    }
   };
 
   const renderHead = (
@@ -134,8 +186,7 @@ export function NotificationsDrawer({ sx, ...other }) {
             <Box component="li" key={notification._id}>
               <NotificationItem
                 notification={notification}
-                disabled={isUpdating || isFetching}
-                onClick={() => markRead(notification._id)}
+                onClick={() => handleNotificationClick(notification)}
               />
             </Box>
           ))}
@@ -165,12 +216,14 @@ export function NotificationsDrawer({ sx, ...other }) {
   return (
     <>
       <IconButton
+        ref={bellRef}
         component={m.button}
         whileTap="tap"
         whileHover="hover"
         variants={varHover(1.05)}
-        onClick={handleOpen}
-        aria-label="Open notifications"
+        onClick={handleToggle}
+        aria-label="Notifications"
+        aria-expanded={isOpen}
         sx={sx}
         {...other}
       >
@@ -190,17 +243,36 @@ export function NotificationsDrawer({ sx, ...other }) {
         </Badge>
       </IconButton>
 
-      <Drawer
-        open={drawer.value}
-        onClose={drawer.onFalse}
-        anchor="right"
-        slotProps={{ backdrop: { invisible: true } }}
-        PaperProps={{ sx: { width: 1, maxWidth: 420 } }}
-      >
-        {renderHead}
+      {/* Not a modal: its backdrop would block the header and page. The portal is needed because
+          the header's backdrop-filter would otherwise position the panel inside the header. */}
+      <Portal>
+        <ClickAwayListener
+          mouseEvent={isOpen ? 'onClick' : false}
+          touchEvent={isOpen ? 'onTouchEnd' : false}
+          onClickAway={handleClickAway}
+        >
+          <Drawer
+            variant="persistent"
+            open={isOpen}
+            anchor="right"
+            SlideProps={{
+              mountOnEnter: true,
+              unmountOnExit: true,
+              onEnter: (node) => node.focus({ preventScroll: true }),
+            }}
+            PaperProps={{
+              role: 'dialog',
+              'aria-label': 'Notifications',
+              tabIndex: -1,
+              sx: panelStyles,
+            }}
+          >
+            {renderHead}
 
-        {renderList()}
-      </Drawer>
+            {renderList()}
+          </Drawer>
+        </ClickAwayListener>
+      </Portal>
     </>
   );
 }

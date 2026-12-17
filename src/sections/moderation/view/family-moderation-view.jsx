@@ -7,6 +7,7 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
+import LoadingButton from '@mui/lab/LoadingButton';
 
 import { CONFIG } from 'src/config-global';
 import { useBoolean } from 'src/hooks/use-boolean';
@@ -16,6 +17,7 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/use-family-engagement-paths';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
+import { ConfirmDialog } from 'src/components/custom-dialog';
 import { createFilterField } from 'src/components/generic-table/table-filter-fields';
 import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar';
 import { StatusTabsFilterWrapper } from 'src/components/generic-table/tabs-filter-wrapper';
@@ -74,7 +76,7 @@ const FILTER_FIELDS = [
 // ----------------------------------------------------------------------
 
 export function FamilyModerationView({
-  heading = 'Moderation',
+  heading = 'Approvals',
   canCreate = false,
   canModerate = true,
 }) {
@@ -88,9 +90,11 @@ export function FamilyModerationView({
 
   const previewModal = useBoolean();
   const createDialog = useBoolean();
+  const approveDialog = useBoolean();
   const disapproveDialog = useBoolean();
 
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const [approveTarget, setApproveTarget] = useState(null);
   const [disapproveTarget, setDisapproveTarget] = useState(null);
   const [previewIndex, setPreviewIndex] = useState(0);
 
@@ -109,7 +113,7 @@ export function FamilyModerationView({
     { skip: !organizationId }
   );
 
-  const [decideFamilyUpload] = useDecideFamilyUploadMutation();
+  const [decideFamilyUpload, { isLoading: isDeciding }] = useDecideFamilyUploadMutation();
 
   const uploads = useMemo(() => data?.data ?? [], [data]);
   const meta = data?.meta ?? {};
@@ -170,22 +174,29 @@ export function FamilyModerationView({
     previewModal.onTrue();
   };
 
-  const handleApprove = useCallback(
-    async (row) => {
+  const handleApproveClick = useCallback(
+    (row) => {
       if (!row?.uploadId || row.status !== 'pending') return;
-      try {
-        await decideFamilyUpload({
-          uploadId: row.uploadId,
-          organizationId,
-          action: 'approve',
-        }).unwrap();
-        toast.success(`Upload for ${row.residentName || 'resident'} approved`);
-      } catch (error) {
-        toast.error(error?.data?.message || error?.message || 'Failed to approve upload');
-      }
+      setApproveTarget(row);
+      approveDialog.onTrue();
     },
-    [decideFamilyUpload, organizationId]
+    [approveDialog]
   );
+
+  const handleConfirmApprove = useCallback(async () => {
+    if (!approveTarget?.uploadId) return;
+    try {
+      await decideFamilyUpload({
+        uploadId: approveTarget.uploadId,
+        organizationId,
+        action: 'approve',
+      }).unwrap();
+      approveDialog.onFalse();
+      toast.success(`Upload for ${approveTarget.residentName || 'resident'} approved`);
+    } catch (error) {
+      toast.error(error?.data?.message || error?.message || 'Failed to approve upload');
+    }
+  }, [approveDialog, approveTarget, decideFamilyUpload, organizationId]);
 
   const handleDisapproveClick = useCallback(
     (row) => {
@@ -204,7 +215,7 @@ export function FamilyModerationView({
           uploadId: row.uploadId,
           organizationId,
           action: 'reject',
-          rejectionReason: reason?.trim() || undefined,
+          reason: reason?.trim() || undefined,
         }).unwrap();
         disapproveDialog.onFalse();
         setDisapproveTarget(null);
@@ -286,7 +297,7 @@ export function FamilyModerationView({
                           row={row}
                           serialNumber={table.page * table.rowsPerPage + index + 1}
                           onPreview={() => handleOpenPreview(row)}
-                          onApprove={() => handleApprove(row)}
+                          onApprove={() => handleApproveClick(row)}
                           onDisapprove={() => handleDisapproveClick(row)}
                           canModerate={canModerate}
                         />
@@ -321,6 +332,30 @@ export function FamilyModerationView({
           close={previewModal.onFalse}
           slides={slides}
           index={previewIndex}
+        />
+
+        <ConfirmDialog
+          open={approveDialog.value}
+          onClose={() => {
+            if (!isDeciding) approveDialog.onFalse();
+          }}
+          title="Approve photo"
+          content={
+            <>
+              Are you sure you want to approve this upload for{' '}
+              <strong>{approveTarget?.residentName || 'this resident'}</strong>?
+            </>
+          }
+          action={
+            <LoadingButton
+              variant="contained"
+              color="success"
+              loading={isDeciding}
+              onClick={handleConfirmApprove}
+            >
+              Approve
+            </LoadingButton>
+          }
         />
 
         <DisapprovePhotoDialog

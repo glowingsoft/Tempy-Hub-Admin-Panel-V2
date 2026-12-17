@@ -290,6 +290,7 @@ export const paths = {
       detail: (id) => `${ROOTS.SITE_MANAGER}/announcements/${id}`,
     },
     reports: `${ROOTS.SITE_MANAGER}/reports`,
+    teamAttendance: `${ROOTS.SITE_MANAGER}/team-attendance`,
     rota: `${ROOTS.SITE_MANAGER}/rota`,
     shifts: {
       root: `${ROOTS.SITE_MANAGER}/shifts`,

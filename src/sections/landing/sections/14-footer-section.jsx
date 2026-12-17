@@ -52,7 +52,7 @@ export function FooterSection() {
                 }}
               />
               <Typography className="tempy-display" sx={{ fontSize: 22, fontWeight: 800, color: '#1B1F2E', letterSpacing: '-0.02em' }}>
-                TEMPY<Box component="span" sx={{ color: 'var(--indigo)' }}>HUB</Box>
+                TEMPY <Box component="span" sx={{ color: 'var(--indigo)' }}>HUB</Box>
               </Typography>
             </Stack>
             <Typography className="tempy-body" sx={{ fontSize: 15, color: '#5B6075', maxWidth: 300 }}>
@@ -111,8 +111,8 @@ export function FooterSection() {
             <Link href="#" underline="hover" className="tempy-mono" sx={{ fontSize: 11, color: '#5B6075' }}>
               TERMS OF SERVICE
             </Link>
-            <Link href="#" underline="hover" className="tempy-mono" sx={{ fontSize: 11, color: '#5B6075' }}>
-              SECURITY
+            <Link href="#governance" underline="hover" className="tempy-mono" sx={{ fontSize: 11, color: '#5B6075' }}>
+              GOVERNANCE
             </Link>
           </Stack>
         </Stack>

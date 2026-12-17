@@ -154,8 +154,6 @@ export function JwtSignInView({
         displayName: user?.basicInfo?.name || user?.name || 'Manager',
       };
 
-      console.log('Updated User Data', UpdatedUserData);
-
       dispatch(setUser(UpdatedUserData));
       goTo(user_type);
 

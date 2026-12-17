@@ -89,7 +89,7 @@ function RotaMiniUi({ registerTimeline }) {
 
 /**
  * 02. TEMPY CONNECT MINI-UI:
- * 3 agency bid pills pop in; one wins with an indigo checkmark and "Filled in 4m".
+ * 3 agency bid pills pop in; one wins with an indigo checkmark and "Booking accepted".
  */
 function ConnectMiniUi({ registerTimeline }) {
   const containerRef = useRef(null);
@@ -110,7 +110,7 @@ function ConnectMiniUi({ registerTimeline }) {
 
   const bids = [
     { agency: 'CarePulse UK', rate: '£18.50/hr', status: 'Bid', won: false },
-    { agency: 'Tempy Direct', rate: '£17.20/hr', status: 'Filled in 4m', won: true },
+    { agency: 'Tempy Direct', rate: '£17.20/hr', status: 'Booking accepted', won: true },
     { agency: 'FirstChoice Care', rate: '£19.00/hr', status: 'Bid', won: false },
   ];
 
@@ -121,7 +121,7 @@ function ConnectMiniUi({ registerTimeline }) {
           BROADCAST DISPATCH
         </Typography>
         <Typography className="tempy-mono" sx={{ fontSize: 11, color: '#38BDF8', fontWeight: 700 }}>
-          ● LIVE CLAIMS
+          SHIFT CLAIMS
         </Typography>
       </Stack>
 
@@ -161,6 +161,8 @@ function ConnectMiniUi({ registerTimeline }) {
               color: bid.won ? '#072A52' : 'rgba(255,255,255,0.7)',
               fontWeight: bid.won ? 700 : 500,
               fontFamily: 'var(--font-mono)',
+              // Not clickable: keep its colours instead of the theme's grey chip hover
+              '&:hover': { bgcolor: bid.won ? '#38BDF8' : 'transparent' },
             }}
           />
         </Stack>
@@ -171,7 +173,7 @@ function ConnectMiniUi({ registerTimeline }) {
 
 /**
  * 03. KIOSK TIME & ATTENDANCE MINI-UI:
- * 4 PIN dots fill sequentially, then a green check flashes.
+ * 4 PIN digits fill their circles sequentially, then a green check flashes. Example PIN only.
  */
 function KioskMiniUi({ registerTimeline }) {
   const containerRef = useRef(null);
@@ -185,8 +187,8 @@ function KioskMiniUi({ registerTimeline }) {
     const tl = gsap.timeline({ paused: true });
     tl.fromTo(
       dotsRef.current,
-      { scale: 0.6, backgroundColor: 'rgba(255,255,255,0.2)' },
-      { scale: 1.25, backgroundColor: '#A78BFA', stagger: 0.12, duration: 0.2, ease: 'back.out(2)' }
+      { scale: 0.6, backgroundColor: 'rgba(255,255,255,0.2)', color: 'rgba(7,42,82,0)' },
+      { scale: 1, backgroundColor: '#A78BFA', color: 'rgba(7,42,82,1)', stagger: 0.12, duration: 0.2, ease: 'back.out(2)' }
     ).fromTo(
       verifiedRef.current,
       { opacity: 0, y: 8, scale: 0.9 },
@@ -204,19 +206,29 @@ function KioskMiniUi({ registerTimeline }) {
       </Typography>
 
       <Stack direction="row" spacing={1.75} sx={{ py: 0.5 }}>
-        {[0, 1, 2, 3].map((i) => (
+        {['4', '8', '2', '6'].map((digit, i) => (
           <Box
-            key={i}
+            key={digit}
             ref={(el) => (dotsRef.current[i] = el)}
+            className="tempy-mono"
             sx={{
-              width: 16,
-              height: 16,
+              width: 28,
+              height: 28,
               borderRadius: '50%',
-              bgcolor: 'rgba(255,255,255,0.2)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 15,
+              fontWeight: 800,
+              lineHeight: 1,
+              color: '#072A52',
+              bgcolor: '#A78BFA',
               border: '1.5px solid rgba(167, 139, 250, 0.7)',
               boxShadow: '0 0 8px rgba(167, 139, 250, 0.4)',
             }}
-          />
+          >
+            {digit}
+          </Box>
         ))}
       </Stack>
 
@@ -244,7 +256,7 @@ function KioskMiniUi({ registerTimeline }) {
 
 /**
  * 04. PEEP & FIRE DRILLS MINI-UI (FEATURED, 8 COLS):
- * Clean 3-row layout: Radar Header, Room Evacuation Status badges, and Roll Call Counters bar.
+ * Clean 3-row layout: Header, Room Evacuation Status badges, and Roll Call groups bar.
  */
 function PeepMiniUi({ registerTimeline }) {
   const containerRef = useRef(null);
@@ -278,10 +290,10 @@ function PeepMiniUi({ registerTimeline }) {
   ];
 
   const rollCall = [
-    { label: 'RESIDENTS', count: '24/24', color: '#22C55E' },
-    { label: 'STAFF', count: '12/12', color: '#74D4FF' },
-    { label: 'AGENCY', count: '3/3', color: '#FFAB00' },
-    { label: 'VISITORS', count: '5/5', color: '#38BDF8' },
+    { label: 'RESIDENTS', color: '#22C55E' },
+    { label: 'STAFF', color: '#74D4FF' },
+    { label: 'AGENCY', color: '#FFAB00' },
+    { label: 'VISITORS', color: '#38BDF8' },
   ];
 
   return (
@@ -327,7 +339,7 @@ function PeepMiniUi({ registerTimeline }) {
               lineHeight: 1.3,
             }}
           >
-            LIVE PEEP EVACUATION RADAR · 100% CQC READY
+            PEEP EVACUATION VIEW
           </Typography>
         </Stack>
         <Chip
@@ -392,7 +404,7 @@ function PeepMiniUi({ registerTimeline }) {
         ))}
       </Box>
 
-      {/* Bottom: Roll Call Counters Bar */}
+      {/* Bottom: Roll Call Groups Bar */}
       <Box
         ref={statsRef}
         sx={{
@@ -421,14 +433,13 @@ function PeepMiniUi({ registerTimeline }) {
           }}
         >
           {rollCall.map((stat) => (
-            <Stack key={stat.label} direction="row" spacing={0.5} alignItems="center">
-              <Typography className="tempy-mono" sx={{ fontSize: 10, color: 'rgba(255,255,255,0.5)' }}>
-                {stat.label}
-              </Typography>
-              <Typography className="tempy-mono" sx={{ fontSize: 11, fontWeight: 800, color: stat.color }}>
-                {stat.count}
-              </Typography>
-            </Stack>
+            <Typography
+              key={stat.label}
+              className="tempy-mono"
+              sx={{ fontSize: 10.5, fontWeight: 700, color: stat.color }}
+            >
+              {stat.label}
+            </Typography>
           ))}
         </Box>
       </Box>
@@ -438,7 +449,7 @@ function PeepMiniUi({ registerTimeline }) {
 
 /**
  * 05. COMPETENCY & SUPERVISION MINI-UI:
- * 20-cell heatmap matrix fades in with random stagger; 3 cells flash amber.
+ * Named skills fade in with random stagger. Names only: no statuses or counts, so nothing reads as live data.
  */
 function CompetencyMiniUi({ registerTimeline }) {
   const containerRef = useRef(null);
@@ -458,48 +469,39 @@ function CompetencyMiniUi({ registerTimeline }) {
     registerTimeline(4, tl);
   }, [registerTimeline]);
 
-  const amberIndices = [3, 11, 17];
+  const skills = ['Moving & Handling', 'Safeguarding', 'Fire Safety', 'First Aid', 'Medication', 'Site Induction'];
 
   return (
     <Box ref={containerRef} sx={{ width: '100%', height: '100%', p: 1.5, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography className="tempy-mono" sx={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>
-          SKILLS MATRIX (20 COMPETENCIES)
-        </Typography>
-        <Typography className="tempy-mono" sx={{ fontSize: 11, color: '#FFAB00', fontWeight: 700 }}>
-          3 EXPIRING SOON
-        </Typography>
-      </Stack>
+      <Typography className="tempy-mono" sx={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>
+        SKILLS MATRIX
+      </Typography>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 0.9 }}>
-        {Array.from({ length: 20 }).map((_, i) => {
-          const isAmber = amberIndices.includes(i);
-          return (
-            <Box
-              key={i}
-              ref={(el) => (cellsRef.current[i] = el)}
-              sx={{
-                height: 14,
-                borderRadius: 0.5,
-                bgcolor: isAmber ? '#FFAB00' : i % 3 === 0 ? '#22C55E' : '#2DD4BF',
-                boxShadow: isAmber ? '0 0 10px rgba(255, 171, 0, 0.7)' : 'none',
-                opacity: 0.85,
-              }}
-            />
-          );
-        })}
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 0.9 }}>
+        {skills.map((skill, i) => (
+          <Box
+            key={skill}
+            ref={(el) => (cellsRef.current[i] = el)}
+            sx={{
+              px: 1,
+              py: 0.6,
+              borderRadius: 1,
+              bgcolor: 'rgba(45, 212, 191, 0.14)',
+              border: '1px solid rgba(45, 212, 191, 0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Typography
+              className="tempy-mono"
+              sx={{ fontSize: 11, fontWeight: 600, color: '#FFFFFF', textAlign: 'center', lineHeight: 1.35 }}
+            >
+              {skill}
+            </Typography>
+          </Box>
+        ))}
       </Box>
-
-      <Stack direction="row" spacing={1.5} justifyContent="center" sx={{ pt: 0.5 }}>
-        <Stack direction="row" spacing={0.5} alignItems="center">
-          <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#22C55E' }} />
-          <Typography className="tempy-mono" sx={{ fontSize: 10, color: 'rgba(255,255,255,0.7)' }}>Valid (17)</Typography>
-        </Stack>
-        <Stack direction="row" spacing={0.5} alignItems="center">
-          <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#FFAB00' }} />
-          <Typography className="tempy-mono" sx={{ fontSize: 10, color: 'rgba(255,255,255,0.7)' }}>Expiring in 30d (3)</Typography>
-        </Stack>
-      </Stack>
     </Box>
   );
 }
@@ -593,7 +595,6 @@ export function PlatformRailSection() {
   const cards = LANDING_CONTENT.platformRail;
 
   const sectionRef = useRef(null);
-  const headlineRef = useRef(null);
   const ghostRef = useRef(null);
   const spineSvgRef = useRef(null);
   const spinePathRef = useRef(null);
@@ -669,23 +670,7 @@ export function PlatformRailSection() {
           );
         }
 
-        // 2. Headline Line 2 Fill-In (grey -> white scrub)
-        gsap.fromTo(
-          '.ecosystem-headline-fill',
-          { color: '#45556C' },
-          {
-            color: '#FFFFFF',
-            ease: 'none',
-            scrollTrigger: {
-              trigger: headlineRef.current,
-              start: 'top 75%',
-              end: 'bottom 55%',
-              scrub: 0.8,
-            },
-          }
-        );
-
-        // 3. Card 3D Entrance with clearProps: 'transform,opacity'
+        // 2. Card 3D Entrance with clearProps: 'transform,opacity'
         gsap.fromTo(
           domCards,
           {
@@ -711,7 +696,7 @@ export function PlatformRailSection() {
           }
         );
 
-        // 4. Dynamic SVG Spine built from real card centres
+        // 3. Dynamic SVG Spine built from real card centres
         const buildSpine = () => {
           if (!spineSvg || !spinePath || domCards.length < 6) return;
 
@@ -751,7 +736,7 @@ export function PlatformRailSection() {
           }
         );
 
-        // 5. Card Activation: Play on enter and retain text/active state throughout the section
+        // 4. Card Activation: Play on enter and retain text/active state throughout the section
         const on = (c, tl) => {
           c.classList.add('is-active');
           if (tl) tl.timeScale(1).play();
@@ -914,7 +899,7 @@ export function PlatformRailSection() {
 
       <Container sx={{ position: 'relative', zIndex: 2 }}>
         {/* Section Header */}
-        <Box ref={headlineRef} sx={{ mb: { xs: 5, md: 7 }, maxWidth: 840 }}>
+        <Box sx={{ mb: { xs: 5, md: 7 }, maxWidth: 840 }}>
           <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
             <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--indigo)', boxShadow: '0 0 10px #1D72BD' }} />
             <Typography className="tempy-mono" sx={{ fontSize: 11, color: '#74D4FF', letterSpacing: '0.12em', fontWeight: 600 }}>
@@ -936,7 +921,7 @@ export function PlatformRailSection() {
             <Box component="span" sx={{ display: 'block', color: '#FFFFFF' }}>
               ONE PLATFORM.
             </Box>
-            <Box component="span" className="ecosystem-headline-fill" sx={{ display: 'block', color: '#45556C', transition: 'color 0.2s' }}>
+            <Box component="span" sx={{ display: 'block', color: '#74D4FF' }}>
               EVERY PILLAR COVERED.
             </Box>
           </Typography>

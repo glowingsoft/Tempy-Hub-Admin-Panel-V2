@@ -273,6 +273,11 @@ export function FinalCtaSection() {
             <Iconify icon="solar:arrow-right-linear" width={16} />
           </Link>
         </Box>
+
+        {/* What happens after the enquiry */}
+        <Typography className="tempy-body" sx={{ mt: 2, fontSize: 14, color: 'rgba(255, 255, 255, 0.72)' }}>
+          {content.nextStep}
+        </Typography>
       </Container>
 
       {/* Rotation Keyframes */}

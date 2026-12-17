@@ -35,7 +35,7 @@ const mapBranchOption = (branch) => ({
   label: branch.name,
 });
 
-const mapStaffOption = (staff) => {
+export const mapStaffOption = (staff) => {
   const name =
     staff.userId?.name ||
     staff.user?.name ||

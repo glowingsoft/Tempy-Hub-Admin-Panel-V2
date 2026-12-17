@@ -2,11 +2,10 @@ import React from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
-import { CounterRoll } from '../components/text-fx';
 import { LANDING_CONTENT } from '../config/landing-content';
 
 /**
- * 6. STATS SECTION in MUI
+ * 6. WHAT THE PLATFORM DOES in MUI (feature statements, no counters)
  */
 export function StatsSection() {
   const stats = LANDING_CONTENT.stats;
@@ -27,7 +26,7 @@ export function StatsSection() {
       <Container>
         <Box sx={{ textAlign: 'center', mb: { xs: 4, md: 6 } }}>
           <Typography className="tempy-mono" sx={{ fontSize: 10.5, color: 'var(--indigo)', letterSpacing: '0.12em' }}>
-            PROVEN OPERATIONAL IMPACT
+            SIGN-IN, STAFFING AND COMPLIANCE IN ONE PLATFORM
           </Typography>
           <Typography
             className="tempy-display"
@@ -38,11 +37,11 @@ export function StatsSection() {
               mt: 1.25,
             }}
           >
-            FROM SHIFTS TO SAFETY, THE NUMBERS SPEAK.
+            WHAT THE PLATFORM DOES
           </Typography>
         </Box>
 
-        {/* Counters Grid */}
+        {/* Feature Statements Grid */}
         <Box
           sx={{
             display: 'grid',
@@ -64,43 +63,18 @@ export function StatsSection() {
                 justifyContent: 'flex-start',
               }}
             >
-              <Box>
-                <CounterRoll
-                  target={stat.value}
-                  prefix={stat.prefix}
-                  suffix={stat.suffix}
-                  sx={{
-                    fontSize: { xs: '28px', sm: '30px', md: 'clamp(24px, 2.15vw, 38px)' },
-                    fontWeight: 800,
-                    color: '#1B1F2E',
-                    display: 'block',
-                    mb: 1,
-                  }}
-                />
-                <Typography
-                  component="h3"
-                  className="tempy-display"
-                  sx={{
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: 'var(--indigo)',
-                    letterSpacing: '-0.01em',
-                    mb: 1,
-                  }}
-                >
-                  {stat.label}
-                </Typography>
-              </Box>
               <Typography
-                className="tempy-body"
+                component="h3"
+                className="tempy-display"
                 sx={{
-                  mt: 'auto',
-                  fontSize: 14,
-                  color: '#5B6075',
-                  lineHeight: 1.5,
+                  fontSize: { xs: 18, md: 20 },
+                  fontWeight: 700,
+                  color: 'var(--indigo)',
+                  letterSpacing: '-0.01em',
+                  lineHeight: 1.3,
                 }}
               >
-                {stat.sub}
+                {stat.label}
               </Typography>
             </Box>
           ))}

@@ -123,8 +123,8 @@ export const createStaffProfileSchema = ({ isLineManager: isLineManagerStaff = f
       pin: zod
         .string()
         .optional()
-        .refine((value) => !value || /^\d{4,6}$/.test(value), {
-          message: 'PIN must be 4 to 6 digits.',
+        .refine((value) => !value || /^\d{6}$/.test(value), {
+          message: 'PIN must be exactly 6 digits.',
         }),
       // Optional — used to show earnings alongside worked hours on the Staff Dashboard.
       hourlyRate: zod
@@ -647,8 +647,17 @@ export function StaffProfileNewEditForm({
             <Field.Text
               name="pin"
               label="PIN"
-              placeholder="4321"
-              inputProps={{ inputMode: 'numeric', maxLength: 6 }}
+              placeholder="432156"
+              inputProps={{ inputMode: 'numeric', maxLength: 6, pattern: '[0-9]*', autoComplete: 'off' }}
+              onChange={(event) => {
+                const digits = event.target.value.replace(/\D/g, '').slice(0, 6);
+                methods.setValue('pin', digits, { shouldDirty: true, shouldValidate: true });
+              }}
+              onKeyDown={(event) => {
+                if (event.key.length === 1 && !/[0-9]/.test(event.key) && !event.ctrlKey && !event.metaKey) {
+                  event.preventDefault();
+                }
+              }}
             />
 
             {isEdit && (

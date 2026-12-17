@@ -74,16 +74,20 @@ export function GazetteTableRow({
         onRegenerate?.(row);
       },
     },
-    {
-      key: 'download',
-      icon: 'solar:file-download-bold',
-      tooltip: 'Download',
-      color: 'default',
-      onClick: (e) => {
-        e.stopPropagation();
-        onPdf?.(row);
-      },
-    },
+    ...(status === 'ready'
+      ? [
+          {
+            key: 'download',
+            icon: 'solar:file-download-bold',
+            tooltip: 'Download',
+            color: 'default',
+            onClick: (e) => {
+              e.stopPropagation();
+              onPdf?.(row);
+            },
+          },
+        ]
+      : []),
   ];
 
   return (

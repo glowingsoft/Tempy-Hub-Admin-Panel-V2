@@ -1,13 +1,12 @@
 import React from 'react';
 import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import { Iconify } from 'src/components/iconify';
 import { LANDING_CONTENT } from '../config/landing-content';
 
 /**
- * 10. SECURITY & TRUST in MUI
+ * 10. GOVERNANCE & TRUST in MUI
  */
 export function SecurityTrustSection() {
   const securityItems = LANDING_CONTENT.security;
@@ -16,7 +15,7 @@ export function SecurityTrustSection() {
   return (
     <Box
       component="section"
-      id="security"
+      id="governance"
       className="tempy-section theme-lav"
       sx={{
         py: { xs: 6, md: 8.5 },
@@ -41,7 +40,7 @@ export function SecurityTrustSection() {
             TRUSTED COMPLIANCE AT SCALE.
           </Typography>
           <Typography className="tempy-body" sx={{ fontSize: 17, color: '#5B6075', maxWidth: 640, mx: 'auto', mt: 1.75 }}>
-            Built strictly to satisfy CQC auditors, local authority commissioners, and UK data protection officers.
+            Designed to support CQC inspections, local authority commissioning and UK GDPR obligations.
           </Typography>
         </Box>
 
@@ -101,12 +100,9 @@ export function SecurityTrustSection() {
                 </Typography>
               </Box>
 
-              <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 3 }}>
-                <Box component="span" sx={{ color: '#22C55E' }}>✓</Box>
-                <Typography className="tempy-mono" sx={{ fontSize: 10, color: 'var(--indigo)', fontWeight: 600 }}>
-                  AUDIT VERIFIED
-                </Typography>
-              </Stack>
+              <Typography className="tempy-mono" sx={{ mt: 3, fontSize: 10, color: 'var(--indigo)', fontWeight: 600 }}>
+                FEATURE
+              </Typography>
             </Box>
           ))}
         </Box>
@@ -122,24 +118,34 @@ export function SecurityTrustSection() {
         }}
       >
         <Box className="tempy-marquee-track">
-          {[...sectors, ...sectors, ...sectors, ...sectors].map((sec, idx) => (
+          {/* Two copies, each at least one screen wide: the track scrolls by half its width, so a
+              narrower copy would leave a gap on wide screens. */}
+          {[0, 1].map((copy) => (
             <Box
-              key={idx}
-              className="tempy-mono"
-              sx={{
-                fontSize: 13,
-                color: '#5B6075',
-                px: 4,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 2,
-                whiteSpace: 'nowrap',
-              }}
+              key={copy}
+              aria-hidden={copy === 1}
+              sx={{ display: 'flex', flexShrink: 0, minWidth: '100vw', justifyContent: 'space-around' }}
             >
-              <Typography component="span" className="tempy-mono" sx={{ fontSize: 13, color: 'inherit' }}>
-                {sec}
-              </Typography>
-              <Box component="span" sx={{ color: 'var(--indigo)' }}>·</Box>
+              {sectors.map((sec) => (
+                <Box
+                  key={sec}
+                  className="tempy-mono"
+                  sx={{
+                    fontSize: 13,
+                    color: '#5B6075',
+                    px: 4,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Typography component="span" className="tempy-mono" sx={{ fontSize: 13, color: 'inherit' }}>
+                    {sec}
+                  </Typography>
+                  <Box component="span" sx={{ color: 'var(--indigo)' }}>·</Box>
+                </Box>
+              ))}
             </Box>
           ))}
         </Box>

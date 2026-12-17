@@ -7,7 +7,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 // Family uploads (moderation queue)
 //
 // GET  /admin/organizations/:organizationId/family-uploads?page=1&limit=10
-// PUT  /admin/family/uploads/:uploadId  { action: "approve" | "reject", rejectionReason? }
+// PUT  /admin/family/uploads/:uploadId  { action: "approve" | "reject", reason (required to reject) }
 // POST /admin/family/uploads/media
 // POST /admin/family/uploads/media/batch
 // POST /admin/family/uploads
@@ -73,13 +73,13 @@ export const familyUploadsApi = createApi({
     }),
 
     decideFamilyUpload: builder.mutation({
-      query: ({ uploadId, organizationId, action, rejectionReason } = {}) => ({
+      query: ({ uploadId, organizationId, action, reason } = {}) => ({
         url: API_ROUTES.FAMILY_UPLOAD_BY_ID(uploadId),
         method: 'PUT',
         headers: orgHeaders(organizationId),
         body: {
           action,
-          ...(action === 'reject' && rejectionReason ? { rejectionReason } : {}),
+          ...(action === 'reject' && reason ? { reason } : {}),
         },
       }),
       invalidatesTags: (result, error, { organizationId, uploadId }) => [

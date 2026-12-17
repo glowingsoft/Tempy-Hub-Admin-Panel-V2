@@ -43,6 +43,8 @@ const UserDetailPage = lazy(() => import('src/pages/dashboard/user/detail'));
 const ResidentListPage = lazy(() => import('src/pages/site-manager/residents/list'));
 const ResidentDetailPage = lazy(() => import('src/pages/site-manager/residents/detail'));
 const MessagesPage = lazy(() => import('src/pages/dashboard/messages'));
+// Team attendance
+const TeamAttendancePage = lazy(() => import('src/pages/dashboard/active-routes/team-attendance'));
 // Blog
 const BlogPostsPage = lazy(() => import('src/pages/dashboard/post/list'));
 const BlogPostPage = lazy(() => import('src/pages/dashboard/post/details'));
@@ -218,6 +220,9 @@ export const siteManagerDashboardRoutes = [
       },
       {
         path: "reports", element: <ReportsPage />
+      },
+      {
+        path: "team-attendance", element: <TeamAttendancePage />
       },
       {
         path: "rota", element: <RotaPage />

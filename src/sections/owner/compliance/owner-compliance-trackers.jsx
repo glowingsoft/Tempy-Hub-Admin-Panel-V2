@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -14,12 +14,10 @@ import TableRow from '@mui/material/TableRow';
 import Skeleton from '@mui/material/Skeleton';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
 import TextField from '@mui/material/TextField';
 import Checkbox from '@mui/material/Checkbox';
 import Typography from '@mui/material/Typography';
 import LinearProgress from '@mui/material/LinearProgress';
-import TableContainer from '@mui/material/TableContainer';
 
 import { CONFIG } from 'src/config-global';
 import { paths } from 'src/routes/paths';
@@ -29,11 +27,18 @@ import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useGetOrganizationComplianceTrackersQuery } from 'src/store/Reducer/organizations-api';
 
 import { Label } from 'src/components/label';
-import { TableNoData, TablePaginationCustom, useTable } from 'src/components/table';
+import { Scrollbar } from 'src/components/scrollbar';
+import { createFilterField } from 'src/components/generic-table/table-filter-fields';
+import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar';
+import {
+  useTable,
+  TableNoData,
+  TableHeadCustom,
+  TableBodySkeleton,
+  TablePaginationCustom,
+} from 'src/components/table';
 
 import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
-
-import { OwnerTableRowSkeleton } from '../owner-table-row-skeleton';
 
 import {
   TRACKER_CARDS,
@@ -72,6 +77,13 @@ const tileSx = {
   borderRadius: 2,
   border: (theme) => `1px solid ${theme.vars.palette.divider}`,
   bgcolor: 'background.paper',
+};
+
+// The table card sits inside the workspace card, so it uses a border instead of a shadow.
+const tableCardSx = {
+  mt: 2.5,
+  boxShadow: 'none',
+  border: (theme) => `1px solid ${theme.vars.palette.divider}`,
 };
 
 const formatPercent = (value) => `${Number.isFinite(Number(value)) ? Number(value) : 0}%`;
@@ -319,10 +331,42 @@ function StaffTracker({
       ? TRACKER_COLUMNS
       : TRACKER_COLUMNS.filter((column) => column.key === trackerView);
 
-  const handleDepartmentChange = useCallback(
-    (event) => onDepartmentChange(event.target.value),
-    [onDepartmentChange]
-  );
+  const tableHead = [
+    { id: 'sr', label: 'Sr#', width: 50 },
+    { id: 'staff', label: 'Staff member', minWidth: 220 },
+    { id: 'department', label: 'Department / role', minWidth: 180 },
+    ...columns.map((column) => ({
+      id: column.key,
+      label: column.label,
+      minWidth: 130,
+      align: 'center',
+    })),
+    { id: 'individualPercent', label: 'Individual %', minWidth: 120, align: 'center' },
+  ];
+
+  const filterFields = [
+    createFilterField.search({ placeholder: 'Search staff by name or email...' }),
+    createFilterField.select({
+      key: 'department',
+      label: 'Department',
+      options: [
+        { value: ALL_DEPARTMENTS, label: 'All departments' },
+        ...departmentOptions.map((item) => ({ value: item.departmentId, label: item.name })),
+      ],
+    }),
+    createFilterField.select({
+      key: 'trackerView',
+      label: 'Tracker view',
+      options: TRACKER_VIEW_OPTIONS,
+    }),
+  ];
+
+  // Search and department go to the API; tracker view only picks the visible columns.
+  const handleFilterChange = (key, value) => {
+    if (key === 'search') onSearchChange(value);
+    if (key === 'department') onDepartmentChange(value);
+    if (key === 'trackerView') setTrackerView(value);
+  };
 
   return (
     <Box>
@@ -344,129 +388,83 @@ function StaffTracker({
       />
 
       <Collapse in={open}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={1.5}
-          alignItems={{ xs: 'stretch', md: 'center' }}
-          sx={{ mt: 2.5, mb: 2 }}
-        >
-          <TextField
-            select
-            size="small"
-            label="Department"
-            value={department}
-            onChange={handleDepartmentChange}
-            sx={{ minWidth: { md: 200 } }}
-          >
-            <MenuItem value={ALL_DEPARTMENTS}>All departments</MenuItem>
-            {departmentOptions.map((item) => (
-              <MenuItem key={item.departmentId} value={item.departmentId} sx={{ textTransform: 'capitalize' }}>
-                {item.name}
-              </MenuItem>
-            ))}
-          </TextField>
-
-          <TextField
-            size="small"
-            label="Search staff"
-            placeholder="Name or email"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            sx={{ minWidth: { md: 200 } }}
+        {/* Same toolbar, table and pagination as the project's list pages */}
+        <Card sx={tableCardSx}>
+          <FlexibleTableToolbar
+            filterFields={filterFields}
+            filterValues={{ search, department, trackerView }}
+            onFilterChange={handleFilterChange}
           />
 
-          <TextField
-            select
-            size="small"
-            label="Tracker view"
-            value={trackerView}
-            onChange={(event) => setTrackerView(event.target.value)}
-            sx={{ minWidth: { md: 200 } }}
-          >
-            {TRACKER_VIEW_OPTIONS.map((option) => (
-              <MenuItem key={option.value} value={option.value}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Stack>
+          <Box sx={{ position: 'relative' }}>
+            <Scrollbar>
+              <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 980 }}>
+                <TableHeadCustom headLabel={tableHead} />
 
-        <TableContainer
-          sx={{
-            borderRadius: 2,
-            border: (theme) => `1px solid ${theme.vars.palette.divider}`,
-          }}
-        >
-          <Table size="small" sx={{ minWidth: 760 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Staff member</TableCell>
-                <TableCell>Department / role</TableCell>
-                {columns.map((column) => (
-                  <TableCell key={column.key}>{column.label}</TableCell>
-                ))}
-                <TableCell>Individual %</TableCell>
-              </TableRow>
-            </TableHead>
-
-            <TableBody>
-              {loading ? (
-                <OwnerTableRowSkeleton
-                  rowCount={table.rowsPerPage}
-                  cells={['text', ...columns.map(() => 'chip'), 'short']}
-                />
-              ) : (
-                <>
-                  {rows.map((row) => (
-                    <TableRow key={row.staffId} hover>
-                      {/* Staff member: photo, name and email, as in the residents table */}
-                      <TableCell>
-                        <Stack direction="row" spacing={2} alignItems="center">
-                          <Avatar
-                            alt={row.name}
-                            src={row.photoUrl}
-                            sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
-                          >
-                            {row.name?.charAt(0)}
-                          </Avatar>
-                          <Stack sx={{ typography: 'body2', minWidth: 0 }}>
-                            <Box sx={{ fontWeight: 600, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
-                              {row.name?.trim() || '—'}
-                            </Box>
-                            <Box sx={{ color: 'text.secondary', typography: 'caption' }}>
-                              {row.email || '—'}
-                            </Box>
-                          </Stack>
-                        </Stack>
-                      </TableCell>
-                      <TableCell sx={{ color: 'text.secondary', textTransform: 'capitalize' }}>
-                        {[row.department, row.jobTitle].filter(Boolean).join(' · ') || '—'}
-                      </TableCell>
-                      {columns.map((column) => (
-                        <TableCell key={column.key}>
-                          <StatusLabel status={row[column.key]?.label} />
-                        </TableCell>
+                <TableBody>
+                  {loading ? (
+                    <TableBodySkeleton
+                      rowCount={table.rowsPerPage}
+                      cellCount={tableHead.length}
+                      dense={table.dense}
+                    />
+                  ) : (
+                    <>
+                      {rows.map((row, index) => (
+                        <TableRow key={row.staffId} hover>
+                          <TableCell>{table.page * table.rowsPerPage + index + 1}</TableCell>
+                          {/* Staff member: photo, name and email, as in the residents table */}
+                          <TableCell>
+                            <Stack direction="row" spacing={2} alignItems="center">
+                              <Avatar
+                                alt={row.name}
+                                src={row.photoUrl}
+                                sx={{ width: 36, height: 36, fontSize: 16, textTransform: 'capitalize' }}
+                              >
+                                {row.name?.charAt(0)}
+                              </Avatar>
+                              <Stack sx={{ typography: 'body2', minWidth: 0 }}>
+                                <Box sx={{ fontWeight: 600, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
+                                  {row.name?.trim() || '—'}
+                                </Box>
+                                <Box sx={{ color: 'text.secondary', typography: 'caption' }}>
+                                  {row.email || '—'}
+                                </Box>
+                              </Stack>
+                            </Stack>
+                          </TableCell>
+                          <TableCell sx={{ textTransform: 'capitalize' }}>
+                            {[row.department, row.jobTitle].filter(Boolean).join(' · ') || '—'}
+                          </TableCell>
+                          {columns.map((column) => (
+                            <TableCell key={column.key} align="center">
+                              <StatusLabel status={row[column.key]?.label} />
+                            </TableCell>
+                          ))}
+                          <TableCell align="center" sx={{ fontWeight: 700 }}>
+                            {formatPercent(row.individualPercent)}
+                          </TableCell>
+                        </TableRow>
                       ))}
-                      <TableCell sx={{ fontWeight: 700 }}>
-                        {formatPercent(row.individualPercent)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
 
-                  <TableNoData notFound={!rows.length} />
-                </>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                      <TableNoData notFound={!rows.length} />
+                    </>
+                  )}
+                </TableBody>
+              </Table>
+            </Scrollbar>
+          </Box>
 
-        <TablePaginationCustom
-          page={table.page}
-          count={totalRecords}
-          rowsPerPage={table.rowsPerPage}
-          onPageChange={table.onChangePage}
-          onRowsPerPageChange={table.onChangeRowsPerPage}
-        />
+          <TablePaginationCustom
+            page={table.page}
+            dense={table.dense}
+            count={totalRecords}
+            rowsPerPage={table.rowsPerPage}
+            onPageChange={table.onChangePage}
+            onChangeDense={table.onChangeDense}
+            onRowsPerPageChange={table.onChangeRowsPerPage}
+          />
+        </Card>
       </Collapse>
     </Box>
   );

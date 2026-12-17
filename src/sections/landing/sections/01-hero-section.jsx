@@ -62,22 +62,26 @@ export function HeroSection() {
           width: '100%',
           display: 'grid',
           gridTemplateColumns: {
-            xs: '1fr',
+            xs: 'minmax(0, 1fr)',
+            md: 'minmax(0, 1fr) minmax(0, 1.1fr)',
             lg: 'minmax(0, 1.05fr) minmax(0, 1.15fr)',
           },
-          columnGap: { lg: 6, xl: 7 },
+          columnGap: { md: 4, lg: 6, xl: 7 },
           rowGap: 4,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {/* Left Column: Typography & CTAs */}
+        {/* Left Column: Typography & CTAs (centred above the image on portrait tablets) */}
         <Stack
           spacing={2}
           sx={{
             zIndex: 6,
             position: 'relative',
-            maxWidth: { xs: '100%', md: 540, lg: 580, xl: 640 },
+            alignItems: { xs: 'stretch', sm: 'center', md: 'stretch' },
+            justifySelf: { sm: 'center', md: 'start' },
+            textAlign: { sm: 'center', md: 'left' },
+            maxWidth: { xs: '100%', sm: 640, md: 540, lg: 580, xl: 640 },
             py: { xs: 1.5, lg: 2 },
           }}
         >
@@ -91,6 +95,7 @@ export function HeroSection() {
                 color: '#1D72BD',
                 letterSpacing: '0.08em',
                 fontWeight: 700,
+                textWrap: 'balance',
               }}
             >
               {content.kicker}
@@ -102,7 +107,7 @@ export function HeroSection() {
             component="h1"
             className="hero-h1-balanced tempy-display"
             sx={{
-              fontSize: { xs: '28px', sm: '38px', md: '44px', lg: '48px', xl: '52px' },
+              fontSize: { xs: '28px', sm: '38px', lg: '48px', xl: '52px' },
               fontWeight: 800,
               letterSpacing: '-0.035em',
               color: '#1B1F2E',
@@ -125,7 +130,7 @@ export function HeroSection() {
             sx={{
               fontSize: { xs: 14.5, md: 16 },
               color: '#5B6075',
-              maxWidth: 490,
+              maxWidth: { xs: 490, sm: 560, md: 490 },
               lineHeight: 1.55,
               mt: 0.25,
             }}
@@ -169,9 +174,9 @@ export function HeroSection() {
           sx={{
             justifySelf: { xs: 'center', md: 'center' },
             width: '100%',
-            maxWidth: { xs: 500, sm: 580, md: 580, lg: 660, xl: 720 },
+            maxWidth: { xs: 500, sm: 680, md: 580, lg: 660, xl: 720 },
             minWidth: 0,
-            mt: { xs: 2, lg: 0 },
+            mt: { xs: 2, md: 0 },
             position: 'relative',
             zIndex: 5,
           }}
@@ -197,15 +202,15 @@ export function HeroSection() {
               }}
             />
 
-            {/* Building image framed as a navy "screen" card (the night scene would leave a dark
-                smudge on the light hero if its edges were faded). */}
+            {/* Building image as a borderless rounded card; bgcolor matches the image's light blue
+                so no edge line shows at the corners. */}
             <Box
               component="img"
               src={LANDING_IMAGES.heroCareHome3d}
               alt="Tempy Hub Care Home 3D Digital Twin"
               fetchpriority="high"
-              width={2000}
-              height={1250}
+              width={1585}
+              height={992}
               decoding="async"
               sx={{
                 width: '100%',
@@ -215,13 +220,12 @@ export function HeroSection() {
                 display: 'block',
                 position: 'relative',
                 zIndex: 1,
-                bgcolor: '#072A52',
-                border: '1px solid rgba(29, 114, 189, 0.18)',
+                bgcolor: '#EBF6FE',
                 boxShadow: '0 30px 60px rgba(7, 42, 82, 0.22), 0 10px 24px rgba(7, 42, 82, 0.12)',
               }}
             />
 
-            {/* Live 3D Twin Pill (Top-Left inside visual) */}
+            {/* Building view label (Top-Left inside visual): names the feature, not a live state */}
             <Box
               sx={{
                 position: 'absolute',
@@ -241,20 +245,11 @@ export function HeroSection() {
                 pointerEvents: 'none',
               }}
             >
-              <Box
-                sx={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: '50%',
-                  bgcolor: '#22C55E',
-                  boxShadow: '0 0 8px #22C55E',
-                }}
-              />
               <Typography
                 className="tempy-mono"
-                sx={{ fontSize: { xs: 9.5, sm: 10 }, fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.06em' }}
+                sx={{ fontSize: 10, fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.06em' }}
               >
-                {content.chips?.badge || 'LIVE 3D TWIN · ISOMETRIC'}
+                {content.chips?.badge || '3D BUILDING VIEW · ISOMETRIC'}
               </Typography>
             </Box>
 

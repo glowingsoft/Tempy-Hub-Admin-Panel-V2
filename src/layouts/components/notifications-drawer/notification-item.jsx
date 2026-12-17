@@ -5,12 +5,11 @@ import ListItemButton from '@mui/material/ListItemButton';
 
 import { Iconify } from 'src/components/iconify';
 
-export function NotificationItem({ notification, disabled, onClick }) {
+export function NotificationItem({ notification, onClick }) {
   return (
     <ListItemButton
       component="button"
       type="button"
-      disabled={disabled}
       onClick={onClick}
       sx={{
         width: 1,

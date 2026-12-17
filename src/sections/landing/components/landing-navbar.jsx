@@ -14,7 +14,7 @@ import { LANDING_CONTENT } from '../config/landing-content';
 
 /**
  * Adaptive Navbar in MUI:
- * Wordmark TEMPYHUB (left), mono menu links, white/indigo pill button "LOGIN" (right)
+ * Wordmark TEMPY HUB (left), mono menu links, white/indigo pill button "LOGIN" (right)
  * Inverts color automatically when over a light band
  */
 export function LandingNavbar() {
@@ -182,7 +182,7 @@ export function LandingNavbar() {
               transition: 'color 0.4s ease',
             }}
           >
-            TEMPY
+            TEMPY{' '}
             <Box
               component="span"
               sx={{ color: isLightSection ? '#5BAFEA' : '#74D4FF', transition: 'color 0.4s ease' }}
@@ -259,6 +259,8 @@ export function LandingNavbar() {
             aria-controls="landing-mobile-menu"
             sx={{
               display: { xs: 'flex', md: 'none' },
+              width: 44,
+              height: 44,
               bgcolor: 'transparent',
               color: textColor,
               transition: 'color 0.4s ease',
