@@ -19,38 +19,388 @@ export const LANDING_PAGE_DATA = {
       'NHS DSPT ALIGNED',
     ],
     navLinks: [
-      { label: 'PLATFORM', href: '#platform' },
-      { label: 'SAFETY', href: '#safety' },
-      { label: 'STAFFING', href: '#staffing' },
-      { label: 'GOVERNANCE', href: '#governance' },
+      { label: 'Modules', href: '#platform' },
+      { label: 'Pricing', href: '#pricing' },
+      { label: 'Privacy', href: '#privacy' },
       { label: 'FAQ', href: '#faq' },
     ],
+    navCta: { label: 'Register Interest', href: '#interest' },
+    betaBar: {
+      label: 'Beta',
+      text: 'Tempy Hub is in beta testing and goes live in January 2027. Details and prices may change.',
+    },
   },
 
   // ---------------------------------------------------------------------------
   // 01. Hero Section
   // ---------------------------------------------------------------------------
   hero: {
-    kicker: 'Built for UK care homes · UK GDPR · NHS DSPT · CQC aligned',
-    h1: 'KNOW WHO IS IN THE BUILDING. EVERY SHIFT, EVERY VISIT.',
-    // End of h1 shown in Tempy blue.
-    h1Highlight: 'EVERY SHIFT, EVERY VISIT.',
-    lines: ['KNOW WHO IS IN', 'THE BUILDING. EVERY', 'SHIFT, EVERY VISIT.'],
-    body: "Tempy Hub is the sign-in, staffing and compliance hub for care homes. One platform for the kiosk at reception, the apps your team and visitors carry, and the manager's desk.",
-    primaryCta: 'EXPLORE THE ECOSYSTEM',
-    cta: 'EXPLORE THE ECOSYSTEM',
-    chips: {
-      badge: '3D BUILDING VIEW · ISOMETRIC',
+    kicker: 'Modular software for care homes',
+    h1: 'Digital sign-in, rotas and family communication.',
+    // Second part of the headline, shown in sky blue.
+    h1Highlight: 'Choose only the modules you need.',
+    body: 'Replace paper sign-in with private digital check-in. Add fire drills, rotas, staff compliance and a family portal when you need them. Pay only for the modules you use.',
+    primaryCta: 'Register your interest',
+    secondaryCta: 'See pricing',
+    // Example figures only.
+    register: {
+      title: 'Who is in the building',
+      counts: [
+        { value: 28, label: 'Staff', icon: 'solar:users-group-rounded-bold' },
+        { value: 5, label: 'Visitors', icon: 'solar:user-id-bold' },
+        { value: 2, label: 'Professionals', icon: 'solar:stethoscope-bold' },
+        { value: 36, label: 'Residents in', icon: 'solar:home-smile-bold' },
+        { value: 2, label: 'Residents out', icon: 'solar:walking-bold', highlight: true },
+      ],
+      rows: [
+        { label: 'Senior carer', tag: 'Checked in', type: 'in' },
+        { label: 'District nurse', tag: 'Professional', type: 'visitor' },
+        { label: 'Family visitor', tag: 'Visitor', type: 'visitor' },
+        { label: 'Resident, out with family', tag: 'Out', type: 'out' },
+      ],
     },
-    badges: [
-      'CQC Inspection Ready',
-      '100% GDPR & UK data hosted',
-      '1,000,000+ shifts scheduled',
+  },
+
+  // ---------------------------------------------------------------------------
+  // 02. How It Works
+  // ---------------------------------------------------------------------------
+  howItWorks: {
+    kicker: 'How it works',
+    title: 'Every module is optional',
+    intro: 'Pick the modules you want. You are billed for those only.',
+    steps: [
+      {
+        title: 'Pick your modules',
+        desc: 'Choose from sign-in, fire drills, rostering, staff compliance and the family portal.',
+        icon: 'solar:widget-add-bold',
+      },
+      {
+        title: 'Pay for what you use',
+        desc: 'Prices are per module, per resident or per staff member. Every module can be paid monthly by direct debit.',
+        icon: 'solar:card-bold',
+      },
+      {
+        title: 'Request shifts for free',
+        desc: 'Requesting shifts through Tempy is free with any module.',
+        icon: 'solar:gift-bold',
+      },
     ],
   },
 
   // ---------------------------------------------------------------------------
-  // 02. Statement Section
+  // 03. Modules (also feeds the sticky module bar)
+  // ---------------------------------------------------------------------------
+  modules: {
+    kicker: 'The modules',
+    title: 'What each module does',
+    items: [
+      {
+        id: 'signin',
+        chip: 'Sign-in and kiosk',
+        icon: 'solar:tablet-bold',
+        title: 'Sign-in, kiosk, surveys and documents',
+        price: { amount: '£300', unit: 'a year', offer: 'half price for the first year' },
+        desc: 'Replace the paper sign-in book. Staff, visitors and professionals check in and out privately.',
+        features: [
+          { text: 'Check in and out by scanning a QR code', icon: 'solar:qr-code-bold' },
+          { text: 'See who is in and out of the building, including residents', icon: 'solar:users-group-rounded-bold' },
+          { text: 'Share documents when people sign in, or in your communications', icon: 'solar:document-text-bold' },
+          {
+            text: 'Create surveys and feedback questions for everyone or for chosen groups',
+            icon: 'solar:chat-square-like-bold',
+          },
+          { text: 'Report on survey responses', icon: 'solar:chart-2-bold' },
+          { text: 'Brand your kiosk with your logo, colour scheme and tiles', icon: 'solar:palette-bold' },
+        ],
+        tiles: [
+          { label: 'QR code for care home reviews', icon: 'solar:star-bold' },
+          { label: 'QR code generator for links and information', icon: 'solar:link-round-bold' },
+          { label: 'Your logo', icon: 'solar:gallery-wide-bold' },
+          { label: 'Your colour scheme', icon: 'solar:palette-bold' },
+        ],
+        media: {
+          portrait: true,
+          main: {
+            key: 'kioskTabletReception',
+            alt: 'Wall-mounted tablet at a care home reception showing a welcome screen with a QR code for check-in',
+          },
+          inset: { key: 'bento03Kiosk', alt: 'Hand entering a PIN on a wall-mounted check-in tablet' },
+        },
+      },
+      {
+        id: 'fire',
+        chip: 'Fire drills and PEEPs',
+        icon: 'solar:fire-bold',
+        title: 'Fire drills and PEEPs',
+        price: { amount: '£1', unit: 'per resident per month', offer: 'half price for the first 3 months' },
+        desc: "Manage fire drills and record each resident's PEEP (Personal Emergency Evacuation Plan).",
+        features: [
+          { text: 'Manage fire drills and keep compliance records', icon: 'solar:clipboard-check-bold' },
+          { text: 'Record a PEEP for every resident', icon: 'solar:shield-user-bold' },
+          { text: 'Add red, amber or green pins to your floor plans', icon: 'solar:map-point-bold' },
+          {
+            text: 'Print fire drill and compliance records, PEEPs, PEEP summaries and floor plans',
+            icon: 'solar:printer-bold',
+          },
+        ],
+        legend: [
+          { label: 'Green', color: '#22C55E' },
+          { label: 'Amber', color: '#FFAB00' },
+          { label: 'Red', color: '#FF4842' },
+        ],
+        media: {
+          caption: 'Example floor plan with room pins',
+          main: { key: 'heroCareHome3d', alt: 'Illustrated residential care home with gardens and car park' },
+          inset: {
+            key: 'cutawayFloorPlan',
+            alt: 'Cutaway floor plan of a care home with red, amber and green pins marking resident rooms and an assembly point',
+          },
+          pins: [
+            { label: '101', color: '#22C55E', left: '49%', top: '37%' },
+            { label: '105', color: '#FFAB00', left: '71%', top: '42%' },
+            { label: '112', color: '#22C55E', left: '67%', top: '75%' },
+            { label: '118', color: '#FF4842', left: '31%', top: '66%' },
+            { label: 'Assembly', color: '#22C55E', left: '49%', top: '93%' },
+          ],
+        },
+      },
+      {
+        id: 'rota',
+        chip: 'Rostering',
+        icon: 'solar:calendar-bold',
+        title: 'Staff rostering and reporting',
+        price: { amount: '£1', unit: 'per staff member per month', offer: 'half price for the first 3 months' },
+        desc: 'Plan the rota and create payroll reports.',
+        features: [
+          { text: 'Build the rota and create reports for payroll', icon: 'solar:wallet-money-bold' },
+          { text: 'Staff claim available shifts', icon: 'solar:user-check-bold' },
+          { text: 'Staff request leave and time off', icon: 'solar:calendar-mark-bold' },
+          { text: 'Attendance reports', icon: 'solar:chart-2-bold' },
+        ],
+        media: { main: { key: 'bento01Rota', alt: 'Manager planning a colour-coded staff rota on a tablet' } },
+      },
+      {
+        id: 'compliance',
+        chip: 'Staff compliance',
+        icon: 'solar:shield-check-bold',
+        title: 'Staff compliance',
+        price: { amount: '£1', unit: 'per staff member per month', offer: 'half price for the first 3 months' },
+        desc: 'Keep staff records in one place, with oversight and reports for managers.',
+        features: [
+          { text: 'Training records', icon: 'solar:diploma-verified-bold' },
+          { text: 'Appraisals', icon: 'solar:medal-ribbon-star-bold' },
+          { text: 'Supervision records', icon: 'solar:user-speak-bold' },
+          { text: 'Competency records', icon: 'solar:clipboard-check-bold' },
+          { text: 'Compliance oversight for managers', icon: 'solar:eye-bold' },
+          { text: 'Compliance reports across all records', icon: 'solar:chart-2-bold' },
+        ],
+        media: { main: { key: 'bento05Competency', alt: 'Manager and care assistant reviewing staff records on a laptop' } },
+      },
+      {
+        id: 'families',
+        chip: 'Family portal',
+        icon: 'solar:heart-bold',
+        title: 'Family portal, newsletter and family journal',
+        price: { amount: '£1', unit: 'per resident per month', offer: 'half price for the first 3 months' },
+        desc: 'Share photos and news with families, and print a journal for each resident.',
+        features: [
+          { text: 'Private photo page for families, in the style of Instagram', icon: 'solar:gallery-bold' },
+          { text: 'Community wall for messages to families', icon: 'solar:chat-round-dots-bold' },
+          { text: 'Newsletter with your company branding', icon: 'solar:letter-opened-bold' },
+          {
+            text: 'Family journal: families send in photos and stories, you approve them, then print the journal for the resident',
+            icon: 'solar:notebook-bold',
+          },
+          {
+            text: 'Password protection for residents who need limits on who can view their page',
+            icon: 'solar:lock-password-bold',
+          },
+        ],
+        media: {
+          main: { key: 'bento06Family', alt: 'Resident and daughter looking at family photos together on a tablet' },
+          inset: { key: 'gardenWalkCinematic', alt: 'Care assistant walking with a resident through a care home garden' },
+        },
+      },
+      {
+        id: 'shifts',
+        chip: 'Request shifts',
+        icon: 'solar:calendar-add-bold',
+        title: 'Request shifts through Tempy',
+        price: { amount: 'Free' },
+        desc: 'Short on staff? Request shifts from Tempy partner agencies or staff.',
+        features: [
+          { text: 'Request shifts when the rota has gaps', icon: 'solar:bell-bing-bold' },
+          { text: 'Fill them with Tempy partner agencies or staff', icon: 'solar:users-group-two-rounded-bold' },
+        ],
+        media: { main: { key: 'bento02Connect', alt: 'Care assistant using a phone in a care home corridor' } },
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // 04. Pricing estimate. Keep the amounts in step with the module prices above and the FAQ below.
+  // ---------------------------------------------------------------------------
+  pricing: {
+    kicker: 'Pricing',
+    title: 'Build your Hub and see the cost',
+    intro: 'Tick your modules and enter your numbers. The estimate includes the introductory offers.',
+    defaultResidents: 30,
+    defaultStaff: 40,
+    defaultModules: ['signin', 'shifts'],
+    // `price` is pounds a year when `per` is 'home', pounds a month each for 'resident' and 'staff'.
+    options: [
+      {
+        id: 'signin',
+        label: 'Sign-in, kiosk, surveys and documents',
+        price: 300,
+        per: 'home',
+        priceText: '£300 a year',
+      },
+      {
+        id: 'fire',
+        label: 'Fire drills and PEEPs',
+        price: 1,
+        per: 'resident',
+        priceText: '£1 per resident per month',
+      },
+      {
+        id: 'rota',
+        label: 'Staff rostering and reporting',
+        price: 1,
+        per: 'staff',
+        priceText: '£1 per staff member per month',
+      },
+      {
+        id: 'compliance',
+        label: 'Staff compliance',
+        price: 1,
+        per: 'staff',
+        priceText: '£1 per staff member per month',
+      },
+      {
+        id: 'families',
+        label: 'Family portal, newsletter and family journal',
+        price: 1,
+        per: 'resident',
+        priceText: '£1 per resident per month',
+      },
+      {
+        id: 'shifts',
+        label: 'Request shifts through Tempy',
+        price: 0,
+        per: 'home',
+        priceText: 'Free',
+        // Always included, cannot be unticked.
+        locked: true,
+      },
+    ],
+    offers:
+      'Sign-in, kiosk, surveys and documents is half price for the first year. All other paid modules are half price for the first 3 months. Every module can be paid monthly by direct debit.',
+    summary: {
+      title: 'Your estimate, first year',
+      introMonths: 'Per month, months 1 to 3',
+      laterMonths: 'Per month, months 4 to 12',
+      note: 'Offers: sign-in, kiosk, surveys and documents is half price for the first year. All other paid modules are half price for the first 3 months. The kiosk module is shown as a monthly equivalent of its annual price. Final pricing is confirmed when you register.',
+      cta: 'Register your interest',
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // 05. Privacy
+  // ---------------------------------------------------------------------------
+  privacy: {
+    kicker: 'Privacy',
+    title: 'You decide who sees what',
+    items: [
+      {
+        title: 'Private sign-in',
+        desc: 'People check in digitally, not on a shared paper sheet.',
+        icon: 'solar:shield-user-bold',
+      },
+      {
+        title: 'Approved family content',
+        desc: 'You approve every photo and story before it goes into the journal.',
+        icon: 'solar:gallery-check-bold',
+      },
+      {
+        title: 'Password protection',
+        desc: "Limit who can view a resident's page.",
+        icon: 'solar:lock-password-bold',
+      },
+    ],
+    image: {
+      key: 'gardenWalkCinematic',
+      alt: 'Care assistant and resident walking together in a care home garden',
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // 06. FAQ
+  // ---------------------------------------------------------------------------
+  faq: {
+    kicker: 'Questions',
+    title: 'Frequently asked questions',
+    items: [
+      {
+        q: 'Do I have to use every module?',
+        a: 'No. Every module is optional. You only pay for the ones you use.',
+      },
+      {
+        q: 'How much does Tempy Hub cost?',
+        a: 'Sign-in, kiosk, surveys and documents is £300 a year. Fire drills and PEEPs and the family portal are £1 per resident per month. Rostering and staff compliance are £1 per staff member per month. Requesting shifts is free.',
+      },
+      {
+        q: 'Is there an introductory offer?',
+        a: 'Yes. Sign-in, kiosk, surveys and documents is half price for the first year. All other paid modules are half price for the first 3 months.',
+      },
+      // Hidden for now.
+      // {
+      //   q: 'Can I pay by direct debit?',
+      //   a: 'Yes. Every module can be paid monthly by direct debit.',
+      // },
+      {
+        q: 'How does QR code sign-in work?',
+        a: 'Staff, visitors and professionals scan a QR code to check in or out. You can see who is in the building at any time.',
+      },
+      {
+        q: 'What is a PEEP?',
+        a: 'A PEEP is a Personal Emergency Evacuation Plan. It records how a resident would leave the building safely. In Tempy Hub you can record PEEPs and add red, amber or green pins to your floor plans. PEEPs, summaries and floor plans can all be printed.',
+      },
+      {
+        q: 'What can I put on my kiosk?',
+        a: 'Your logo, colour scheme and tiles. Tiles include a QR code for care home reviews and a QR code generator for sharing links and information.',
+      },
+      {
+        q: 'Can I report on surveys?',
+        a: 'Yes. You can create surveys for everyone or for chosen groups, then report on the responses.',
+      },
+      {
+        q: 'What is the family journal?',
+        a: 'Families send in photos and stories. You approve them, then print the journal for the resident.',
+      },
+      {
+        q: 'When is Tempy Hub available?',
+        a: 'Tempy Hub is in beta testing and goes live in January 2027.',
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
+  // 07. Register Interest
+  // ---------------------------------------------------------------------------
+  interest: {
+    title: 'Register your interest',
+    text: 'Tempy Hub goes live in January 2027. Tell us which modules you want and we will be in touch.',
+    button: 'Register Interest',
+    // TODO: add the address that should receive these emails. While it is empty, the visitor's
+    // email opens with no recipient.
+    email: '',
+    subject: 'Tempy Hub interest',
+    imageKey: 'statementResidentCarer',
+  },
+
+  // ---------------------------------------------------------------------------
+  // Statement Section (not on the page at the moment)
   // ---------------------------------------------------------------------------
   statement: {
     lead: 'WE REPLACE THE CHAOS.',
@@ -59,7 +409,7 @@ export const LANDING_PAGE_DATA = {
   },
 
   // ---------------------------------------------------------------------------
-  // 03. Journey Before & After Pairs
+  // Journey Before & After Pairs (not on the page at the moment)
   // ---------------------------------------------------------------------------
   journeyPairs: [
     {
@@ -85,7 +435,7 @@ export const LANDING_PAGE_DATA = {
   ],
 
   // ---------------------------------------------------------------------------
-  // 04. The Ecosystem (Platform Rail)
+  // The Ecosystem (Platform Rail, not on the page at the moment)
   // ---------------------------------------------------------------------------
   ecosystem: {
     kicker: 'THE ECOSYSTEM',
@@ -206,7 +556,7 @@ export const LANDING_PAGE_DATA = {
   },
 
   // ---------------------------------------------------------------------------
-  // 05. Evacuation and PEEP Section
+  // Evacuation and PEEP Section (not on the page at the moment)
   // ---------------------------------------------------------------------------
   evacuation: {
     kicker: 'EVACUATION AND PEEP',
@@ -287,7 +637,7 @@ export const LANDING_PAGE_DATA = {
   },
 
   // ---------------------------------------------------------------------------
-  // 06. What the platform does
+  // What the platform does (not on the page at the moment)
   // Feature statements only: a number goes here once it has a named home and a date behind it.
   // ---------------------------------------------------------------------------
   stats: [
@@ -298,7 +648,7 @@ export const LANDING_PAGE_DATA = {
   ],
 
   // ---------------------------------------------------------------------------
-  // 07. Cinematic Banner
+  // Cinematic Banner (not on the page at the moment)
   // ---------------------------------------------------------------------------
   cinematic: {
     headline: 'CARE THAT WORKS AS HARD AS YOU DO.',
@@ -306,7 +656,7 @@ export const LANDING_PAGE_DATA = {
   },
 
   // ---------------------------------------------------------------------------
-  // 08. Stakeholders ("Who We Stand With")
+  // Stakeholders ("Who We Stand With") (not on the page at the moment)
   // ---------------------------------------------------------------------------
   whoWeStandWith: [
     {
@@ -342,7 +692,7 @@ export const LANDING_PAGE_DATA = {
   ],
 
   // ---------------------------------------------------------------------------
-  // 08B. Dedicated Kiosk Hardware Showcase
+  // Dedicated Kiosk Hardware Showcase (not on the page at the moment)
   // ---------------------------------------------------------------------------
   kioskHardware: {
     kicker: 'PHYSICAL HARDWARE · RECEPTION TABLET KIOSK',
@@ -382,7 +732,7 @@ export const LANDING_PAGE_DATA = {
   },
 
   // ---------------------------------------------------------------------------
-  // 09. ROI Calculator
+  // ROI Calculator (not on the page at the moment)
   // ---------------------------------------------------------------------------
   calculator: {
     title: 'ESTIMATE YOUR OPERATIONAL ROI',
@@ -392,7 +742,7 @@ export const LANDING_PAGE_DATA = {
   },
 
   // ---------------------------------------------------------------------------
-  // 10. Security & Trust
+  // Security & Trust (not on the page at the moment)
   // ---------------------------------------------------------------------------
   security: [
     {
@@ -418,7 +768,7 @@ export const LANDING_PAGE_DATA = {
   ],
 
   // ---------------------------------------------------------------------------
-  // Sectors Marquee
+  // Sectors Marquee (not on the page at the moment)
   // ---------------------------------------------------------------------------
   sectorsMarquee: [
     'NURSING HOMES',
@@ -429,70 +779,14 @@ export const LANDING_PAGE_DATA = {
   ],
 
   // ---------------------------------------------------------------------------
-  // 12. FAQ Section
-  // ---------------------------------------------------------------------------
-  faqs: [
-    {
-      q: 'How fast can our care home onboard onto Tempy Hub?',
-      a: 'A single home can usually be set up in days, not months. Our UK support team imports your staff rosters, resident room lists, and existing floor plans directly.',
-    },
-    {
-      q: 'Does Tempy Hub support multi-site care group management?',
-      a: 'Yes. Multi-site executives receive consolidated group dashboards, inter-site staff bank sharing, group-wide agency spend controls, and automated compliance rollups.',
-    },
-    {
-      q: 'What hardware is required for the kiosk time & attendance?',
-      a: 'Tempy Hub Kiosk runs natively on iPads, Android tablets (Samsung Galaxy Tab), or dedicated commercial touch terminals with wall mounts or desk stands.',
-    },
-    {
-      q: 'Does Tempy Hub replace our existing staffing agencies?',
-      a: 'Not unless you want it to! Tempy Connect allows you to invite your preferred agencies onto the platform so all bookings, rates, and timesheets flow through one unified system.',
-    },
-    {
-      q: 'How does Tempy Hub comply with CQC regulations and UK GDPR?',
-      a: 'Data is stored in UK data centres, with ISO 27001 alignment and NHS DSPT alignment. We maintain tamper-evident audit logs and provide instant CQC evidence packs.',
-    },
-  ],
-
-  // ---------------------------------------------------------------------------
-  // 13. Final CTA
-  // ---------------------------------------------------------------------------
-  finalCta: {
-    headline: 'READY TO MODERNISE YOUR CARE HOME OPERATIONS?',
-    subtext: 'No credit card required. Free 30-minute operational consultation and demo included.',
-    btnLabel: 'BOOK A DEMO',
-    secondary: 'SPEAK WITH A CARE TECH SPECIALIST',
-    nextStep: 'A short call, then a guided setup.',
-  },
-
-  // ---------------------------------------------------------------------------
-  // 14. Footer Section
+  // 08. Footer
   // ---------------------------------------------------------------------------
   footer: {
-    tagline: 'One platform. Every shift, every visit.',
-    cqcBadge: 'UNITED KINGDOM · CQC ALIGNED',
-    cols: [
-      {
-        title: 'Platform',
-        links: ['Rota Scheduling', 'Tempy Connect', 'Kiosk & Attendance', 'PEEP Floor Plans', 'Supervision & Audits'],
-      },
-      {
-        title: 'Solutions',
-        links: ['Registered Managers', 'Care Home Owners', 'Carers & Staff', 'Family Engagement', 'CQC Inspection Pack'],
-      },
-      {
-        title: 'Governance & Legal',
-        links: ['UK Data Hosting', 'ISO 27001 Alignment', 'NHS DSPT Standards', 'GDPR & Privacy Policy', 'Terms of Service'],
-      },
+    tagline: 'Modular software for care homes. Beta, live January 2027.',
+    links: [
+      { label: 'Tempy', href: 'https://tempy.co.uk' },
+      { label: 'Privacy policy', href: 'https://tempy.co.uk/privacy-policy' },
     ],
-    legal: {
-      copyright: `© ${new Date().getFullYear()} TEMPY HUB LTD. ALL RIGHTS RESERVED. REGISTERED IN ENGLAND & WALES.`,
-      links: [
-        { label: 'PRIVACY POLICY', href: '#' },
-        { label: 'TERMS OF SERVICE', href: '#' },
-        { label: 'GOVERNANCE', href: '#governance' },
-      ],
-    },
   },
 };
 

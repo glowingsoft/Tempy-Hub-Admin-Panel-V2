@@ -16,6 +16,8 @@ export function RHFUploadAvatar({ name, ...other }) {
       render={({ field, fieldState: { error } }) => {
         const onDrop = (acceptedFiles) => {
           const value = acceptedFiles[0];
+          // The file was refused: keep the current photo.
+          if (!value) return;
 
           setValue(name, value, { shouldValidate: true });
         };

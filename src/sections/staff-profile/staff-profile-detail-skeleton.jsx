@@ -54,7 +54,7 @@ export function StaffProfileDetailSkeleton() {
         ))}
       </Box>
 
-      <Card sx={{ p: { xs: 2.5, md: 3 } }}>
+      <Card sx={{ p: { xs: 2.5, md: 3 }, mb: 2.5 }}>
         <Skeleton variant="text" width={140} height={28} />
         <Divider sx={{ my: 2 }} />
         <Skeleton variant="text" width={96} height={16} sx={{ mb: 1 }} />
@@ -78,6 +78,17 @@ export function StaffProfileDetailSkeleton() {
             </Box>
           ))}
         </Box>
+      </Card>
+
+      <Card sx={{ p: 2 }}>
+        <Stack direction="row" spacing={1.5} alignItems="center">
+          <Skeleton variant="rounded" width={44} height={44} />
+          <Box sx={{ flexGrow: 1 }}>
+            <Skeleton variant="text" width={110} height={22} />
+            <Skeleton variant="text" width={220} height={16} sx={{ maxWidth: 1 }} />
+          </Box>
+          <Skeleton variant="rounded" width={40} height={22} />
+        </Stack>
       </Card>
     </Box>
   );

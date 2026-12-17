@@ -40,7 +40,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //   request:  Partial<create payload> (branchId, staffId, startsAt, endsAt)
 //   response: { "message": "string", "data": Shift }
 //
-// GET  /app/shifts/my?keyword=...&status=...&date=YYYY-MM-DD -> {
+// GET  /app/shifts/my?page=1&limit=10&keyword=...&status=...&date=YYYY-MM-DD -> {
 //   "message": "string", "data": Shift[],
 //   "meta": { "totalRecords": 2, "counts": { "scheduled": 2, "cancelled": 0, "completed": 0 } }
 // }
@@ -127,7 +127,7 @@ export const shiftsApi = createApi({
             ],
         }),
         getMyShifts: builder.query({
-            query: ({ organizationId, keyword, status, date } = {}) => {
+            query: ({ organizationId, keyword, status, date, page, limit } = {}) => {
                 const trimmedKeyword = typeof keyword === 'string' ? keyword.trim() : '';
                 const trimmedStatus = typeof status === 'string' ? status.trim() : '';
 
@@ -136,6 +136,8 @@ export const shiftsApi = createApi({
                     method: 'GET',
                     headers: organizationId ? { 'x-org-id': organizationId } : undefined,
                     params: {
+                        ...(page ? { page } : {}),
+                        ...(limit ? { limit } : {}),
                         ...(trimmedKeyword ? { keyword: trimmedKeyword } : {}),
                         ...(trimmedStatus && trimmedStatus !== 'all' ? { status: trimmedStatus } : {}),
                         ...(date ? { date } : {}),

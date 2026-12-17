@@ -2,336 +2,312 @@ import React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Container from '@mui/material/Container';
-import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { Iconify } from 'src/components/iconify';
 import { LANDING_IMAGES } from '../assets';
 import { LANDING_PAGE_DATA } from '../data/landing-page-data';
+import { LANDING_HEADER_HEIGHT } from '../config/tokens';
+
+const TAG_COLORS = {
+  in: { bgcolor: 'rgba(34, 197, 94, 0.14)', color: '#15803D' },
+  visitor: { bgcolor: 'rgba(255, 171, 0, 0.16)', color: '#8A5700' },
+  out: { bgcolor: '#EEF1F5', color: '#5B6075' },
+};
+
+// Short laptop windows: show fewer example rows so the panel and image still fit on one screen.
+const SHORT_SCREEN = '@media (min-width: 900px) and (max-height: 700px)';
+
+// Large tablets held upright: a full-screen hero would be mostly empty there.
+const TALL_TABLET = '@media (min-width: 900px) and (orientation: portrait)';
+
+/** Example "Who is in the building" register shown next to the building image. */
+function RegisterPanel({ register }) {
+  return (
+    <Box
+      component="aside"
+      aria-label="Example of the live register"
+      sx={{
+        // Sits above the image so the image's shadow doesn't fall across the panel.
+        position: 'relative',
+        zIndex: 1,
+        flexShrink: 0,
+        minWidth: 0,
+        width: '100%',
+        bgcolor: '#FFFFFF',
+        color: '#1B1F2E',
+        textAlign: 'left',
+        borderRadius: '18px',
+        px: { xs: 2, lg: 2.5 },
+        py: { xs: 2, md: 1.5, lg: 2 },
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)',
+      }}
+    >
+      <Typography component="h2" className="tempy-body" sx={{ mb: 1.25, fontSize: { xs: 14, lg: 15 }, fontWeight: 700 }}>
+        {register.title}
+      </Typography>
+
+      {/* Five counts: one row from 900px, 3 + 2 on phones and tablets where the panel is narrow */}
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 1,
+          mb: 1.25,
+          gridTemplateColumns: { xs: 'repeat(6, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' },
+          '& > *': { gridColumn: { xs: 'span 2', md: 'auto' } },
+          '& > *:nth-of-type(n + 4)': { gridColumn: { xs: 'span 3', md: 'auto' } },
+        }}
+      >
+        {register.counts.map((item) => (
+          <Box key={item.label} sx={{ py: 0.75, px: 0.25, textAlign: 'center', borderRadius: '10px', bgcolor: '#EFF8FD' }}>
+            <Stack direction="row" alignItems="center" justifyContent="center" spacing={0.5}>
+              <Iconify icon={item.icon} width={16} sx={{ color: item.highlight ? '#FFAB00' : '#1D72BD' }} />
+              <Box
+                component="span"
+                sx={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: { xs: 20, lg: 22 },
+                  fontWeight: 700,
+                  lineHeight: 1.1,
+                  color: item.highlight ? '#B26A00' : '#0B3D70',
+                }}
+              >
+                {item.value}
+              </Box>
+            </Stack>
+            <Box component="span" sx={{ display: 'block', mt: 0.25, fontSize: { xs: 12, sm: 11, md: 'clamp(10px, 1.1vw, 11px)' }, lineHeight: 1.2, color: '#5B6075' }}>
+              {item.label}
+            </Box>
+          </Box>
+        ))}
+      </Box>
+
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {register.rows.map((row, idx) => (
+          <Box
+            component="li"
+            key={row.label}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1,
+              py: 0.7,
+              fontSize: 13,
+              lineHeight: 1.35,
+              borderTop: '1px solid #E2E8F0',
+              ...(idx > 1 && { [SHORT_SCREEN]: { display: 'none' } }),
+            }}
+          >
+            <span>{row.label}</span>
+            <Box
+              component="span"
+              sx={{
+                px: 1.1,
+                py: 0.3,
+                fontSize: { xs: 12, md: 11 },
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                borderRadius: '9999px',
+                ...TAG_COLORS[row.type],
+              }}
+            >
+              {row.tag}
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
 
 export function HeroSection() {
   const content = LANDING_PAGE_DATA.hero;
-
-  // The end of the headline ("EVERY SHIFT, EVERY VISIT.") is shown in Tempy blue.
-  const headline = content.h1 || 'KNOW WHO IS IN THE BUILDING. EVERY SHIFT, EVERY VISIT.';
-  const highlight = content.h1Highlight || '';
-  const hasHighlight = Boolean(highlight) && headline.endsWith(highlight);
-  const headlineLead = hasHighlight ? headline.slice(0, -highlight.length) : headline;
-  const headlineHighlight = hasHighlight ? highlight : '';
 
   return (
     <Box
       component="section"
       id="hero"
-      // theme-lav: light white-blue section, so the navbar switches to its light style over the hero.
-      className="hero tempy-section theme-lav"
+      className="hero tempy-section theme-night"
       sx={{
-        minHeight: { xs: 'auto', lg: '100vh' },
         width: '100%',
-        position: 'relative',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        backgroundImage: 'linear-gradient(180deg, #F8FBFE 0%, #EFF8FD 100%)',
         overflow: 'hidden',
-        color: '#1B1F2E',
-        pt: { xs: 12, md: 13 },
-        pb: { xs: 6, md: 8 },
+        backgroundImage:
+          'radial-gradient(1200px 600px at 85% 20%, rgba(116, 212, 255, 0.22), transparent 60%)',
+        pt: { xs: 4, md: 3 },
+        pb: { xs: 5, md: 3 },
+        // Header + hero fill one screen from tablet up; from 900px the height is fixed so the image
+        // shrinks to fit.
+        minHeight: { sm: `calc(100vh - ${LANDING_HEADER_HEIGHT}px)`, md: 0 },
+        height: { md: `max(calc(100vh - ${LANDING_HEADER_HEIGHT}px), 500px)` },
+        '@supports (height: 100svh)': {
+          minHeight: { sm: `calc(100svh - ${LANDING_HEADER_HEIGHT}px)`, md: 0 },
+          height: { md: `max(calc(100svh - ${LANDING_HEADER_HEIGHT}px), 500px)` },
+        },
+        [TALL_TABLET]: { maxHeight: 820 },
       }}
     >
-      {/* Background ambient lighting */}
-      <Box
-        sx={{
-          position: 'absolute',
-          top: '15%',
-          right: '5%',
-          width: { xs: 320, md: 720 },
-          height: { xs: 320, md: 720 },
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(29, 114, 189, 0.22) 0%, rgba(7, 42, 82, 0) 70%)',
-          filter: 'blur(70px)',
-          pointerEvents: 'none',
-          zIndex: 1,
-        }}
-      />
-
-      {/* Main Grid Content aligned with Navbar via Container */}
       <Container
         sx={{
-          position: 'relative',
-          zIndex: 5,
-          width: '100%',
+          height: { md: '100%' },
           display: 'grid',
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            md: 'minmax(0, 1fr) minmax(0, 1.1fr)',
-            lg: 'minmax(0, 1.05fr) minmax(0, 1.15fr)',
-          },
-          columnGap: { md: 4, lg: 6, xl: 7 },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.02fr) minmax(0, 0.98fr)' },
+          gridTemplateRows: { md: 'minmax(0, 1fr)' },
+          columnGap: { md: 4, lg: 6 },
           rowGap: 4,
           alignItems: 'center',
-          justifyContent: 'center',
         }}
       >
-        {/* Left Column: Typography & CTAs (centred above the image on portrait tablets) */}
+        {/* Left: headline and buttons (centred above the visuals on tablets) */}
         <Stack
-          spacing={2}
           sx={{
-            zIndex: 6,
-            position: 'relative',
-            alignItems: { xs: 'stretch', sm: 'center', md: 'stretch' },
-            justifySelf: { sm: 'center', md: 'start' },
-            textAlign: { sm: 'center', md: 'left' },
-            maxWidth: { xs: '100%', sm: 640, md: 540, lg: 580, xl: 640 },
-            py: { xs: 1.5, lg: 2 },
+            minWidth: 0,
+            gap: { xs: 2.75, md: 'clamp(16px, 3.4vh, 34px)' },
+            alignItems: { xs: 'flex-start', sm: 'center', md: 'flex-start' },
+            textAlign: { xs: 'left', sm: 'center', md: 'left' },
           }}
         >
-          {/* Mono Kicker with Shield Icon */}
-          <Stack direction="row" spacing={1.25} alignItems="center" className="hero-kicker">
-            <Iconify icon="solar:shield-check-bold" width={18} sx={{ color: '#1D72BD' }} />
-            <Typography
-              className="tempy-mono"
-              sx={{
-                fontSize: { xs: 10, sm: 10.5 },
-                color: '#1D72BD',
-                letterSpacing: '0.08em',
-                fontWeight: 700,
-                textWrap: 'balance',
-              }}
-            >
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            sx={{
+              px: { xs: 1.5, sm: 2 },
+              py: 0.75,
+              color: '#74D4FF',
+              borderRadius: '9999px',
+              border: '1px solid rgba(116, 212, 255, 0.4)',
+            }}
+          >
+            <Iconify icon="solar:widget-5-bold" width={16} />
+            <Typography className="tempy-mono" sx={{ fontSize: 'clamp(10px, 3vw, 11px)', fontWeight: 700, lineHeight: 1.4 }}>
               {content.kicker}
             </Typography>
           </Stack>
 
-          {/* Headline with text-wrap balance and responsive clamp */}
           <Typography
             component="h1"
-            className="hero-h1-balanced tempy-display"
+            className="tempy-display"
             sx={{
-              fontSize: { xs: '28px', sm: '38px', lg: '48px', xl: '52px' },
+              m: 0,
+              maxWidth: { sm: 760, md: 'none' },
+              color: '#FFFFFF',
               fontWeight: 800,
               letterSpacing: '-0.035em',
-              color: '#1B1F2E',
-              lineHeight: 1.08,
-              textWrap: 'balance',
-              m: 0,
+              textWrap: { sm: 'balance', md: 'wrap' },
+              // Doubled selector: the shared .tempy-display / .tempy-body line heights win otherwise.
+              '&.tempy-display': { lineHeight: 1.14 },
+              fontSize: {
+                xs: 'clamp(27px, 8.4vw, 36px)',
+                // Grows on tall tablets, shrinks on phones held sideways.
+                sm: 'clamp(34px, min(6vw, 5vh), 54px)',
+                md: 'clamp(32px, min(3.7vw, 6.2vh), 60px)',
+              },
             }}
           >
-            {headlineLead}
-            {headlineHighlight && (
-              <Box component="span" sx={{ color: '#1D72BD' }}>
-                {headlineHighlight}
-              </Box>
-            )}
+            {content.h1}{' '}
+            <Box component="span" sx={{ color: '#74D4FF' }}>
+              {content.h1Highlight}
+            </Box>
           </Typography>
 
-          {/* Body Paragraph */}
           <Typography
-            className="hero-body tempy-body"
+            className="tempy-body"
             sx={{
-              fontSize: { xs: 14.5, md: 16 },
-              color: '#5B6075',
-              maxWidth: { xs: 490, sm: 560, md: 490 },
-              lineHeight: 1.55,
-              mt: 0.25,
+              maxWidth: 560,
+              color: '#CFE4F7',
+              '&.tempy-body': { lineHeight: 1.7 },
+              fontSize: { xs: 15, sm: 16, md: 'clamp(15px, min(1.25vw, 2.2vh), 19px)' },
             }}
           >
             {content.body}
           </Typography>
 
-          {/* CTA */}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.75} sx={{ pt: 1 }} className="hero-ctas">
-            <Button
-              href="#platform"
-              variant="contained"
-              className="tempy-btn-primary"
-              data-cursor="button"
-              endIcon={<Iconify icon="solar:arrow-right-linear" width={17} />}
-              sx={{
-                bgcolor: 'var(--indigo) !important',
-                color: '#FFFFFF !important',
-                borderRadius: '9999px',
-                py: 1.25,
-                px: 3,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12.5,
-                fontWeight: 600,
-                boxShadow: '0 4px 18px rgba(29, 114, 189, 0.35)',
-                '&:hover': {
-                  bgcolor: '#0B3D70 !important',
-                  color: '#FFFFFF !important',
-                  transform: 'translateY(-2px)',
-                },
-              }}
-            >
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            sx={{
+              width: { xs: '100%', sm: 'auto' },
+              '& > a': { whiteSpace: 'nowrap', px: { md: '18px', lg: '28px' } },
+            }}
+          >
+            <a href="#interest" className="tempy-btn-primary">
               {content.primaryCta}
-            </Button>
+              <Iconify icon="solar:arrow-right-linear" width={17} />
+            </a>
+            <a href="#pricing" className="tempy-btn-ghost">
+              <Iconify icon="solar:tag-price-bold" width={17} />
+              {content.secondaryCta}
+            </a>
           </Stack>
         </Stack>
 
-        {/* Right Column: Hero Visual Container (Borderless, Floating, Masked) */}
+        {/* Right: building image and register (stacked, or side by side on tablets) */}
         <Box
           className="hero-visual-entrance"
           sx={{
-            justifySelf: { xs: 'center', md: 'center' },
-            width: '100%',
-            maxWidth: { xs: 500, sm: 680, md: 580, lg: 660, xl: 720 },
             minWidth: 0,
-            mt: { xs: 2, md: 0 },
-            position: 'relative',
-            zIndex: 5,
+            width: { xs: '100%', lg: '86%' },
+            justifySelf: 'end',
+            height: { md: '100%' },
+            display: { xs: 'flex', sm: 'grid', md: 'flex' },
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: 2,
           }}
         >
+          {/* From 900px this box gives up height first, so the panel always stays on screen. */}
           <Box
-            className="hero-visual-float"
             sx={{
-              width: '100%',
-              aspectRatio: '16 / 10',
               position: 'relative',
-              borderRadius: '28px',
+              width: '100%',
+              minHeight: 0,
+              flexShrink: 1,
+              overflow: 'hidden',
+              alignSelf: 'center',
+              aspectRatio: '1585 / 992',
+              borderRadius: { xs: '20px', lg: '28px' },
+              bgcolor: '#EBF6FE',
+              boxShadow: '0 30px 70px rgba(0, 0, 0, 0.45)',
             }}
           >
-            {/* Behind the image: soft blue ambient glow */}
-            <Box
-              sx={{
-                position: 'absolute',
-                inset: '-12%',
-                background: 'radial-gradient(closest-side, rgba(29,114,189, 0.22), transparent 70%)',
-                filter: 'blur(30px)',
-                pointerEvents: 'none',
-                zIndex: 0,
-              }}
-            />
-
-            {/* Building image as a borderless rounded card; bgcolor matches the image's light blue
-                so no edge line shows at the corners. */}
             <Box
               component="img"
               src={LANDING_IMAGES.heroCareHome3d}
-              alt="Tempy Hub Care Home 3D Digital Twin"
+              alt="Illustrated residential care home with gardens and car park"
               fetchpriority="high"
+              decoding="async"
               width={1585}
               height={992}
-              decoding="async"
-              sx={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                borderRadius: '28px',
-                display: 'block',
-                position: 'relative',
-                zIndex: 1,
-                bgcolor: '#EBF6FE',
-                boxShadow: '0 30px 60px rgba(7, 42, 82, 0.22), 0 10px 24px rgba(7, 42, 82, 0.12)',
-              }}
-            />
-
-            {/* Building view label (Top-Left inside visual): names the feature, not a live state */}
-            <Box
               sx={{
                 position: 'absolute',
-                top: { xs: 12, sm: 18 },
-                left: { xs: 12, sm: 18 },
-                zIndex: 3,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                bgcolor: 'rgba(7, 42, 82, 0.85)',
-                border: '1px solid rgba(29, 114, 189, 0.45)',
-                backdropFilter: 'blur(8px)',
-                px: 1.5,
-                py: 0.6,
-                borderRadius: '9999px',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
-                pointerEvents: 'none',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                display: 'block',
+                objectFit: 'cover',
               }}
-            >
-              <Typography
-                className="tempy-mono"
-                sx={{ fontSize: 10, fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.06em' }}
-              >
-                {content.chips?.badge || '3D BUILDING VIEW · ISOMETRIC'}
-              </Typography>
-            </Box>
-
+            />
           </Box>
+
+          <RegisterPanel register={content.register} />
         </Box>
       </Container>
 
-      {/* Pure CSS Keyframe Animations & Reduced Motion Overrides */}
       <style>{`
-        /* Hero image stays still: a simple fade-in, no slide or idle float. */
         .hero-visual-entrance {
           animation: heroVisualEntrance 0.8s ease-out forwards;
         }
 
         @keyframes heroVisualEntrance {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
+          from { opacity: 0; }
+          to { opacity: 1; }
         }
 
-        /* Chips entrance: fade up from 16px */
-        .hero-chip-entrance {
-          opacity: 0;
-          animation-name: heroChipEntrance;
-          animation-duration: 0.8s;
-          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-          animation-fill-mode: forwards;
-        }
-
-        @keyframes heroChipEntrance {
-          from {
-            opacity: 0;
-            transform: translateY(16px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .hero-chip-1 {
-          animation: heroChipEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards,
-                     heroChipFloat1 6s ease-in-out 1.6s infinite;
-        }
-
-        .hero-chip-2 {
-          animation: heroChipEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1.0s forwards,
-                     heroChipFloat2 6s ease-in-out 3.1s infinite;
-        }
-
-        @keyframes heroChipFloat1 {
-          0%, 100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-6px);
-          }
-        }
-
-        @keyframes heroChipFloat2 {
-          0%, 100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(6px);
-          }
-        }
-
-        /* Accessibility: Remove motion when reduced motion is preferred */
         @media (prefers-reduced-motion: reduce) {
-          .hero-visual-entrance,
-          .hero-visual-float,
-          .hero-chip-entrance,
-          .hero-chip-1,
-          .hero-chip-2 {
-            animation: none !important;
-            opacity: 1 !important;
-            transform: none !important;
-          }
+          .hero-visual-entrance { animation: none !important; }
         }
       `}</style>
     </Box>

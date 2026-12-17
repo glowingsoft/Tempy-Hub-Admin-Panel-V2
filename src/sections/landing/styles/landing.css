@@ -107,14 +107,27 @@
 
 .tempy-landing-root section[id],
 .tempy-section[id] {
-  scroll-margin-top: 72px;
+  /* Navbar height, including its 1px border */
+  scroll-margin-top: 71px;
 }
 
 @media (max-width: 899.95px) {
   .tempy-landing-root section[id],
   .tempy-section[id] {
-    scroll-margin-top: 64px;
+    scroll-margin-top: 69px;
   }
+}
+
+@media (max-width: 599.95px) {
+  .tempy-landing-root section[id],
+  .tempy-section[id] {
+    scroll-margin-top: 65px;
+  }
+}
+
+/* Sections take focus after a "#section" link; they are not controls, so no outline */
+.tempy-landing-root [id][tabindex='-1']:focus {
+  outline: none;
 }
 
 .tempy-section.theme-night {

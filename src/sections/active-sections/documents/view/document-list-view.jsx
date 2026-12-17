@@ -77,6 +77,13 @@ const TABLE_HEAD = [
   { id: 'actions', label: 'Actions', width: 130, align: 'center' },
 ];
 
+// Staff also see whether they have signed each document.
+const STAFF_TABLE_HEAD = [
+  ...TABLE_HEAD.slice(0, -1),
+  { id: 'status', label: 'Status', width: 140, align: 'center' },
+  ...TABLE_HEAD.slice(-1),
+];
+
 const FILTER_FIELDS = [
   createFilterField.search({
     placeholder: 'Search documents...',
@@ -243,6 +250,8 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
       version: resolvedVersion,
       fileType: resolvedFileType,
       updatedAt: resolvedUpdatedAt,
+      signed: doc.signed,
+      requiresSignature: doc.requiresSignature,
       raw: doc,
     };
   });
@@ -432,7 +441,7 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
               <TableHeadCustom
                 order={table.order}
                 orderBy={table.orderBy}
-                headLabel={TABLE_HEAD}
+                headLabel={isStaff ? STAFF_TABLE_HEAD : TABLE_HEAD}
                 numSelected={table.selected.length}
               />
 
@@ -442,6 +451,7 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
                     <DocumentTableRowSkeleton
                       key={`document-skeleton-${index}`}
                       dense={table.dense}
+                      showSignedStatus={isStaff}
                     />
                   ))
                 ) : (
@@ -453,6 +463,7 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
                         serialNumber={table.page * table.rowsPerPage + index + 1}
                         detailPath={`${pathname.replace(/\/$/, '')}/${row.id || row._id}`}
                         isStaff={isStaff || !canManageDocuments}
+                        showSignedStatus={isStaff}
                         onEdit={canManageDocuments ? () => handleEdit(row) : undefined}
                         onReplace={canManageDocuments ? () => handleReplace(row) : undefined}
                         onDelete={canManageDocuments ? () => handleDelete(row) : undefined}

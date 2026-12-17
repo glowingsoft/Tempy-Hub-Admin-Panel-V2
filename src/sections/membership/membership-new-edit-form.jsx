@@ -32,6 +32,7 @@ import {
   useGetGrantablePermissionsQuery,
 } from 'src/store/Reducer/invitations-api';
 import { blockLeadingDigits, isLetterFirstName } from 'src/utils/name-input';
+import { PhoneCheckInField } from 'src/sections/staff-profile/phone-check-in-field';
 import { MEMBERSHIP_ROLE_OPTIONS } from './mocks/data';
 
 // ----------------------------------------------------------------------
@@ -57,6 +58,7 @@ export const MembershipSchema = zod
     departmentIds: zod.array(lookupOptionSchema),
     startDate: zod.union([zod.string(), zod.null()]),
     reportsToStaffId: lookupOptionSchema.nullable().optional(),
+    allowDeviceCheckIn: zod.boolean(),
   })
   .superRefine((data, ctx) => {
     // Job title applies to Staff only (not Site Manager / Line Manager).
@@ -229,6 +231,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
             currentMembership?.lineManagerName
         )
       ),
+      allowDeviceCheckIn: currentMembership?.allowDeviceCheckIn === true,
     }),
     [currentMembership]
   );
@@ -253,6 +256,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
   const hideStartDate = role === 'siteManager' || role === 'lineManager';
   const hideReportedBy = role !== 'staff';
   const showAccess = role === 'lineManager';
+  const showPhoneCheckIn = role === 'staff' || role === 'lineManager';
   const watchedBranch = watch('branchId');
   const selectedBranchId = lookupId(watchedBranch);
   const prevBranchIdRef = useRef(selectedBranchId);
@@ -416,6 +420,9 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
         } else if (data.role === 'lineManager') {
           editPayload.permissions = data.permissions;
         }
+        if (data.role !== 'siteManager') {
+          editPayload.allowDeviceCheckIn = data.allowDeviceCheckIn;
+        }
 
         const res = await updateInvitation(editPayload).unwrap();
         invitationId = res?.data?._id || res?._id || invitationId;
@@ -432,6 +439,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
           ...(data.role === 'staff' && data.reportsToStaffId?.value
             ? { reportsToStaffId: data.reportsToStaffId.value }
             : {}),
+          allowDeviceCheckIn: data.allowDeviceCheckIn,
         };
 
         if (data.role === 'siteManager') {
@@ -439,6 +447,7 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
           delete payload.departmentIds;
           delete payload.startDate;
           delete payload.permissions;
+          delete payload.allowDeviceCheckIn;
         }
         if (data.role === 'lineManager') {
           delete payload.jobTitleId;
@@ -579,6 +588,8 @@ export function MembershipNewEditForm({ organizationId, currentMembership }) {
                 )}
               />
             )}
+
+            {showPhoneCheckIn && <PhoneCheckInField />}
           </Box>
         </Card>
 

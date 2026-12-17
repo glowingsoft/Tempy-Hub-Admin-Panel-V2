@@ -4,9 +4,9 @@ import { LandingView } from 'src/sections/landing';
 // ----------------------------------------------------------------------
 
 const metadata = {
-  title: 'Tempy Hub · Care Home Operations, Safety & Compliance Platform',
+  title: 'Tempy Hub | Digital Sign-In, Rota and Family Portal for Care Homes',
   description:
-    'All-in-one operations, PEEP safety and CQC-aligned compliance platform built exclusively for UK care homes and healthcare operators.',
+    'Tempy Hub is modular care home software: digital sign-in, surveys, fire drills and PEEPs, staff rota, staff compliance and a family portal. Pick the modules you need. Now in beta.',
 };
 
 export default function Page() {

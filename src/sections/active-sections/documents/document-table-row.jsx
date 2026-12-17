@@ -9,11 +9,31 @@ import { useRouter } from 'src/routes/hooks';
 
 import { FileThumbnail } from 'src/components/file-thumbnail';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
+import { Label } from 'src/components/label';
 import { fDate } from 'src/utils/format-time';
 
 // ----------------------------------------------------------------------
 
-export function DocumentTableRow({ row, onEdit, onReplace, onDelete, serialNumber, detailPath, isStaff = false }) {
+// `signed` comes from GET /app/documents. If the API leaves it out, show "—" rather than "Not signed".
+function SignedStatus({ signed, requiresSignature }) {
+  if (signed) return <Label variant="soft" color="success">Signed</Label>;
+  if (requiresSignature === false) return <Label variant="soft">Not required</Label>;
+  if (signed === false) return <Label variant="soft" color="warning">Not signed</Label>;
+  return '—';
+}
+
+// ----------------------------------------------------------------------
+
+export function DocumentTableRow({
+  row,
+  onEdit,
+  onReplace,
+  onDelete,
+  serialNumber,
+  detailPath,
+  isStaff = false,
+  showSignedStatus = false,
+}) {
   const router = useRouter();
 
   const actions = [
@@ -62,6 +82,13 @@ export function DocumentTableRow({ row, onEdit, onReplace, onDelete, serialNumbe
         {fDate(row.updatedAt) || row.updatedAt || '—'}
       </TableCell>
 
+      {/* Signed status (staff only) */}
+      {showSignedStatus && (
+        <TableCell align="center" sx={{ width: 140, whiteSpace: 'nowrap' }}>
+          <SignedStatus signed={row.signed} requiresSignature={row.requiresSignature} />
+        </TableCell>
+      )}
+
       {/* Actions */}
       <TableCell align="center" sx={{ width: 130 }}>
         <Box
@@ -77,7 +104,7 @@ export function DocumentTableRow({ row, onEdit, onReplace, onDelete, serialNumbe
 
 // ----------------------------------------------------------------------
 
-export function DocumentTableRowSkeleton({ dense = false }) {
+export function DocumentTableRowSkeleton({ dense = false, showSignedStatus = false }) {
   return (
     <TableRow>
       {/* Sr# */}
@@ -116,6 +143,15 @@ export function DocumentTableRowSkeleton({ dense = false }) {
           <Skeleton variant="rounded" width={80} height={dense ? 16 : 18} />
         </Box>
       </TableCell>
+
+      {/* Signed status (staff only) */}
+      {showSignedStatus && (
+        <TableCell align="center" sx={{ width: 140, py: dense ? 0.8 : 1.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+            <Skeleton variant="rounded" width={72} height={dense ? 16 : 18} />
+          </Box>
+        </TableCell>
+      )}
 
       {/* Actions */}
       <TableCell align="center" sx={{ width: 130, py: dense ? 0.8 : 1.5 }}>

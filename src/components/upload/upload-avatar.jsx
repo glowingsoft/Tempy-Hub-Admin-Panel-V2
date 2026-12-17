@@ -12,13 +12,30 @@ import { RejectionFiles } from './components/rejection-files';
 
 // ----------------------------------------------------------------------
 
-export function UploadAvatar({ sx, error, value, disabled, helperText, ...other }) {
+/** `rejectionMessages` replaces the default text per react-dropzone error code, e.g. 'file-too-large'. */
+export function UploadAvatar({
+  sx,
+  error,
+  value,
+  disabled,
+  helperText,
+  rejectionMessages,
+  ...other
+}) {
   const { getRootProps, getInputProps, isDragActive, isDragReject, fileRejections } = useDropzone({
     multiple: false,
     disabled,
     accept: { 'image/*': [] },
     ...other,
   });
+
+  const rejectedFiles = fileRejections.map(({ file, errors }) => ({
+    file,
+    errors: errors.map((item) => ({
+      ...item,
+      message: rejectionMessages?.[item.code] ?? item.message,
+    })),
+  }));
 
   const hasFile = !!value;
 
@@ -124,7 +141,7 @@ export function UploadAvatar({ sx, error, value, disabled, helperText, ...other 
 
       {helperText && helperText}
 
-      <RejectionFiles files={fileRejections} />
+      <RejectionFiles files={rejectedFiles} />
     </>
   );
 }

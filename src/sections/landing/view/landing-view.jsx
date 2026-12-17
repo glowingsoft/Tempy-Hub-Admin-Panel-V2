@@ -3,32 +3,31 @@ import Box from '@mui/material/Box';
 import '../styles/landing.css';
 import { loadAllLandingLibraries } from '../hooks/use-script-loader';
 import { useLenisScroll } from '../hooks/use-lenis-scroll';
+import { useSectionLinks } from '../hooks/use-section-links';
 
 import { LandingNavbar } from '../components/landing-navbar';
-import { LANDING_IMAGES } from '../assets';
+import { ModuleChips } from '../components/module-chips';
 
-// All 15 Sections
+// Sections
 import { SplashScreen } from 'src/components/loading-screen';
 import { HeroSection } from '../sections/01-hero-section';
-import { StatementSection } from '../sections/02-statement-section';
-import { JourneySection } from '../sections/03-journey-section';
-import { PlatformRailSection } from '../sections/04-platform-rail-section';
-import { SafetyEvacuationSection } from '../sections/05-safety-evacuation-section';
-import { StatsSection } from '../sections/06-stats-section';
-import { CinematicBannerSection } from '../sections/07-cinematic-banner-section';
-import { WhoItsForSection } from '../sections/08-who-its-for-section';
-import { KioskHardwareSection } from '../sections/08b-kiosk-hardware-section';
-import { RoiCalculatorSection } from '../sections/09-roi-calculator-section';
-import { SecurityTrustSection } from '../sections/10-security-trust-section';
+import { HowItWorksSection } from '../sections/02-how-it-works-section';
+import { ModulesSection } from '../sections/03-modules-section';
+import { PricingSection } from '../sections/04-pricing-section';
+import { PrivacySection } from '../sections/05-privacy-section';
 import { FaqSection } from '../sections/12-faq-section';
 import { FinalCtaSection } from '../sections/13-final-cta-section';
 import { FooterSection } from '../sections/14-footer-section';
+import { LANDING_PAGE_DATA } from '../data/landing-page-data';
 
 export function LandingView() {
   const [loading, setLoading] = useState(true);
+  // Shared by the pricing estimate and the "Register interest" email.
+  const [selectedModules, setSelectedModules] = useState(LANDING_PAGE_DATA.pricing.defaultModules);
 
   // Initialize smooth scroll & libraries once loaded
   useLenisScroll(!loading);
+  useSectionLinks(!loading);
 
   useEffect(() => {
     let isMounted = true;
@@ -69,44 +68,19 @@ export function LandingView() {
         {/* 01. Hero Section */}
         <HeroSection />
 
-        {/* 02. Statement Section */}
-        <StatementSection imageSrc={LANDING_IMAGES.statementResidentCarer} />
+        {/* 02-03. The module bar sticks to the top only while this wrapper is on screen */}
+        <Box sx={{ position: 'relative' }}>
+          <ModuleChips />
+          <HowItWorksSection />
+          <ModulesSection />
+        </Box>
 
-        {/* 03. Journey Before/After Road */}
-        <JourneySection />
-
-        {/* 04. Platform Feature Rail */}
-        <PlatformRailSection />
-
-        {/* 05. Live Evacuation Safety Moment */}
-        <SafetyEvacuationSection />
-
-        {/* 06. Operational Stats */}
-        <StatsSection />
-
-        {/* 07. Full-bleed Cinematic Banner & Cloud Exit */}
-        <CinematicBannerSection />
-
-        {/* 08. Who We Stand With (Active Row List) */}
-        <WhoItsForSection />
-
-        {/* 08B. Dedicated Kiosk Hardware Showcase */}
-        <KioskHardwareSection />
-
-        {/* 09. Interactive ROI Calculator */}
-        <RoiCalculatorSection />
-
-        {/* 10. Security & Sovereign UK Data */}
-        <SecurityTrustSection />
-
-        {/* 12. F.A.Q. Accordion */}
+        <PricingSection selected={selectedModules} onChange={setSelectedModules} />
+        <PrivacySection />
         <FaqSection />
-
-        {/* 13. Radiating Rings Final CTA */}
-        <FinalCtaSection />
+        <FinalCtaSection selected={selectedModules} />
       </Box>
 
-      {/* 14. Footer with Scrubbed Ghost Wordmark */}
       <FooterSection />
     </Box>
   );

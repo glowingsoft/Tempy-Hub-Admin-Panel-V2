@@ -269,6 +269,12 @@ export function MembershipDetailView() {
               <DetailItem label="Departments" value={departmentNames} capitalize />
             </>
           )}
+          {!isSiteManager && (
+            <DetailItem
+              label="Phone check-in"
+              value={invitation.allowDeviceCheckIn === true ? 'Allowed' : 'Kiosk only'}
+            />
+          )}
         </Box>
       </Card>
 

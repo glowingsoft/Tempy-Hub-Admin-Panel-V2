@@ -1,3 +1,6 @@
+// Beta bar (40px) + navbar (70px + 1px border) from 900px; the hero uses it to fill exactly one screen.
+export const LANDING_HEADER_HEIGHT = 111;
+
 // Brand Tokens & Configuration for Tempy Hub Marketing Website
 export const TOKENS = {
   colors: {
