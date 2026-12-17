@@ -1,9 +1,16 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { API_ROUTES } from '../apiRoutes';
 
+// The API goes by the file name and refuses JPEG photos saved with another ending, such as .jfif.
+// They are ordinary JPEGs, so they are sent with a .jpg name.
+const getUploadName = (file) => {
+  if (file.type?.toLowerCase() !== 'image/jpeg' || /\.jpe?g$/i.test(file.name)) return file.name;
+  return `${file.name.replace(/\.[^.]*$/, '')}.jpg`;
+};
+
 const createUploadRequest = (file) => {
   const formData = new FormData();
-  formData.append('files', file);
+  formData.append('files', file, getUploadName(file));
   return {
     url: API_ROUTES.UPLOAD_S3,
     method: 'POST',

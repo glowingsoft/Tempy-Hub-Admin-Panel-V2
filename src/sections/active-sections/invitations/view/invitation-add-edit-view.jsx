@@ -51,7 +51,9 @@ const InvitationSchema = zod
   .object({
     visitorName: zod
       .string()
+      .trim()
       .min(1, 'Visitor name is required')
+      .min(3, 'Visitor name must be at least 3 characters')
       .regex(/^[^0-9]*$/, 'Visitor name cannot contain numbers'),
     visitorEmail: zod.string().min(1, 'Visitor email is required').email('Enter a valid email'),
     hostId: zod.string().min(1, 'Host is required'),

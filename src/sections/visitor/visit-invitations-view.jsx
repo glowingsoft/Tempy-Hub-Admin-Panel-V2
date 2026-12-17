@@ -24,7 +24,7 @@ import { MobileDateTimePicker } from '@mui/x-date-pickers/MobileDateTimePicker';
 import { useCanManage } from 'src/auth/hooks';
 import { ModuleSlug } from 'src/auth/permissions';
 import { z as zod } from 'zod';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, Field } from 'src/components/hook-form';
 import { useBoolean } from 'src/hooks/use-boolean';
@@ -50,7 +50,8 @@ import { fDateTime } from 'src/utils/format-time';
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
-import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from 'src/sections/user/person-image';
+import { uploadPersonImage } from 'src/sections/user/person-image';
+import { PersonPhotoField } from 'src/sections/user/person-photo-field';
 import {
   useGetVisitorInvitationsQuery,
   useCreateVisitorInvitationMutation,
@@ -291,15 +292,8 @@ export function VisitInvitationsView({
                             <Stack direction="row" alignItems="center" spacing={2}>
                               <Avatar
                                 alt={visitorName}
-                                // The visitor's photo when the API returns one; the initial is only a fallback.
-                                src={
-                                  row.photoUrl ||
-                                  row.image ||
-                                  row.visitorImage ||
-                                  row.externalPerson?.photoUrl ||
-                                  row.externalPerson?.image ||
-                                  undefined
-                                }
+                                // `person` is missing on some invitations (e.g. family visits); those show the initial.
+                                src={row.person?.photoUrl || undefined}
                                 // Same avatar style as the Visit sessions and App accounts tables.
                                 sx={{
                                   width: 36,
@@ -407,6 +401,10 @@ export function VisitInvitationsView({
 
 // ----------------------------------------------------------------------
 
+// Dates and times follow one rule: nothing before the current minute.
+const currentMinute = () => dayjs().startOf('minute');
+const isPastMinute = (value) => dayjs(value).isBefore(currentMinute());
+
 const NewVisitInvitationSchema = zod
   .object({
     // Saved photo URL (string) or a newly picked File.
@@ -415,6 +413,7 @@ const NewVisitInvitationSchema = zod
       .string()
       .trim()
       .min(1, 'Visitor name is required')
+      .min(3, 'Visitor name must be at least 3 characters')
       .regex(/^[^0-9]*$/, 'Visitor name cannot contain numbers'),
     visitorEmail: zod
       .string()
@@ -426,21 +425,24 @@ const NewVisitInvitationSchema = zod
       .nullable()
       .refine((val) => Boolean(val?.value), { message: 'Site is required' }),
     badgeType: zod.string().min(1, 'Badge / type is required'),
-    arrivalAt: zod.any().refine((val) => val && dayjs(val).isValid(), {
-      message: 'Arrival date & time is required',
-    }),
-    visitingUntil: zod.any().refine((val) => val && dayjs(val).isValid(), {
-      message: 'Visiting until date & time is required',
-    }),
+    arrivalAt: zod
+      .any()
+      .refine((val) => val && dayjs(val).isValid(), {
+        message: 'Arrival date & time is required',
+      })
+      .refine((val) => !val || !isPastMinute(val), {
+        message: 'Arrival date & time cannot be in the past',
+      }),
+    visitingUntil: zod
+      .any()
+      .refine((val) => val && dayjs(val).isValid(), {
+        message: 'Visiting until date & time is required',
+      })
+      .refine((val) => !val || !isPastMinute(val), {
+        message: 'Visiting until date & time cannot be in the past',
+      }),
     hostName: zod.string().trim().optional(),
   })
-  .refine(
-    (data) => !data.arrivalAt || !dayjs(data.arrivalAt).isBefore(dayjs().startOf('day')),
-    {
-      message: 'Arrival date cannot be before today',
-      path: ['arrivalAt'],
-    }
-  )
   .refine(
     (data) =>
       !data.arrivalAt ||
@@ -479,7 +481,8 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
       visitingUntil: now.add(9, 'hour'),
       hostName: initialData?.hostName || 'Reception',
     };
-  }, [initialData]);
+    // `open` is listed so the default times are worked out again each time the dialog opens.
+  }, [initialData, open]);
 
   const methods = useForm({
     resolver: zodResolver(NewVisitInvitationSchema),
@@ -487,6 +490,7 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
   });
 
   const { reset, handleSubmit, control } = methods;
+  const arrivalAt = useWatch({ control, name: 'arrivalAt' });
 
   useEffect(() => {
     if (open) {
@@ -533,13 +537,25 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
     }
   });
 
+  const handleFormSubmit = (event) => {
+    // The default arrival means "now": keep it current if the form took a few minutes to fill in.
+    const arrival = methods.getValues('arrivalAt');
+    if (arrival && dayjs(arrival).isSame(defaultValues.arrivalAt) && isPastMinute(arrival)) {
+      methods.setValue('arrivalAt', dayjs());
+    }
+    return onSubmit(event);
+  };
+
+  const earliestVisitingUntil =
+    arrivalAt && dayjs(arrivalAt).isValid() && !isPastMinute(arrivalAt) ? arrivalAt : currentMinute();
+
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
       <DialogTitle>New visit invitation</DialogTitle>
-      <Form methods={methods} onSubmit={onSubmit}>
+      <Form methods={methods} onSubmit={handleFormSubmit}>
         <DialogContent dividers>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
-            <Field.UploadAvatar name="photo" maxSize={PERSON_IMAGE_MAX_SIZE} />
+            <PersonPhotoField name="photo" />
 
             <Field.Text
               name="visitorName"
@@ -580,9 +596,10 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
                 <MobileDateTimePicker
                   label="Arrival"
                   value={field.value}
-                  minDate={dayjs().startOf('day')}
+                  minDateTime={currentMinute()}
                   onChange={(newVal) => {
                     field.onChange(newVal);
+                    methods.trigger('arrivalAt');
                     const currentUntil = methods.getValues('visitingUntil');
                     if (newVal && currentUntil && dayjs(currentUntil).isBefore(newVal)) {
                       methods.setValue('visitingUntil', dayjs(newVal).add(2, 'hour'), {
@@ -608,7 +625,7 @@ export function NewVisitInvitationDialog({ open, onClose, organizationId, initia
                 <MobileDateTimePicker
                   label="Visiting until"
                   value={field.value}
-                  minDateTime={methods.getValues('arrivalAt') || dayjs().startOf('day')}
+                  minDateTime={earliestVisitingUntil}
                   onChange={field.onChange}
                   slotProps={{
                     textField: {

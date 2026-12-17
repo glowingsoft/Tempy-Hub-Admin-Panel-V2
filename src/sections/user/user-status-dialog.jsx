@@ -11,7 +11,8 @@ import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
 import { useUpdateExternalPersonMutation } from 'src/store/Reducer/general-directory-api';
 import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
 import { z as zod } from 'zod';
-import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from './person-image';
+import { uploadPersonImage } from './person-image';
+import { PersonPhotoField } from './person-photo-field';
 
 const EXTERNAL_PERSON_TYPE_OPTIONS = [
     { value: 'visitor', label: 'Visitor' },
@@ -116,7 +117,7 @@ const QuickStatusChangeModal = ({ currentUser, open, onClose }) => {
             <Form methods={methods} onSubmit={methods.handleSubmit(onSubmit)}>
                 <DialogTitle sx={{ pb: 0 }}>Edit People Details </DialogTitle>
                 <DialogContent>
-                    <Field.UploadAvatar name="image" maxSize={PERSON_IMAGE_MAX_SIZE} sx={{ mt: 2 }} />
+                    <PersonPhotoField name="image" sx={{ mt: 2 }} />
 
                     <Field.Text name="name" label="Name" allowNumbers={false} sx={{ mt: 2 }} />
 

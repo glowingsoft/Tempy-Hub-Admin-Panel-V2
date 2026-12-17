@@ -11,7 +11,8 @@ import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useCreateExternalPersonMutation } from 'src/store/Reducer/general-directory-api';
 import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
 import { z as zod } from 'zod';
-import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from './person-image';
+import { uploadPersonImage } from './person-image';
+import { PersonPhotoField } from './person-photo-field';
 
 const TYPE_OPTIONS = [
     { value: "visitor", label: "Visitor" },
@@ -114,7 +115,7 @@ const QuickAddUserModal = ({ open, onClose, currentUser }) => {
                 <DialogTitle sx={{ pb: 0 }}>Create User </DialogTitle>
 
                 <DialogContent>
-                    <Field.UploadAvatar name="image" maxSize={PERSON_IMAGE_MAX_SIZE} />
+                    <PersonPhotoField name="image" />
 
                     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { md: "repeat(1,1fr)", xs: "repeat(1,1fr)" }, mt: 3 }}>
                         <Field.Text name="name" label="Name" allowNumbers={false} />

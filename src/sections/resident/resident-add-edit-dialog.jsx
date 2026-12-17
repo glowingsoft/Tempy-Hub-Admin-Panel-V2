@@ -21,7 +21,8 @@ import { Field, Form } from 'src/components/hook-form';
 import { toast } from 'src/components/snackbar';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
-import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from 'src/sections/user/person-image';
+import { uploadPersonImage } from 'src/sections/user/person-image';
+import { PersonPhotoField } from 'src/sections/user/person-photo-field';
 import {
     useCreateResidentMutation,
     useGetResidentQuery,
@@ -414,7 +415,7 @@ export function ResidentAddEditDialog({
                 <DialogContent dividers>
                     <Grid container spacing={2} sx={{ pt: 1 }}>
                         <Grid xs={12}>
-                            <Field.UploadAvatar name="photo" maxSize={PERSON_IMAGE_MAX_SIZE} />
+                            <PersonPhotoField name="photo" />
                         </Grid>
 
                         <Grid xs={12}>

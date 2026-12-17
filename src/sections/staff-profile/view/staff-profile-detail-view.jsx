@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useDispatch } from 'react-redux';
 
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
@@ -8,6 +9,7 @@ import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 
 import { useParams, useRouter } from 'src/routes/hooks';
@@ -21,11 +23,14 @@ import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { EmptyContent } from 'src/components/empty-content';
 import { Iconify } from 'src/components/iconify';
 import { Label } from 'src/components/label';
+import { toast } from 'src/components/snackbar';
 
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
-import { useOrganizationLookups } from 'src/hooks/use-organization-lookups';
-import { useGetOrganizationByIdQuery } from 'src/store/Reducer/organizations-api';
-import { useGetStaffProfileQuery } from 'src/store/Reducer/staff-profiles-api';
+import {
+  staffProfilesApi,
+  useGetStaffProfileQuery,
+  useUpdateStaffProfileMutation,
+} from 'src/store/Reducer/staff-profiles-api';
 import { getMockStaffProfileById } from '../mocks/data';
 import { StaffProfileDetailSkeleton } from '../staff-profile-detail-skeleton';
 
@@ -55,6 +60,7 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
 
   const {
     data: apiProfile,
+    currentData: currentApiProfile,
     isLoading,
     isFetching,
   } = useGetStaffProfileQuery(
@@ -90,50 +96,10 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
     [isOwner, pathsConfig, orgIdForLookups]
   );
 
-  const rawSupervisorId =
-    typeof profile?.supervisorStaffId === 'string'
-      ? profile.supervisorStaffId.trim()
-      : typeof profile?.supervisorStaffId === 'object' && profile?.supervisorStaffId !== null
-        ? profile.supervisorStaffId._id
-        : undefined;
+  // Refetches of the profile already on screen (e.g. after saving phone check-in) stay quiet.
+  const isProfileLoading = isLoading || (isFetching && !currentApiProfile);
 
-  const isSupervisorHexId =
-    typeof rawSupervisorId === 'string' && /^[0-9a-fA-F]{24}$/.test(rawSupervisorId);
-
-  // If supervisor is not populated on this profile, fetch supervisor staff profile by ID
-  const { data: fetchedSupervisorData } = useGetStaffProfileQuery(
-    { staffProfileId: rawSupervisorId, organizationId: orgIdForLookups },
-    {
-      skip:
-        !isSupervisorHexId ||
-        (typeof profile?.supervisorStaffId === 'object' &&
-          profile?.supervisorStaffId !== null &&
-          !!(
-            profile.supervisorStaffId.userId?.name ||
-            profile.supervisorStaffId.user?.name ||
-            profile.supervisorStaffId.name
-          )),
-    }
-  );
-
-  const supervisorProfile = fetchedSupervisorData?.data || fetchedSupervisorData;
-
-  const { data: orgData, isLoading: isOrgLoading } = useGetOrganizationByIdQuery(orgIdForLookups, {
-    skip: !orgIdForLookups,
-  });
-  const organization = orgData?.data || orgData;
-
-  const {
-    branchesMap,
-    jobTitlesMap,
-    departmentsMap,
-    isLoading: isLookupsLoading,
-  } = useOrganizationLookups({
-    organizationId: orgIdForLookups,
-    limit: 100,
-  });
-
-  if (isLoading || isFetching || isOrgLoading || isLookupsLoading) {
+  if (isProfileLoading) {
     return <StaffProfileDetailSkeleton />;
   }
 
@@ -153,45 +119,20 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
     );
   }
 
+  // Names come from the staff detail response only; anything it leaves out shows as "—".
   const branchName =
-    profile.branch?.name ||
-    (typeof profile.branchId === 'object' && profile.branchId?.name) ||
-    profile.branchName ||
-    (typeof profile.branch === 'string' && branchesMap[profile.branch]?.name) ||
-    (typeof profile.branchId === 'string' && branchesMap[profile.branchId]?.name) ||
-    '';
+    profile.branch?.name || profile.branchId?.name || profile.branchName || '';
 
   const jobTitleName =
-    profile.jobTitle?.name ||
-    (typeof profile.jobTitleId === 'object' && profile.jobTitleId?.name) ||
-    profile.jobTitleName ||
-    (typeof profile.jobTitle === 'string' && jobTitlesMap[profile.jobTitle]?.name) ||
-    (typeof profile.jobTitleId === 'string' && jobTitlesMap[profile.jobTitleId]?.name) ||
-    '';
+    profile.jobTitle?.name || profile.jobTitleId?.name || profile.jobTitleName || '';
 
-  const departmentNames = (() => {
-    const list =
-      Array.isArray(profile.departments) && profile.departments.length > 0
-        ? profile.departments
-        : Array.isArray(profile.departmentIds) && profile.departmentIds.length > 0
-          ? profile.departmentIds
-          : [];
-
-    if (list.length > 0) {
-      const names = list
-        .map((d) => {
-          if (typeof d === 'object' && d?.name) return d.name;
-          const id = typeof d === 'object' ? d?._id : d;
-          return departmentsMap[id]?.name || '';
-        })
-        .filter(Boolean);
-      if (names.length > 0) return names;
-    }
-    if (profile.department?.name) {
-      return [profile.department.name];
-    }
-    return [];
-  })();
+  const departmentRefs = profile.departments?.length
+    ? profile.departments
+    : (profile.departmentIds ?? []);
+  const departmentNames = departmentRefs.map((department) => department?.name).filter(Boolean);
+  if (!departmentNames.length && profile.department?.name) {
+    departmentNames.push(profile.department.name);
+  }
 
   const staffName =
     profile.userId?.name || profile.user?.name || profile.userName || profile.name || 'Staff profile';
@@ -209,10 +150,9 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
 
   const orgName =
     profile.organization?.name ||
-    (typeof profile.organizationId === 'object' && profile.organizationId?.name) ||
-    organization?.name ||
+    profile.organizationId?.name ||
     profile.organizationName ||
-    resolvedOrgName ||
+    (isOwner && resolvedOrgName) ||
     '';
 
   const statusValue = profile.status || '';
@@ -240,39 +180,16 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
       orgName
     );
 
-  const supervisor = (() => {
-    if (!profile.supervisorStaffId) return '';
-    if (typeof profile.supervisorStaffId === 'object' && profile.supervisorStaffId !== null) {
-      const populatedName =
-        profile.supervisorStaffId?.userId?.name ||
-        profile.supervisorStaffId?.user?.name ||
-        profile.supervisorStaffId?.name ||
-        profile.supervisorStaffId?.employeeCode;
-      if (populatedName) {
-        return displayValue(populatedName);
-      }
-    }
-
-    if (supervisorProfile) {
-      const fetchedName =
-        supervisorProfile?.userId?.name ||
-        supervisorProfile?.user?.name ||
-        supervisorProfile?.name ||
-        supervisorProfile?.employeeCode;
-      if (fetchedName) {
-        return displayValue(fetchedName);
-      }
-    }
-
-    if (typeof profile.supervisorStaffId === 'string') {
-      const isHexId = /^[0-9a-fA-F]{24}$/.test(profile.supervisorStaffId.trim());
-      if (isHexId) {
-        return '';
-      }
-      return displayValue(profile.supervisorStaffId);
-    }
-    return '';
-  })();
+  const supervisorRef = profile.supervisorStaffId;
+  const supervisorIsId =
+    typeof supervisorRef === 'string' && /^[0-9a-fA-F]{24}$/.test(supervisorRef.trim());
+  const supervisor = displayValue(
+    supervisorRef?.userId?.name ||
+      supervisorRef?.user?.name ||
+      supervisorRef?.name ||
+      supervisorRef?.employeeCode ||
+      (typeof supervisorRef === 'string' && !supervisorIsId ? supervisorRef : '')
+  );
 
   const supervisionInterval =
     profile.supervisionIntervalMonths != null
@@ -286,11 +203,11 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
 
   const detailRows = [
     { label: 'Phone', value: displayValue(profile.phone) },
-    { label: 'Organization', value: orgValue },
+    { label: 'Organization', value: orgValue || '—' },
     { label: 'Ward', value: displayValue(profile.ward) },
     { label: 'Location', value: displayValue(profile.locationLabel) },
-    { label: 'Reports to', value: reportsTo },
-    { label: 'Supervisor', value: supervisor },
+    { label: 'Reports to', value: reportsTo || (profile.reportsToStaffId ? '—' : '') },
+    { label: 'Supervisor', value: supervisor || (supervisorRef ? '—' : '') },
     { label: 'Supervision interval', value: supervisionInterval },
     { label: 'Appraisal interval', value: appraisalInterval },
     { label: 'PIN', value: displayValue(profile.pin) },
@@ -375,9 +292,9 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
                   {profile.employeeCode}
                 </Label>
               )}
-              {jobTitleName && (
+              {(jobTitleName || profile.jobTitleId) && (
                 <Label variant="soft" color="default" sx={{ textTransform: 'capitalize' }}>
-                  {jobTitleName}
+                  {jobTitleName || '—'}
                 </Label>
               )}
             </Stack>
@@ -412,7 +329,7 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
         />
       </Box>
 
-      <Card sx={{ p: { xs: 2.5, md: 3 } }}>
+      <Card sx={{ p: { xs: 2.5, md: 3 }, mb: 2.5 }}>
         <Typography variant="h6">Assignment</Typography>
         <Divider sx={{ my: 2 }} />
 
@@ -470,11 +387,81 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
           </Typography>
         </Stack>
       </Card>
+
+      <PhoneCheckInCard
+        profile={profile}
+        queryArgs={{ staffProfileId: id, organizationId: resolvedOrgId }}
+        organizationId={orgIdForLookups}
+        disabled={!apiProfile || isFetching}
+      />
     </Box>
   );
 }
 
 // ----------------------------------------------------------------------
+
+// Saves as soon as it is switched. The cached profile is updated first so the switch moves
+// straight away, and put back if the request fails (the base query shows the error).
+function PhoneCheckInCard({ profile, queryArgs, organizationId, disabled }) {
+  const dispatch = useDispatch();
+  const [updateStaffProfile, { isLoading: isSaving }] = useUpdateStaffProfileMutation();
+
+  const locked = disabled || isSaving;
+
+  const handleChange = async (event) => {
+    const allowDeviceCheckIn = event.target.checked;
+    const patch = dispatch(
+      staffProfilesApi.util.updateQueryData('getStaffProfile', queryArgs, (draft) => {
+        draft.allowDeviceCheckIn = allowDeviceCheckIn;
+      })
+    );
+
+    try {
+      await updateStaffProfile({
+        staffProfileId: queryArgs.staffProfileId,
+        organizationId,
+        allowDeviceCheckIn,
+      }).unwrap();
+      toast.success(allowDeviceCheckIn ? 'Phone check-in turned on' : 'Phone check-in turned off');
+    } catch {
+      patch.undo();
+    }
+  };
+
+  return (
+    <Card sx={{ p: 2 }}>
+      <Stack component="label" direction="row" spacing={1.5} alignItems="center" sx={{ cursor: locked ? 'default' : 'pointer' }}>
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            flexShrink: 0,
+            borderRadius: 1.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            bgcolor: 'primary.lighter',
+            color: 'primary.dark',
+          }}
+        >
+          <Iconify icon="solar:smartphone-bold" width={22} />
+        </Box>
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2">Phone check-in</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+            Allow this staff member to check in via the mobile app
+          </Typography>
+        </Box>
+        <Switch
+          checked={profile?.allowDeviceCheckIn === true}
+          disabled={locked}
+          onChange={handleChange}
+          inputProps={{ 'aria-label': 'Phone check-in' }}
+        />
+      </Stack>
+    </Card>
+  );
+}
 
 function SummaryTile({ icon, label, value }) {
   return (

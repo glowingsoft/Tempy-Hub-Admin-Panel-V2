@@ -209,7 +209,13 @@ export function StaffShiftListView({ claimable = false } = {}) {
   const keyword = useDebounce(filters.state.search, 500).trim();
 
   const myShiftsQuery = useGetMyShiftsQuery(
-    { organizationId, keyword, status: filters.state.status },
+    {
+      organizationId,
+      keyword,
+      status: filters.state.status,
+      page: table.page + 1,
+      limit: table.rowsPerPage,
+    },
     { skip: !organizationId || claimable }
   );
   const openShiftsQuery = useGetOpenShiftsQuery(
@@ -230,10 +236,9 @@ export function StaffShiftListView({ claimable = false } = {}) {
     shifts.length;
 
   const isServerPaginated =
-    claimable &&
-    (typeof query.data?.meta?.totalRecords === 'number' ||
-      typeof query.data?.meta?.total === 'number' ||
-      typeof query.data?.meta?.totalPages === 'number');
+    typeof query.data?.meta?.totalRecords === 'number' ||
+    typeof query.data?.meta?.total === 'number' ||
+    typeof query.data?.meta?.totalPages === 'number';
 
   const filteredShifts = useMemo(() => {
     const search = keyword.trim().toLowerCase();

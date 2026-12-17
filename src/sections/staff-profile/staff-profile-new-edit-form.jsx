@@ -36,6 +36,7 @@ import {
   createMockStaffProfile,
   updateMockStaffProfile,
 } from './mocks/data';
+import { PhoneCheckInField } from './phone-check-in-field';
 
 // ----------------------------------------------------------------------
 
@@ -135,6 +136,7 @@ export const createStaffProfileSchema = ({ isLineManager: isLineManagerStaff = f
         }),
       supervisionIntervalMonths: zod.union([zod.number(), zod.string(), zod.null()]).optional(),
       appraisalIntervalMonths: zod.union([zod.number(), zod.string(), zod.null()]).optional(),
+      allowDeviceCheckIn: zod.boolean(),
     })
     .superRefine((data, ctx) => {
       if (!isLineManagerStaff && !data.jobTitleId?.value) {
@@ -265,6 +267,7 @@ export function StaffProfileNewEditForm({
         currentStaffProfile?.hourlyRate != null ? String(currentStaffProfile.hourlyRate) : '',
       supervisionIntervalMonths: currentStaffProfile?.supervisionIntervalMonths ?? '',
       appraisalIntervalMonths: currentStaffProfile?.appraisalIntervalMonths ?? '',
+      allowDeviceCheckIn: currentStaffProfile?.allowDeviceCheckIn === true,
     }),
     [currentStaffProfile, organizationId]
   );
@@ -494,6 +497,8 @@ export function StaffProfileNewEditForm({
         ...(isEdit && data.appraisalIntervalMonths !== '' && data.appraisalIntervalMonths != null
           ? { appraisalIntervalMonths: Number(data.appraisalIntervalMonths) }
           : {}),
+        // Only an Owner or Site Manager may set this.
+        ...(isLineManagerUser ? {} : { allowDeviceCheckIn: data.allowDeviceCheckIn }),
       };
 
       let profileId = staffProfileId;
@@ -693,6 +698,8 @@ export function StaffProfileNewEditForm({
                 </Field.Select>
               </>
             )}
+
+            {!isLineManagerUser && <PhoneCheckInField />}
           </Box>
   );
 

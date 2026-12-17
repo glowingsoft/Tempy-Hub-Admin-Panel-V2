@@ -47,7 +47,8 @@ import { StatusTabsFilterWrapper } from 'src/components/generic-table/tabs-filte
 import { getListStatusTabCount } from 'src/utils/table-utils';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
-import { PERSON_IMAGE_MAX_SIZE, uploadPersonImage } from 'src/sections/user/person-image';
+import { uploadPersonImage } from 'src/sections/user/person-image';
+import { PersonPhotoField } from 'src/sections/user/person-photo-field';
 import {
   useGetVisitorAccountInvitationsQuery,
   useCreateVisitorAccountInvitationMutation,
@@ -591,6 +592,7 @@ const InviteToAppSchema = zod.object({
     .string()
     .trim()
     .min(1, 'Name is required')
+    .min(3, 'Name must be at least 3 characters')
     .regex(/^[^0-9]*$/, 'Name cannot contain numbers'),
   email: zod
     .string()
@@ -689,7 +691,7 @@ export function InviteToAppDialog({ open, onClose, organizationId, initialData }
       <Form methods={methods} onSubmit={onSubmit}>
         <DialogContent dividers>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
-            <Field.UploadAvatar name="photo" maxSize={PERSON_IMAGE_MAX_SIZE} />
+            <PersonPhotoField name="photo" />
 
             <Field.Text
               name="name"
