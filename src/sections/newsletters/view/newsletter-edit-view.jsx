@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import LoadingButton from '@mui/lab/LoadingButton';
 import Box from '@mui/material/Box';
@@ -10,7 +10,6 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { EmptyContent } from 'src/components/empty-content';
 import { Iconify } from 'src/components/iconify';
-import { LoadingScreen } from 'src/components/loading-screen';
 import { toast } from 'src/components/snackbar';
 import { useBoolean } from 'src/hooks/use-boolean';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
@@ -25,7 +24,9 @@ import {
   useUpdateFamilyNewsletterMutation,
 } from 'src/store/Reducer/family-newsletters-api';
 
+import { NewsletterBrandingPanel } from '../newsletter-branding-panel';
 import { NewsletterDeliveryConfig } from '../newsletter-delivery-config';
+import { NewsletterEditSkeleton } from '../newsletter-edit-skeleton';
 import { NewsletterPdfPreviewDialog } from '../newsletter-pdf-preview-dialog';
 import { NewsletterPreviewPaper } from '../newsletter-preview-paper';
 import { NewsletterTemplateConfig } from '../newsletter-template-config';
@@ -33,9 +34,11 @@ import {
   buildNewsletterUpdatePayload,
   canDeleteNewsletter,
   emptyNewsletterForm,
+  hydrateNewsletterBrand,
   hydrateNewsletterForm,
   validateNewsletterForm,
 } from '../utils';
+import { useSiteBrandingForm } from '../use-site-branding-form';
 
 // ----------------------------------------------------------------------
 
@@ -52,10 +55,32 @@ export function NewsletterEditView() {
   const [previewPdfUrl, setPreviewPdfUrl] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);
 
-  const { data: detail, isLoading, isError } = useGetFamilyNewsletterQuery(
+  const { data: detail, isLoading, isFetching, isError, refetch } = useGetFamilyNewsletterQuery(
     { organizationId, newsletterId: id },
     { skip: !organizationId || !id }
   );
+
+  // Site brand (logo, colours, core values) sent with the newsletter detail.
+  const detailBrand = useMemo(() => hydrateNewsletterBrand(detail?.brand), [detail?.brand]);
+
+  // Editable newsletter branding (same API as the Newsletter branding modal). Saving it reloads the
+  // newsletter so `detail.brand` (used by the PDF) matches.
+  const branding = useSiteBrandingForm({
+    organizationId,
+    branchId: detail?.branchId,
+    enabled: Boolean(detail?.branchId),
+    onSaved: () => refetch(),
+  });
+  // The preview follows the branding form live; until it has loaded, show the detail's brand.
+  const brand = branding.loaded ? branding.previewBrand : detailBrand;
+  const brandingDirty = branding.dirty;
+
+  // The PDF and the email use the saved branding, so don't let them go out with unsaved changes.
+  const blockIfBrandingUnsaved = useCallback(() => {
+    if (!brandingDirty) return false;
+    toast.error('Save or discard your branding changes first.');
+    return true;
+  }, [brandingDirty]);
 
   const [getFamilyNewsletterPdf] = useLazyGetFamilyNewsletterPdfQuery();
   const [updateFamilyNewsletter, { isLoading: isSaving }] = useUpdateFamilyNewsletterMutation();
@@ -63,9 +88,15 @@ export function NewsletterEditView() {
     useUpdateFamilyNewsletterDeliveryMutation();
   const [deleteFamilyNewsletter, { isLoading: isDeleting }] = useDeleteFamilyNewsletterMutation();
 
+  // Fill the form once per newsletter. Later refetches (e.g. after editing the site
+  // branding) only refresh `brand`, so they never overwrite unsaved edits in the form.
+  const hydratedNewsletterId = useRef('');
   useEffect(() => {
-    if (detail) setForm(hydrateNewsletterForm(detail));
-  }, [detail]);
+    const detailId = detail?.newsletterId || detail?._id || id;
+    if (!detail || hydratedNewsletterId.current === detailId) return;
+    hydratedNewsletterId.current = detailId;
+    setForm(hydrateNewsletterForm(detail));
+  }, [detail, id]);
 
   const goToList = useCallback(() => {
     router.push(familyPaths.newsletters);
@@ -105,6 +136,7 @@ export function NewsletterEditView() {
 
   const handleDelivery = useCallback(
     async ({ action, sendAt, successMessage, errorMessage }) => {
+      if (action !== 'cancel' && blockIfBrandingUnsaved()) return;
       try {
         if (action !== 'cancel') {
           const saved = await persistContent();
@@ -127,11 +159,11 @@ export function NewsletterEditView() {
         toast.error(error?.data?.message || error?.message || errorMessage);
       }
     },
-    [form.delivery, id, organizationId, persistContent, updateFamilyNewsletterDelivery]
+    [blockIfBrandingUnsaved, form.delivery, id, organizationId, persistContent, updateFamilyNewsletterDelivery]
   );
 
   const handleOpenPreview = useCallback(async () => {
-    if (!id || !organizationId) return;
+    if (!id || !organizationId || blockIfBrandingUnsaved()) return;
     clearPreviewPdf();
     previewDialog.onTrue();
     setPreviewLoading(true);
@@ -154,7 +186,7 @@ export function NewsletterEditView() {
     } finally {
       setPreviewLoading(false);
     }
-  }, [clearPreviewPdf, getFamilyNewsletterPdf, id, organizationId, previewDialog]);
+  }, [blockIfBrandingUnsaved, clearPreviewPdf, getFamilyNewsletterPdf, id, organizationId, previewDialog]);
 
   const handleConfirmDelete = useCallback(async () => {
     try {
@@ -167,12 +199,9 @@ export function NewsletterEditView() {
     }
   }, [deleteDialog, deleteFamilyNewsletter, goToList, id, organizationId]);
 
-  if (isLoading && !detail) {
-    return (
-      <DashboardContent maxWidth="xl">
-        <LoadingScreen />
-      </DashboardContent>
-    );
+  // Also while the organisation is still resolving (query skipped), so "not found" never flashes.
+  if (!detail && !isError && (isLoading || isFetching || !organizationId)) {
+    return <NewsletterEditSkeleton />;
   }
 
   if (!detail || isError) {
@@ -271,12 +300,19 @@ export function NewsletterEditView() {
                 counts={detail.counts || {}}
                 organizationId={organizationId}
                 branchId={detail.branchId}
+                brandingPanel={
+                  <NewsletterBrandingPanel
+                    branding={branding}
+                    siteName={detail.homeName || detail.footer?.homeName || ''}
+                    disabled={editorLocked}
+                  />
+                }
                 disabled={editorLocked}
               />
             </Grid>
             <Grid xs={12} lg={5}>
               <Box sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
-                <NewsletterPreviewPaper form={form} periodLabel={detail.periodLabel || ''} />
+                <NewsletterPreviewPaper form={form} periodLabel={detail.periodLabel || ''} brand={brand} />
               </Box>
             </Grid>
           </Grid>
