@@ -78,7 +78,6 @@ export function WalletListView() {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(0);
   const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ROWS_PER_PAGE);
-  const [itemsPerPage, setItemsPerPage] = useState(table.rowsPerPage);
   const [searchQuery, setSearchQuery] = useState('');
   const [itemToDelete, setItemToDelete] = useState(null);
 
