@@ -298,6 +298,10 @@ export const API_ROUTES = {
     ORGANIZATION_FAMILY_NEWSLETTER_PDF: (organizationId, newsletterId) =>
         `/admin/organizations/${organizationId}/family-newsletters/${newsletterId}/pdf`,
 
+    // Family site branding (newsletter logo, heading, core values, colours)
+    FAMILY_BRAND: '/admin/family/family-brand',
+    ORGANIZATION_FAMILY_BRAND: (organizationId) => `/admin/organizations/${organizationId}/family-brand`,
+
     ORGANIZATION_FAMILY_OVERVIEW: (organizationId) =>
         `/admin/organizations/${organizationId}/family-overview`,
     // Announcements

@@ -43,7 +43,7 @@ function parseTime(value) {
   return parsed.isValid() ? parsed : null;
 }
 
-function AccordionSection({ title, count, expanded, onChange, action, children }) {
+export function AccordionSection({ title, count, expanded, onChange, action, children }) {
   return (
     <Accordion
       disableGutters
@@ -105,6 +105,7 @@ export function NewsletterTemplateConfig({
   counts = {},
   organizationId,
   branchId,
+  brandingPanel = null,
   disabled = false,
 }) {
   const [expanded, setExpanded] = useState({ welcome: true });
@@ -197,6 +198,9 @@ export function NewsletterTemplateConfig({
             );
           })}
         </Grid>
+
+        {/* Newsletter branding (logo, colours, core values): edited here, saved for the whole site. */}
+        {brandingPanel}
 
         {form.sections?.welcome && (
           <AccordionSection
@@ -594,5 +598,6 @@ NewsletterTemplateConfig.propTypes = {
   counts: PropTypes.object,
   organizationId: PropTypes.string,
   branchId: PropTypes.string,
+  brandingPanel: PropTypes.node,
   disabled: PropTypes.bool,
 };

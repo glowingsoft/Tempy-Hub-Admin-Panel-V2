@@ -7,7 +7,9 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Unstable_Grid2';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
+
+import { hydrateNewsletterBrand } from './utils';
 
 // ----------------------------------------------------------------------
 
@@ -17,19 +19,22 @@ function formatTime(value) {
   return parsed.isValid() ? parsed.format('hh:mm A') : value;
 }
 
-function SectionLabel({ children }) {
+function SectionLabel({ children, color }) {
   return (
     <Typography
       variant="overline"
-      sx={{ display: 'block', mb: 1.25, fontWeight: 800, letterSpacing: 1.2, color: 'text.secondary' }}
+      sx={{ display: 'block', mb: 1.25, fontWeight: 800, letterSpacing: 1.2, color: color || 'text.secondary' }}
     >
       {children}
     </Typography>
   );
 }
 
-export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
-  const theme = useTheme();
+export function NewsletterPreviewPaper({ form, periodLabel = '', brand }) {
+  // Site brand colours, logo and core values (see Newsletter branding); defaults when missing.
+  const { logo, heading, items: values, colors } = brand || hydrateNewsletterBrand(null);
+  const { primary, accent, headerText } = colors;
+
   const sections = form?.sections || {};
   const title = form?.title || 'Newsletter';
   const homeName = form?.footer?.homeName || '';
@@ -51,40 +56,87 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
 
       <Box
         sx={{
-          p: 2.5,
+          overflow: 'hidden',
           borderRadius: 2,
           bgcolor: '#ffffff',
           color: '#1a1a1a',
           border: (t) => `1px solid ${t.palette.divider}`,
         }}
       >
-        <Box sx={{ textAlign: 'center', mb: 2.5 }}>
-          {homeName && (
-            <Typography variant="overline" sx={{ letterSpacing: 2, fontWeight: 800, color: 'primary.main' }}>
-              {homeName}
+        {/* Masthead, matching the generated PDF: primary background, text on the left,
+            logo on the right in a white rounded square. */}
+        <Stack
+          direction="row"
+          spacing={2}
+          alignItems="center"
+          justifyContent="space-between"
+          sx={{ m: 1.5, px: 2.5, py: 2.5, borderRadius: 1.5, bgcolor: primary, color: headerText }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            {homeName && (
+              <Typography
+                variant="overline"
+                sx={{ display: 'block', letterSpacing: 2, fontWeight: 600, color: headerText, opacity: 0.75 }}
+              >
+                {homeName}
+              </Typography>
+            )}
+            <Typography
+              variant="h4"
+              sx={{
+                my: 0.25,
+                fontWeight: 800,
+                lineHeight: 1.2,
+                fontFamily: 'Georgia, serif',
+                textTransform: 'capitalize',
+                color: headerText,
+                wordBreak: 'break-word',
+              }}
+            >
+              {title}
             </Typography>
-          )}
-          <Typography variant="h4" sx={{ fontWeight: 800, fontFamily: 'Georgia, serif', my: 0.5, textTransform: 'capitalize' }}>
-            {title}
-          </Typography>
-          {periodLabel && (
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-              {periodLabel}
-            </Typography>
-          )}
-        </Box>
+            {periodLabel && (
+              <Typography variant="caption" sx={{ color: headerText, opacity: 0.75 }}>
+                {periodLabel}
+              </Typography>
+            )}
+          </Box>
 
-        <Stack spacing={2.5}>
+          {logo && (
+            <Box
+              sx={{
+                width: 64,
+                height: 64,
+                flexShrink: 0,
+                display: 'flex',
+                overflow: 'hidden',
+                borderRadius: 1.25,
+                alignItems: 'center',
+                justifyContent: 'center',
+                bgcolor: '#ffffff',
+              }}
+            >
+              <Box
+                component="img"
+                src={logo}
+                alt={homeName ? `${homeName} logo` : 'Site logo'}
+                sx={{ width: 1, height: 1, objectFit: 'contain' }}
+              />
+            </Box>
+          )}
+        </Stack>
+
+        <Stack spacing={2.5} sx={{ p: 2.5, pt: 1 }}>
           {sections.welcome && (
-            <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: alpha(theme.palette.primary.main, 0.05) }}>
-              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.75 }}>
+            <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: alpha(primary, 0.05) }}>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.75, color: primary }}>
                 Welcome from the manager
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic', lineHeight: 1.7 }}>
                 {form.welcome?.text ? `“${form.welcome.text}”` : 'No welcome text yet.'}
               </Typography>
               {form.welcome?.signedBy && (
-                <Typography variant="caption" sx={{ color: 'primary.dark', fontWeight: 700, mt: 1, display: 'block' }}>
+                <Typography variant="caption" sx={{ color: primary, fontWeight: 700, mt: 1, display: 'block' }}>
                   — {form.welcome.signedBy}
                 </Typography>
               )}
@@ -93,7 +145,7 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
 
           {sections.highlights && (
             <Box>
-              <SectionLabel>Highlights</SectionLabel>
+              <SectionLabel color={accent}>Highlights</SectionLabel>
               <Grid container spacing={1.25}>
                 {(form.highlights || []).map((item) => (
                   <Grid xs={12} sm={6} key={item.postId || item.title}>
@@ -125,7 +177,7 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
 
           {sections.comingUp && (
             <Box>
-              <SectionLabel>Coming up</SectionLabel>
+              <SectionLabel color={accent}>Coming up</SectionLabel>
               <Stack spacing={1}>
                 {(form.comingUp || []).map((event, index) => {
                   const date = dayjs(event.date);
@@ -137,13 +189,13 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
                           textAlign: 'center',
                           py: 0.5,
                           borderRadius: 1,
-                          bgcolor: alpha(theme.palette.primary.main, 0.08),
+                          bgcolor: alpha(accent, 0.12),
                         }}
                       >
-                        <Typography variant="subtitle2" fontWeight={800} sx={{ lineHeight: 1.1 }}>
+                        <Typography variant="subtitle2" fontWeight={800} sx={{ lineHeight: 1.1, color: primary }}>
                           {date.isValid() ? date.format('DD') : '—'}
                         </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: accent }}>
                           {date.isValid() ? date.format('MMM').toUpperCase() : ''}
                         </Typography>
                       </Box>
@@ -167,7 +219,7 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
 
           {sections.notices && (
             <Box>
-              <SectionLabel>Notices</SectionLabel>
+              <SectionLabel color={accent}>Notices</SectionLabel>
               <Stack spacing={1.25}>
                 {(form.notices || []).map((notice, index) => (
                   <Box key={`${notice.title}-${index}`}>
@@ -185,7 +237,7 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
 
           {sections.newResidents && (
             <Box>
-              <SectionLabel>New residents</SectionLabel>
+              <SectionLabel color={accent}>New residents</SectionLabel>
               <Stack spacing={0.5}>
                 {(form.newResidents || []).map((resident) => (
                   <Typography key={resident.residentId} variant="body2">
@@ -199,7 +251,7 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
 
           {sections.gallery && (
             <Box>
-              <SectionLabel>Photo gallery</SectionLabel>
+              <SectionLabel color={accent}>Photo gallery</SectionLabel>
               <Grid container spacing={1}>
                 {(form.gallery || []).map((photo) => (
                   <Grid xs={4} key={photo.mediaId}>
@@ -225,9 +277,57 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
             </Box>
           )}
 
-          <Box sx={{ pt: 1, borderTop: (t) => `1px solid ${t.palette.divider}` }}>
+          {sections.values && (
+            <Box>
+              <SectionLabel color={accent}>{heading}</SectionLabel>
+              {values.length ? (
+                <Grid container spacing={1.5}>
+                  {values.map((value, index) => (
+                    <Grid key={`${value.title}-${index}`} xs={6} sm={values.length >= 4 ? 3 : 12 / values.length}>
+                      <Stack alignItems="center" spacing={0.75} sx={{ textAlign: 'center' }}>
+                        <Box
+                          sx={{
+                            p: 0.5,
+                            width: 44,
+                            height: 44,
+                            display: 'flex',
+                            borderRadius: 1.25,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            bgcolor: alpha(primary, 0.06),
+                          }}
+                        >
+                          {value.icon && (
+                            <Box
+                              component="img"
+                              src={value.icon}
+                              alt={value.title}
+                              sx={{ maxWidth: 1, maxHeight: 1, objectFit: 'contain' }}
+                            />
+                          )}
+                        </Box>
+                        <Typography
+                          variant="subtitle2"
+                          fontWeight={700}
+                          sx={{ fontSize: '0.8rem', lineHeight: 1.3, color: primary, wordBreak: 'break-word' }}
+                        >
+                          {value.title}
+                        </Typography>
+                      </Stack>
+                    </Grid>
+                  ))}
+                </Grid>
+              ) : (
+                <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+                  No core values set for this site.
+                </Typography>
+              )}
+            </Box>
+          )}
+
+          <Box sx={{ pt: 1.25, borderTop: `2px solid ${accent}` }}>
             {homeName && (
-              <Typography variant="subtitle2" fontWeight={700} sx={{ fontSize: '0.8rem' }}>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ fontSize: '0.8rem', color: primary }}>
                 {homeName}
               </Typography>
             )}
@@ -248,11 +348,22 @@ export function NewsletterPreviewPaper({ form, periodLabel = '' }) {
 
 SectionLabel.propTypes = {
   children: PropTypes.node,
+  color: PropTypes.string,
 };
 
 NewsletterPreviewPaper.propTypes = {
   form: PropTypes.object.isRequired,
   periodLabel: PropTypes.string,
+  brand: PropTypes.shape({
+    logo: PropTypes.string,
+    heading: PropTypes.string,
+    items: PropTypes.arrayOf(PropTypes.shape({ title: PropTypes.string, icon: PropTypes.string })),
+    colors: PropTypes.shape({
+      primary: PropTypes.string,
+      accent: PropTypes.string,
+      headerText: PropTypes.string,
+    }),
+  }),
 };
 
 export default NewsletterPreviewPaper;
