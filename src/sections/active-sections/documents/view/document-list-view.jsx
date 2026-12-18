@@ -256,6 +256,24 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
     };
   });
 
+  // /app/documents (staff) only supports page & limit, so staff search and scope are
+  // applied here, on the documents already loaded.
+  const staffKeyword = isStaff ? keyword.trim().toLowerCase() : '';
+  const staffScope = isStaff ? queryScope : undefined;
+  const staffFilterActive = Boolean(staffKeyword || staffScope);
+  const visibleRows = staffFilterActive
+    ? tableData.filter((row) => {
+        const matchesKeyword = !staffKeyword || String(row.name || '').toLowerCase().includes(staffKeyword);
+        const matchesScope =
+          !staffScope ||
+          String(typeof row.scopeType === 'string' ? row.scopeType : '').toLowerCase() === staffScope ||
+          String(row.scopeLabel || '').toLowerCase() ===
+            (SCOPE_OPTIONS.find((option) => option.value === staffScope)?.label || '').toLowerCase();
+        return matchesKeyword && matchesScope;
+      })
+    : tableData;
+  const visibleCount = staffFilterActive ? visibleRows.length : totalCount;
+
   const getCategoryCount = useCallback(
     (category) => {
       const counts = documentsData?.meta?.categoryCounts || {};
@@ -425,15 +443,12 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
           getCount={getCategoryCount}
         />
 
-        {/* /app/documents only supports page & limit — hide search/scope for staff */}
-        {!isStaff && (
-          <FlexibleTableToolbar
-            filterFields={toolbarFilterFields}
-            filterValues={filters.state}
-            onFilterChange={handleFilterChange}
-            onSearchChange={handleSearchChange}
-          />
-        )}
+        <FlexibleTableToolbar
+          filterFields={toolbarFilterFields}
+          filterValues={filters.state}
+          onFilterChange={handleFilterChange}
+          onSearchChange={handleSearchChange}
+        />
 
         <Box sx={{ position: 'relative', width: 1, minWidth: 0 }}>
           <Scrollbar sx={{ width: 1 }}>
@@ -456,7 +471,7 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
                   ))
                 ) : (
                   <>
-                    {tableData.map((row, index) => (
+                    {visibleRows.map((row, index) => (
                       <DocumentTableRow
                         key={row.id || row._id}
                         row={row}
@@ -470,7 +485,7 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
                       />
                     ))}
 
-                    <TableNoData notFound={!isLoading && !isFetching && tableData.length === 0} />
+                    <TableNoData notFound={!isLoading && !isFetching && visibleRows.length === 0} />
                   </>
                 )}
               </TableBody>
@@ -481,7 +496,7 @@ export function DocumentListView({ ownerDashboard = false, isStaff: isStaffProp 
         <TablePaginationCustom
           page={table.page}
           dense={table.dense}
-          count={totalCount}
+          count={visibleCount}
           rowsPerPage={table.rowsPerPage}
           onPageChange={table.onChangePage}
           onChangeDense={table.onChangeDense}

@@ -44,6 +44,7 @@ import {
 } from 'src/store/Reducer/family-newsletters-api';
 
 import { NewsletterCreateDialog } from '../newsletter-create-dialog';
+import { NewsletterSiteBrandingDialog } from '../newsletter-site-branding-dialog';
 import { NewsletterPdfPreviewDialog } from '../newsletter-pdf-preview-dialog';
 import { NewsletterTableRow } from '../newsletter-table-row';
 import { NEWSLETTER_STATUS_OPTIONS, canDeleteNewsletter, getNewsletterId } from '../utils';
@@ -59,6 +60,9 @@ const TABLE_HEAD = [
   { id: 'status', label: 'Status', align: 'center', width: '12%', minWidth: 120 },
   { id: 'actions', label: 'Actions', align: 'center', width: '16%', minWidth: 140 },
 ];
+
+// Shared by the header actions so "Newsletter branding" and "Create newsletter" match in size.
+const HEADER_BUTTON_SX = { fontWeight: 700, minWidth: 204, height: 40 };
 
 const FILTER_FIELDS = [
   createFilterField.status({
@@ -98,6 +102,7 @@ export function NewslettersView() {
   const trimmedKeyword = useDebounce(filters.state.name, 400).trim();
 
   const createDialog = useBoolean();
+  const brandingDialog = useBoolean();
   const previewDialog = useBoolean();
   const deleteDialog = useBoolean();
   const [previewPdfUrl, setPreviewPdfUrl] = useState('');
@@ -264,12 +269,22 @@ export function NewslettersView() {
                 />
               )}
               <Button
+                variant="outlined"
+                color="inherit"
+                onClick={brandingDialog.onTrue}
+                disabled={!organizationId}
+                startIcon={<Iconify icon="solar:palette-bold" />}
+                sx={HEADER_BUTTON_SX}
+              >
+                Newsletter branding
+              </Button>
+              <Button
                 variant="contained"
                 color="primary"
                 onClick={createDialog.onTrue}
                 disabled={!organizationId}
                 startIcon={<Iconify icon="solar:add-circle-bold" />}
-                sx={{ fontWeight: 700 }}
+                sx={HEADER_BUTTON_SX}
               >
                 Create newsletter
               </Button>
@@ -362,6 +377,15 @@ export function NewslettersView() {
             router.push(familyPaths.newsletterEdit(newsletterId));
           }
         }}
+      />
+
+      <NewsletterSiteBrandingDialog
+        open={brandingDialog.value}
+        onClose={brandingDialog.onFalse}
+        organizationId={organizationId}
+        isOwner={isOwner}
+        defaultBranchId={branchId}
+        defaultBranchName={selectedBranchName}
       />
 
       <NewsletterPdfPreviewDialog

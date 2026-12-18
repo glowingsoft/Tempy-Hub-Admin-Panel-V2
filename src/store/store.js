@@ -32,6 +32,7 @@ import { familyMembersApi } from './Reducer/family-members-api';
 import { familyPostsApi } from './Reducer/family-posts-api';
 import { familyGazettesApi } from './Reducer/family-gazettes-api';
 import { familyNewslettersApi } from './Reducer/family-newsletters-api';
+import { familyBrandApi } from './Reducer/family-brand-api';
 import { familyOverviewApi } from './Reducer/family-overview-api';
 import { documentsApi } from './Reducer/documents-api';
 import { documentCategoriesApi } from './Reducer/document-categories-api';
@@ -117,6 +118,7 @@ const apiSlices = [
   familyPostsApi,
   familyGazettesApi,
   familyNewslettersApi,
+  familyBrandApi,
   familyOverviewApi,
   documentsApi,
   documentCategoriesApi,
@@ -184,6 +186,7 @@ export const store = configureStore({
     [familyPostsApi.reducerPath]: familyPostsApi.reducer,
     [familyGazettesApi.reducerPath]: familyGazettesApi.reducer,
     [familyNewslettersApi.reducerPath]: familyNewslettersApi.reducer,
+    [familyBrandApi.reducerPath]: familyBrandApi.reducer,
     [familyOverviewApi.reducerPath]: familyOverviewApi.reducer,
     [documentsApi.reducerPath]: documentsApi.reducer,
     [documentCategoriesApi.reducerPath]: documentCategoriesApi.reducer,
@@ -240,6 +243,7 @@ export const store = configureStore({
       familyPostsApi.middleware,
       familyGazettesApi.middleware,
       familyNewslettersApi.middleware,
+      familyBrandApi.middleware,
       familyOverviewApi.middleware,
       documentsApi.middleware,
       documentCategoriesApi.middleware,
