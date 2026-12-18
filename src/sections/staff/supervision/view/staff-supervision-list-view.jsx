@@ -23,6 +23,9 @@ import { Iconify } from 'src/components/iconify';
 import { Label } from 'src/components/label';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useBoolean } from 'src/hooks/use-boolean';
+import { useDebounce } from 'src/hooks/use-debounce';
+import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar';
+import { createFilterField } from 'src/components/generic-table/table-filter-fields';
 import { useTable, TableHeadCustom, TableNoData, TablePaginationCustom } from 'src/components/table';
 import { paths } from 'src/routes/paths';
 import { usePathname } from 'src/routes/hooks';
@@ -49,6 +52,8 @@ const TABLE_HEAD = [
     { id: 'status', label: 'Status', width: 130, align: 'center' },
 ];
 
+const SEARCH_FIELD = createFilterField.search({ placeholder: 'Search sessions...' });
+
 const STATUS_META = {
     current: { label: 'Current', color: 'success' },
     dueSoon: { label: 'Due soon', color: 'warning' },
@@ -66,6 +71,8 @@ export function StaffSupervisionListView({ heading, dashboardHref, type: explici
     const pathname = usePathname();
     const table = useTable();
     const currentMonth = dayjs();
+    const [search, setSearch] = useState('');
+    const keyword = useDebounce(search, 400);
 
     const viewType = useMemo(() => {
         if (explicitType) return explicitType;
@@ -78,14 +85,23 @@ export function StaffSupervisionListView({ heading, dashboardHref, type: explici
     const appraisalStatus = getStaffSupervisionStatus(staffSupervisionSummary.appraisal.nextDueAt, currentMonth);
 
     const filteredSessions = useMemo(() => {
-        if (viewType === 'supervision') {
-            return staffSupervisionSessions.filter((s) => s.type === 'supervision');
-        }
-        if (viewType === 'appraisal') {
-            return staffSupervisionSessions.filter((s) => s.type === 'appraisal');
-        }
-        return staffSupervisionSessions;
-    }, [viewType]);
+        const query = keyword.trim().toLowerCase();
+        return staffSupervisionSessions.filter((s) => {
+            if (viewType !== 'all' && s.type !== viewType) return false;
+            if (!query) return true;
+            return [s.type, s.conductedBy, STATUS_META[s.status]?.label || s.status, fDate(s.sessionDate)]
+                .some((value) => String(value || '').toLowerCase().includes(query));
+        });
+    }, [keyword, viewType]);
+
+    const handleSearchChange = (eventOrValue) => {
+        const text =
+            eventOrValue && typeof eventOrValue === 'object' && 'target' in eventOrValue
+                ? eventOrValue.target.value
+                : String(eventOrValue || '');
+        setSearch(text);
+        table.onResetPage();
+    };
 
     const paginatedSessions = useMemo(() => {
         const start = table.page * table.rowsPerPage;
@@ -194,6 +210,12 @@ export function StaffSupervisionListView({ heading, dashboardHref, type: explici
 
             <Typography variant="h6" sx={{ mb: 1.5 }}>History</Typography>
             <Card>
+                <FlexibleTableToolbar
+                    filterFields={[SEARCH_FIELD]}
+                    filterValues={{ search }}
+                    onFilterChange={() => {}}
+                    onSearchChange={handleSearchChange}
+                />
                 <TableContainer>
                     <Scrollbar>
                         <Table size={table.dense ? 'small' : 'medium'}>
