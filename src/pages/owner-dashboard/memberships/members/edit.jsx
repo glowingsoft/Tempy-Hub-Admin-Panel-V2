@@ -1,0 +1,69 @@
+import { Helmet } from 'react-helmet-async';
+
+import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
+
+import { useParams } from 'src/routes/hooks';
+
+import { CONFIG } from 'src/config-global';
+
+import { LoadingScreen } from 'src/components/loading-screen';
+import { EmptyContent } from 'src/components/empty-content';
+
+import { RoleBasedGuard } from 'src/auth/guard';
+import { MemberEditView } from 'src/sections/member/view';
+import { canEditMember } from 'src/sections/member/utils';
+import { useGetMemberQuery } from 'src/store/Reducer/members-api';
+import { useCurrentOrganization } from 'src/hooks/use-current-organization';
+
+// ----------------------------------------------------------------------
+
+const metadata = { title: `Edit membership | Owner Dashboard - ${CONFIG.site.name}` };
+
+export default function Page() {
+  const { id = '' } = useParams();
+  const { organizationId } = useCurrentOrganization();
+
+  const {
+    data: currentMember,
+    isLoading,
+    isError,
+    error,
+  } = useGetMemberQuery(
+    { membershipId: id, organizationId },
+    { skip: !id || !organizationId }
+  );
+
+  if (isLoading) {
+    return <LoadingScreen sx={{ py: 10 }} />;
+  }
+
+  if (isError) {
+    const errorMessage =
+      error?.data?.message || error?.data?.error || error?.error || 'Unable to load member details.';
+
+    return (
+      <Box sx={{ px: { xs: 2, md: 6 }, pb: 5, pt: 3 }}>
+        <Alert severity="error">{errorMessage}</Alert>
+      </Box>
+    );
+  }
+
+  if (!currentMember) {
+    return <EmptyContent filled title="Member not found" sx={{ py: 10 }} />;
+  }
+
+  if (!canEditMember(currentMember)) {
+    return <RoleBasedGuard hasContent currentRole="none" acceptRoles={[]} />;
+  }
+
+  return (
+    <>
+      <Helmet>
+        <title> {metadata.title}</title>
+      </Helmet>
+
+      <MemberEditView member={currentMember} />
+    </>
+  );
+}
