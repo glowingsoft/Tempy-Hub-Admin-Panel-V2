@@ -82,13 +82,11 @@ storybook-static/
 .yarn/install-state.gz
 .pnp.*
 
-# Package manager lock files (choose one based on your team's preference)
 # Uncomment the ones you DON'T use:
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
 
-# Product / Figma notes live in Tempy-Hub-Backend/docs (not here)
 
 # Miscellaneous
 *.swp
@@ -133,4 +131,5 @@ SKILL.md
 skill.md
 security-reviewer.md
 security-reviewer/
-config.bat
+.env
+.env.local
