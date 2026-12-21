@@ -7,7 +7,6 @@ import Card from '@mui/material/Card';
 import Table from '@mui/material/Table';
 import Button from '@mui/material/Button';
 import TableBody from '@mui/material/TableBody';
-import Grid from '@mui/material/Unstable_Grid2';
 
 import { CONFIG } from 'src/config-global';
 import { useDebounce } from 'src/hooks/use-debounce';
@@ -28,12 +27,12 @@ import {
 } from 'src/components/table';
 import { FlexibleTableToolbar } from 'src/components/generic-table/table-toolbar';
 import { StatusTabsFilterWrapper } from 'src/components/generic-table/tabs-filter-wrapper';
-import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
 import { useGetFamilyRelationshipsQuery } from 'src/store/Reducer/family-invitations-api';
 import { useGetFamilyGroupsQuery } from 'src/store/Reducer/family-groups-api';
 
-import { FAMILY_GROUP_FILTER_FIELDS, FAMILY_GROUP_TABLE_HEAD, widgetIcon } from './constants';
+import { FAMILY_GROUP_FILTER_FIELDS, FAMILY_GROUP_TABLE_HEAD } from './constants';
 import { toResidentOption } from './mocks/data';
+import { FamilyGroupSummaryCards } from './family-group-summary-cards';
 import { FamilyGroupTableRow } from './family-group-table-row';
 
 // ----------------------------------------------------------------------
@@ -70,6 +69,13 @@ export function FamilyGroupList({ onView, onInvite }) {
   const statusCounts = data?.meta?.counts ?? {};
   const totalRecords = data?.meta?.totalRecords ?? groups.length;
   const loading = isLoading || isFetching;
+
+  const summaryCards = [
+    { title: 'Total groups', total: statusCounts.total ?? totalRecords, color: 'primary', icon: 'ic-users' },
+    { title: 'Active', total: statusCounts.active ?? 0, color: 'success', icon: 'ic-user' },
+    { title: 'Invite pending', total: statusCounts.invitePending ?? 0, color: 'warning', icon: 'ic-mail' },
+    { title: 'No family', total: statusCounts.noFamily ?? 0, color: 'error', icon: 'ic-disabled' },
+  ];
 
   const statusFilterField = useMemo(
     () => FAMILY_GROUP_FILTER_FIELDS.find((field) => field.type === 'status'),
@@ -128,40 +134,7 @@ export function FamilyGroupList({ onView, onInvite }) {
           sx={{ mb: { xs: 3, md: 5 } }}
         />
 
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid xs={12} sm={6} md={3}>
-            <CourseWidgetSummary
-              title="Total groups"
-              total={loading ? '—' : statusCounts.total ?? totalRecords}
-              color="primary"
-              icon={widgetIcon('ic-users')}
-            />
-          </Grid>
-          <Grid xs={12} sm={6} md={3}>
-            <CourseWidgetSummary
-              title="Active"
-              total={loading ? '—' : statusCounts.active ?? 0}
-              color="success"
-              icon={widgetIcon('ic-user')}
-            />
-          </Grid>
-          <Grid xs={12} sm={6} md={3}>
-            <CourseWidgetSummary
-              title="Invite pending"
-              total={loading ? '—' : statusCounts.invitePending ?? 0}
-              color="warning"
-              icon={widgetIcon('ic-mail')}
-            />
-          </Grid>
-          <Grid xs={12} sm={6} md={3}>
-            <CourseWidgetSummary
-              title="No family"
-              total={loading ? '—' : statusCounts.noFamily ?? 0}
-              color="error"
-              icon={widgetIcon('ic-disabled')}
-            />
-          </Grid>
-        </Grid>
+        <FamilyGroupSummaryCards cards={summaryCards} loading={loading} sx={{ mb: 4 }} />
 
         <Card>
           <StatusTabsFilterWrapper
