@@ -133,3 +133,8 @@ SKILL.md
 skill.md
 security-reviewer.md
 security-reviewer/
+
+# Environment files (never commit)
+.env
+.env.local
+.env*.local
