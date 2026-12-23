@@ -11,7 +11,9 @@ import Typography from '@mui/material/Typography';
 
 import { useCanManage } from 'src/auth/hooks';
 import { ModuleSlug } from 'src/auth/permissions';
-import { useParams } from 'src/routes/hooks';
+import LoadingButton from '@mui/lab/LoadingButton';
+
+import { useParams, useRouter, useSearchParams } from 'src/routes/hooks';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -24,6 +26,7 @@ import { useBoolean } from 'src/hooks/use-boolean';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { getOwnerOrganizationId } from 'src/sections/branch/utils';
 import { useGetPeepFloorSummaryQuery } from 'src/store/Reducer/peep-floor-plan-api';
+import { getZipActionState, usePeepZipExport } from 'src/sections/floor-plans/peep-export-dialog';
 import { mockBranches } from 'src/sections/branch/mocks/data';
 import { PEEP_RECORDS } from 'src/sections/peep-records/mocks/data';
 import { createMockFloor, mockFloors, getFloorStatusMeta } from 'src/sections/floor-plans/mocks/data';
@@ -140,6 +143,67 @@ export function OrgRollupSiteDetail({
     [organizationId, currentSiteId, siteManagerSiteAllowed, refetchSummary]
   );
 
+  // --- PEEP ZIP export --------------------------------------------------------
+  // The header button follows this site's `peepExport` from the summary; floor rows follow
+  // their own `peepExport` when the floor list sends one. Tracking and the dialog live in
+  // PeepExportProvider (dashboard layout), so they carry on across pages.
+  // Keys: `site:<branchId>` and `floor:<floorPlanId>`. A notification link (?exportId=…) opens
+  // that export's dialog.
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const notifiedExportId = searchParams.get('exportId');
+  const {
+    startExport,
+    busyKey: exportBusyKey,
+    trackedKey: exportTrackedKey,
+    trackedStatus: exportTrackedStatus,
+    disabledKeys: exportDisabledKeys,
+  } = usePeepZipExport(organizationId, {
+    notifiedExportId,
+    // Drop ?exportId once it is tracked, so a refresh doesn't track it again.
+    onNotifiedTracked: () => router.replace(window.location.pathname),
+  });
+
+  const siteExportKey = `site:${site?._id || currentSiteId}`;
+  // Floor keys are `floor:<floorPlanId>`; the floor table works with plain floor ids.
+  const floorIdOf = (key) => (key?.startsWith('floor:') ? key.slice('floor:'.length) : null);
+  const exportDisabledFloorIds = useMemo(
+    () => new Set([...exportDisabledKeys].map(floorIdOf).filter(Boolean)),
+    [exportDisabledKeys]
+  );
+  const trackedFloorId = floorIdOf(exportTrackedKey);
+
+  const sitePeepExport =
+    summaryData?.peepExport ||
+    summaryData?.site?.peepExport ||
+    summaryData?.sites?.find((s) => (s.branch?._id || s.site?._id || s._id) === currentSiteId)?.peepExport ||
+    null;
+
+  const handleExport = useCallback(
+    (floor) => {
+      const floorPlanId = floor ? floor.id || floor._id : undefined;
+      startExport({
+        key: floorPlanId ? `floor:${floorPlanId}` : siteExportKey,
+        branchId: site?._id || currentSiteId,
+        floorPlanId,
+        title: floor ? `${site?.name || 'Site'}: ${floor.name} ZIP` : `${site?.name || 'Site'}: site ZIP`,
+        // A floor uses its own `peepExport` when the floor list sends one.
+        peepExport: floor ? floor.peepExport || null : sitePeepExport,
+      });
+    },
+    [currentSiteId, site, siteExportKey, sitePeepExport, startExport]
+  );
+
+  // The site ZIP state: the tracked site export's first, else the list's. The header button
+  // shows it, and so do floor rows that have no state of their own.
+  const siteZipStatus = (exportTrackedKey === siteExportKey && exportTrackedStatus) || sitePeepExport?.status || null;
+  const siteZip = getZipActionState({
+    status: siteZipStatus,
+    hasData: (levels?.total ?? 0) > 0,
+    blocked: exportDisabledKeys.has(siteExportKey),
+    busy: exportBusyKey === siteExportKey,
+  });
+
   if (!siteManagerSiteAllowed) {
     return (
       <DashboardContent>
@@ -225,16 +289,32 @@ export function OrgRollupSiteDetail({
           { name: site.name },
         ]}
         action={
-          canManagePeep && (
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={createOpen.onTrue}
-              startIcon={<Iconify icon="mingcute:add-line" />}
+          <Stack direction="row" spacing={1.5}>
+            <LoadingButton
+              variant="outlined"
+              color={siteZip.color || 'primary'}
+              loading={siteZip.loading}
+              loadingPosition="start"
+              disabled={siteZip.disabled}
+              onClick={() => handleExport()}
+              // Preparing: the hourglass flips. Ready: the green download icon.
+              startIcon={<Iconify icon={siteZip.icon} />}
+              sx={siteZip.sx}
+              title={siteZip.tooltip}
             >
-              Add Floor
-            </Button>
-          )
+              {siteZip.label}
+            </LoadingButton>
+            {canManagePeep && (
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={createOpen.onTrue}
+                startIcon={<Iconify icon="mingcute:add-line" />}
+              >
+                Add Floor
+              </Button>
+            )}
+          </Stack>
         }
       />
 
@@ -244,8 +324,16 @@ export function OrgRollupSiteDetail({
         branchId={site._id || currentSiteId}
         canManage={canManagePeep}
         reloadKey={reloadKey}
+        onExportFloor={handleExport}
+        exportingFloorId={floorIdOf(exportBusyKey)}
+        exportDisabledFloorIds={exportDisabledFloorIds}
+        siteZipStatus={siteZipStatus}
+        trackedExport={
+          trackedFloorId ? { floorPlanId: trackedFloorId, status: exportTrackedStatus } : null
+        }
         sx={{ mb: 3 }}
       />
+
 
       <Card>
         <Box sx={{ p: 3 }}>

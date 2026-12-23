@@ -12,14 +12,34 @@ import { GenericTableRowActions } from 'src/components/generic-table/table-row-a
 import { Label } from 'src/components/label';
 
 import { getFloorStatusMeta } from './mocks/data';
+import { getZipActionState } from './peep-export-dialog';
 
 // ----------------------------------------------------------------------
 
-export function FloorPlanTableRow({ row, serialNumber, onUpload, ownerDashboard = true, clickable = false }) {
+export function FloorPlanTableRow({
+  row,
+  serialNumber,
+  onUpload,
+  onExportZip,
+  exportingZip = false,
+  zipBlocked = false,
+  zipStatus = null,
+  siteZipStatus = null,
+  ownerDashboard = true,
+  clickable = false,
+}) {
   const router = useRouter();
   const base = ownerDashboard ? paths.owner : paths.siteManager;
   const statusMeta = getFloorStatusMeta(row.status);
   const isUploaded = row.status === 'uploaded';
+  // Same flow as the site rows: this floor's tracked export first, then its own `peepExport`
+  // (when the backend sends it), else the site ZIP's state (e.g. the green icon when it's ready).
+  const zip = getZipActionState({
+    status: zipStatus || row.peepExport?.status || siteZipStatus,
+    blocked: zipBlocked,
+    busy: exportingZip,
+    target: 'floor',
+  });
 
   const openFloorPlan = () => {
     const floorPlanId = row.id || row._id;
@@ -37,6 +57,17 @@ export function FloorPlanTableRow({ row, serialNumber, onUpload, ownerDashboard 
       tooltip: 'Open plan',
       hidden: !isUploaded,
       onClick: openFloorPlan,
+    },
+    {
+      key: 'download-zip',
+      icon: zip.icon,
+      color: zip.color,
+      sx: zip.sx,
+      tooltip: zip.tooltip,
+      hidden: !onExportZip,
+      loading: zip.loading,
+      disabled: zip.disabled,
+      onClick: () => onExportZip?.(row),
     },
     {
       key: 'upload',

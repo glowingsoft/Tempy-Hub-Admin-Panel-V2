@@ -13,7 +13,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
-import { useRouter } from 'src/routes/hooks';
+import { useRouter, useSearchParams } from 'src/routes/hooks';
 
 import { useDebounce } from 'src/hooks/use-debounce';
 import { useSetState } from 'src/hooks/use-set-state';
@@ -34,6 +34,7 @@ import { getOwnerOrganizationId } from 'src/sections/branch/utils';
 import { ALL_BRANCHES_VALUE } from 'src/sections/branch/owner-branch-select';
 import { PEEP_RECORDS } from 'src/sections/peep-records/mocks/data';
 import { mockFloors } from 'src/sections/floor-plans/mocks/data';
+import { usePeepZipExport } from 'src/sections/floor-plans/peep-export-dialog';
 import { DataUsageSummaryCard } from 'src/sections/data-usage/data-usage-summary-card';
 import { useGetBranchesQuery } from 'src/store/Reducer/branches-api';
 import { useGetPeepFloorSummaryQuery } from 'src/store/Reducer/peep-floor-plan-api';
@@ -58,7 +59,7 @@ const TABLE_HEAD = [
     { id: 'medium', label: 'Medium', width: 120, align: 'center' },
     { id: 'high', label: 'High', width: 120, align: 'center' },
     { id: 'floors', label: 'Floor Plans', width: 120, align: 'center' },
-    { id: 'actions', label: 'Actions', width: 80, align: 'center' },
+    { id: 'actions', label: 'Actions', width: 110, align: 'center' },
 ];
 
 // Only search is client-side here — the table already scales to many sites
@@ -85,6 +86,37 @@ export function OrgRollupView({ ownerDashboard = true }) {
     const assignedBranchId = assignedBranch?.id;
 
     const base = ownerDashboard ? paths.owner : paths.siteManager;
+
+    // --- PEEP site ZIP export ----------------------------------------------------
+    // Each row's icon shows its ZIP state (the tracked export first, else the list's
+    // `peepExport`). Tracking and the dialog live in PeepExportProvider (dashboard layout), so
+    // they carry on across pages. A notification link (?exportId=…) opens that export's dialog.
+    const searchParams = useSearchParams();
+    const notifiedExportId = searchParams.get('exportId');
+    const {
+        startExport,
+        busyKey: exportBusyKey,
+        trackedKey: exportTrackedKey,
+        trackedStatus: exportTrackedStatus,
+        disabledKeys: exportDisabledKeys,
+    } = usePeepZipExport(activeOrgId, {
+        notifiedExportId,
+        // Drop ?exportId once it is tracked, so a refresh doesn't track it again.
+        onNotifiedTracked: () => router.replace(window.location.pathname),
+    });
+
+    const handleExportSite = useCallback(
+        ({ site, peepExport }) => {
+            if (!site?._id) return;
+            startExport({
+                key: `site:${site._id}`,
+                branchId: site._id,
+                title: `${site.name || 'Site'}: site ZIP`,
+                peepExport,
+            });
+        },
+        [startExport]
+    );
 
     const [selectedBranch, setSelectedBranch] = useState({
         value: ALL_BRANCHES_VALUE,
@@ -194,6 +226,7 @@ export function OrgRollupView({ ownerDashboard = true }) {
                         total: item.floors?.total ?? 0,
                         uploaded: item.floors?.uploaded ?? 0,
                     },
+                    peepExport: item.peepExport || null,
                 };
             });
         }
@@ -221,6 +254,7 @@ export function OrgRollupView({ ownerDashboard = true }) {
                         total: summaryData.floors?.total ?? 0,
                         uploaded: summaryData.floors?.uploaded ?? 0,
                     },
+                    peepExport: summaryData.peepExport || summaryData.site?.peepExport || null,
                 },
             ];
         }
@@ -575,6 +609,12 @@ export function OrgRollupView({ ownerDashboard = true }) {
                                                 row={row}
                                                 serialNumber={table.page * table.rowsPerPage + index + 1}
                                                 onSelect={() => router.push(base.peepAndFloorPlans.site(row.site._id))}
+                                                onExportZip={handleExportSite}
+                                                exportingZip={exportBusyKey === `site:${row.site._id}`}
+                                                zipBlocked={exportDisabledKeys.has(`site:${row.site._id}`)}
+                                                zipStatus={
+                                                    exportTrackedKey === `site:${row.site._id}` ? exportTrackedStatus : null
+                                                }
                                             />
                                         ))}
 
@@ -603,6 +643,7 @@ export function OrgRollupView({ ownerDashboard = true }) {
                     onRowsPerPageChange={table.onChangeRowsPerPage}
                 />
             </Card>
+
         </DashboardContent>
     );
 }

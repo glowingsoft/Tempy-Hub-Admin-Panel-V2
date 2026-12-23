@@ -36,6 +36,11 @@ import {
   createMockStaffProfile,
   updateMockStaffProfile,
 } from './mocks/data';
+import { useUploadImageMutation } from 'src/store/Reducer/upload-api';
+import { uploadPersonImage } from 'src/sections/user/person-image';
+import { PersonPhotoField } from 'src/sections/user/person-photo-field';
+
+import { getStaffPhoto } from './staff-profile-table-row';
 import { PhoneCheckInField } from './phone-check-in-field';
 
 // ----------------------------------------------------------------------
@@ -137,6 +142,8 @@ export const createStaffProfileSchema = ({ isLineManager: isLineManagerStaff = f
       supervisionIntervalMonths: zod.union([zod.number(), zod.string(), zod.null()]).optional(),
       appraisalIntervalMonths: zod.union([zod.number(), zod.string(), zod.null()]).optional(),
       allowDeviceCheckIn: zod.boolean(),
+      // Saved photo URL (string) or a newly picked File.
+      photo: zod.any().optional(),
     })
     .superRefine((data, ctx) => {
       if (!isLineManagerStaff && !data.jobTitleId?.value) {
@@ -268,6 +275,8 @@ export function StaffProfileNewEditForm({
       supervisionIntervalMonths: currentStaffProfile?.supervisionIntervalMonths ?? '',
       appraisalIntervalMonths: currentStaffProfile?.appraisalIntervalMonths ?? '',
       allowDeviceCheckIn: currentStaffProfile?.allowDeviceCheckIn === true,
+      // The photo shown for this staff member (same order as the table and detail page).
+      photo: getStaffPhoto(currentStaffProfile),
     }),
     [currentStaffProfile, organizationId]
   );
@@ -296,6 +305,7 @@ export function StaffProfileNewEditForm({
 
   const [createStaffProfile, { isLoading: isCreating }] = useCreateStaffProfileMutation();
   const [updateStaffProfile, { isLoading: isUpdating }] = useUpdateStaffProfileMutation();
+  const [uploadImage, { isLoading: isUploadingPhoto }] = useUploadImageMutation();
   const lookupQueryArgs = useMemo(() => ({ organizationId: activeOrgId }), [activeOrgId]);
   const watchedUser = watch('userId');
   const watchedBranch = watch('branchId');
@@ -505,10 +515,14 @@ export function StaffProfileNewEditForm({
       const targetOrgId = organizationId || data.organizationId || activeOrgId;
 
       if (isEdit) {
+        // A newly picked photo is uploaded first (POST /upload/s3); only its S3 key is sent as
+        // photoUrl. No new photo → photoUrl is not sent, so the saved photo is kept.
+        const photoKey = await uploadPersonImage(data.photo, uploadImage);
         await updateStaffProfile({
           staffProfileId,
           organizationId: targetOrgId,
           ...payload,
+          ...(photoKey && { photoUrl: photoKey }),
         }).unwrap();
       } else {
         const res = await createStaffProfile({
@@ -541,6 +555,12 @@ export function StaffProfileNewEditForm({
       display="grid"
       gridTemplateColumns={{ xs: 'repeat(1, 1fr)', sm: 'repeat(2, 1fr)' }}
     >
+            {isEdit && (
+              <Box sx={{ gridColumn: '1 / -1' }}>
+                <PersonPhotoField name="photo" />
+              </Box>
+            )}
+
             {!organizationId && !isEdit && (
               <Field.Select name="organizationId" label="Organization">
                 {mockOrganizations.map((org) => (
@@ -730,7 +750,7 @@ export function StaffProfileNewEditForm({
             type="submit"
             variant="contained"
             color="primary"
-            loading={isSubmitting || isUpdating || isCreating}
+            loading={isSubmitting || isUpdating || isCreating || isUploadingPhoto}
           >
             {isEdit ? 'Save changes' : 'Create staff profile'}
           </LoadingButton>

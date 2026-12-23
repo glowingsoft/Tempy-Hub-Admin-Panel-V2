@@ -9,8 +9,12 @@ import App from './app';
 import { CONFIG } from './config-global';
 
 import { store } from './store/store';
+import { captureNotificationLaunch } from './lib/notification-launch';
 
 // ----------------------------------------------------------------------
+
+// Opened by clicking a push notification: keep its target before the router redirects.
+captureNotificationLaunch();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 

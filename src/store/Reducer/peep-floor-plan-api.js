@@ -7,7 +7,7 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 export const peepFloorPlanApi = createApi({
   reducerPath: 'peepFloorPlanApi',
   baseQuery: createCustomFetchBaseQuery(),
-  tagTypes: ['PeepFloorSummary', 'PeepRecords'],
+  tagTypes: ['PeepFloorSummary', 'PeepRecords', 'PeepExport'],
 
   endpoints: (builder) => ({
     getPeepFloorSummary: builder.query({
@@ -42,42 +42,47 @@ export const peepFloorPlanApi = createApi({
       keepUnusedDataFor: 30,
     }),
 
-    // createPeepRecord: builder.mutation({
-    //   query: ({ organizationId, ...body }) => ({
-    //     url: API_ROUTES.ORGANIZATION_PEEP_RECORDS(organizationId),
-    //     method: 'POST',
-    //     headers: organizationId ? { 'x-org-id': organizationId } : undefined,
-    //     body,
-    //   }),
-    //   invalidatesTags: ['PeepRecords', 'PeepFloorSummary'],
-    // }),
+ 
 
-    // getPeepRecordById: builder.query({
-    //   query: ({ peepRecordId, organizationId } = {}) => ({
-    //     url: API_ROUTES.PEEP_RECORD_BY_ID(peepRecordId),
-    //     headers: organizationId ? { 'x-org-id': organizationId } : undefined,
-    //   }),
-    //   transformResponse: (res) => res?.data ?? res,
-    //   providesTags: (result, error, { peepRecordId }) => [{ type: 'PeepRecords', id: peepRecordId }],
-    //   keepUnusedDataFor: 30,
-    // }),
+    startPeepExport: builder.mutation({
+      query: ({ organizationId, branchId, floorPlanId }) => ({
+        url: API_ROUTES.ORGANIZATION_PEEP_EXPORTS(organizationId),
+        method: 'POST',
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+        body: { branchId, ...(floorPlanId ? { floorPlanId } : {}) },
+      }),
+      transformResponse: (res) => res?.data ?? res,
+      extraOptions: { disableToast: true },
+    }),
 
-    // updatePeepRecord: builder.mutation({
-    //   query: ({ peepRecordId, organizationId, ...body }) => ({
-    //     url: API_ROUTES.PEEP_RECORD_BY_ID(peepRecordId),
-    //     method: 'PATCH',
-    //     headers: organizationId ? { 'x-org-id': organizationId } : undefined,
-    //     body,
-    //   }),
-    //   invalidatesTags: ['PeepRecords', 'PeepFloorSummary'],
-    // }),
+    getPeepExport: builder.query({
+      query: ({ organizationId, exportId }) => ({
+        url: API_ROUTES.PEEP_EXPORT_BY_ID(organizationId, exportId),
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+      }),
+      transformResponse: (res) => res?.data ?? res,
+      providesTags: (result, error, { exportId }) => [{ type: 'PeepExport', id: exportId }],
+      extraOptions: { disableToast: true },
+      keepUnusedDataFor: 0,
+    }),
+
+    getPeepExportFile: builder.query({
+      query: ({ organizationId, exportId }) => ({
+        url: API_ROUTES.PEEP_EXPORT_FILE(organizationId, exportId),
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+      }),
+      transformResponse: (res) => res?.data ?? res,
+      extraOptions: { disableToast: true },
+      keepUnusedDataFor: 0,
+    }),
   }),
 });
 
 export const {
   useGetPeepFloorSummaryQuery,
   useGetPeepRecordsQuery,
-  // useGetPeepRecordByIdQuery,
-  // useCreatePeepRecordMutation,
-  // useUpdatePeepRecordMutation,
+  useStartPeepExportMutation,
+  useGetPeepExportQuery,
+  useLazyGetPeepExportFileQuery,
+  
 } = peepFloorPlanApi;

@@ -1,5 +1,5 @@
 import { m } from 'framer-motion';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import Alert from '@mui/material/Alert';
@@ -20,6 +20,7 @@ import { useRouter } from 'src/routes/hooks';
 import { useBoolean } from 'src/hooks/use-boolean';
 import { paper, varAlpha, stylesMode } from 'src/theme/styles';
 import { selectUser } from 'src/store/slices/userSlice';
+import { enablePushNotifications, getPushStatus } from 'src/lib/firebase-messaging';
 import {
   useGetNotificationsInfiniteQuery,
   useMarkNotificationReadMutation,
@@ -27,11 +28,12 @@ import {
 } from 'src/store/Reducer/notifications-api';
 
 import { Iconify } from 'src/components/iconify';
+import { toast } from 'src/components/snackbar';
 import { varHover } from 'src/components/animate';
 import { Scrollbar } from 'src/components/scrollbar';
 
 import { NotificationItem } from './notification-item';
-import { getNotificationPath } from './get-notification-path';
+import { openNotificationTarget } from './notification-click-handler';
 
 // ----------------------------------------------------------------------
 
@@ -47,6 +49,9 @@ const panelStyles = (theme) => ({
   },
 });
 
+// While push isn't active, the bell checks for new notifications this often (tab focused only).
+const FALLBACK_POLL_MS = 60000;
+
 // ----------------------------------------------------------------------
 
 export function NotificationsDrawer({ sx, ...other }) {
@@ -57,6 +62,10 @@ export function NotificationsDrawer({ sx, ...other }) {
   const signedIn = Boolean(user?.token);
   const scrollRef = useRef(null);
   const loadMoreRef = useRef(null);
+  // 'unconfigured' | 'unsupported' | 'default' | 'denied' | 'granted' (see getPushStatus)
+  const [pushStatus, setPushStatus] = useState(getPushStatus);
+  const [isEnablingPush, setIsEnablingPush] = useState(false);
+  const pushActive = pushStatus === 'granted';
   const {
     data,
     isFetching,
@@ -70,6 +79,9 @@ export function NotificationsDrawer({ sx, ...other }) {
     skip: !signedIn,
     refetchOnFocus: true,
     refetchOnReconnect: true,
+    // Push refreshes the count in real time; without it, check every minute instead.
+    pollingInterval: pushActive ? 0 : FALLBACK_POLL_MS,
+    skipPollingIfUnfocused: true,
   });
   const [markRead, { isLoading: isMarkingRead }] = useMarkNotificationReadMutation();
   const [markAllRead, { isLoading: isMarkingAllRead }] = useMarkAllNotificationsReadMutation();
@@ -113,8 +125,46 @@ export function NotificationsDrawer({ sx, ...other }) {
   }, [isOpen, closeDrawer]);
 
   const handleToggle = () => {
-    if (!isOpen && signedIn) refetch();
+    if (!isOpen && signedIn) {
+      refetch();
+      // The permission may have changed in the browser's site settings.
+      setPushStatus(getPushStatus());
+    }
     drawer.onToggle();
+  };
+
+  const handleEnablePush = async () => {
+    setIsEnablingPush(true);
+    try {
+      const enabled = await enablePushNotifications();
+      setPushStatus(getPushStatus());
+      if (enabled) {
+        // The backend only receives the push token at login.
+        toast.success('Notifications on. Log in again to finish setting up push notifications.');
+      }
+    } finally {
+      setIsEnablingPush(false);
+    }
+  };
+
+  // Shown when push can be turned on.
+  const renderPushBanner = () => {
+    if (pushStatus === 'default') {
+      return (
+        <Alert
+          severity="info"
+          sx={{ mx: 2, mb: 1.5 }}
+          action={
+            <Button color="inherit" size="small" disabled={isEnablingPush} onClick={handleEnablePush}>
+              {isEnablingPush ? <CircularProgress size={16} color="inherit" /> : 'Enable'}
+            </Button>
+          }
+        >
+          Turn on notifications to get updates in real time.
+        </Alert>
+      );
+    }
+    return null;
   };
 
   const handleClickAway = (event) => {
@@ -125,11 +175,8 @@ export function NotificationsDrawer({ sx, ...other }) {
   const handleNotificationClick = (notification) => {
     if (!notification.isRead) markRead(notification._id);
 
-    const path = getNotificationPath(notification, user);
-    if (path) {
-      drawer.onFalse();
-      router.push(path);
-    }
+    // Same as a push click: its page for the user's role, or the PEEP ZIP dialog.
+    if (openNotificationTarget(notification, { user, router })) drawer.onFalse();
   };
 
   const renderHead = (
@@ -268,6 +315,8 @@ export function NotificationsDrawer({ sx, ...other }) {
             }}
           >
             {renderHead}
+
+            {renderPushBanner()}
 
             {renderList()}
           </Drawer>
