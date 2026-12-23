@@ -36,6 +36,10 @@ const getManagerPaths = (root) => ({
   conversation: conversationPath(root.messages),
 });
 
+// PEEP ZIP export ready: objectId is the exportId; the PEEP page reopens its download dialog.
+// (Owner and site manager only: line managers have no PEEP & Floor Plans page.)
+const peepExportPath = (root) => (id) => `${root.peepAndFloorPlans.root}?exportId=${encodeURIComponent(id)}`;
+
 const OWNER_PATHS = {
   ...getManagerPaths(paths.owner),
   leaveRequest: paths.owner.leaveRequests.detail,
@@ -47,6 +51,7 @@ const OWNER_PATHS = {
   kiosk: paths.owner.kioskDetail,
   resident: paths.owner.residents.detail,
   branch: paths.owner.sites.detail,
+  peepExport: peepExportPath(paths.owner),
 };
 
 const SITE_MANAGER_PATHS = {
@@ -59,6 +64,7 @@ const SITE_MANAGER_PATHS = {
   announcement: paths.siteManager.announcements.detail,
   kiosk: paths.siteManager.kioskDetail,
   resident: paths.siteManager.residents.detail,
+  peepExport: peepExportPath(paths.siteManager),
 };
 
 const LINE_MANAGER_PATHS = {
@@ -99,10 +105,19 @@ const PATHS_BY_PERMISSION = {
   5: STAFF_PATHS,
 };
 
+// Notification `type`s whose `objectType` has no page of its own: they open this objectType's page.
+const PATH_BY_TYPE = {
+  // Attendance time changes and roster requests: the role's attendance page.
+  attendanceChangePending: 'attendanceDay',
+  attendanceChangeUpdate: 'attendanceDay',
+  rosterRequestPending: 'attendanceDay',
+};
+
 // Returns null when the user's role has no page for this notification.
 export function getNotificationPath(notification, user) {
-  const { objectType, objectId } = notification ?? {};
-  const target = PATHS_BY_PERMISSION[user?.permission]?.[objectType];
+  const { objectType, objectId, type } = notification ?? {};
+  const rolePaths = PATHS_BY_PERMISSION[user?.permission];
+  const target = rolePaths?.[objectType] ?? rolePaths?.[PATH_BY_TYPE[type]];
 
   if (typeof target === 'function') {
     return objectId ? target(encodeURIComponent(objectId)) : null;

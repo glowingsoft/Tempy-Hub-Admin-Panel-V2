@@ -3,6 +3,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { useRouter } from 'src/routes/hooks';
@@ -64,14 +65,17 @@ export function BranchTableRow({ row, serialNumber, onEmergencyPin, onActivation
     <TableRow hover tabIndex={-1} sx={{ cursor: 'pointer' }} onClick={() => router.push(detailPath)}>
       <TableCell sx={{ width: 56, whiteSpace: 'nowrap' }}>{serialNumber}</TableCell>
 
-      <TableCell>
-        <Stack sx={{ typography: 'body2' }}>
+      <TableCell sx={{ maxWidth: 260 }}>
+        <Stack sx={{ typography: 'body2', minWidth: 0 }}>
           <Link color="inherit" sx={{ cursor: 'pointer', fontWeight: 600, textTransform: 'capitalize' }}>
             {row.name || '—'}
           </Link>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {row.assemblyPoint || '—'}
-          </Typography>
+          {/* Assembly point: one line with "…", the full text in the tooltip. */}
+          <Tooltip title={row.assemblyPoint || ''} placement="bottom-start" arrow>
+            <Typography variant="caption" noWrap sx={{ display: 'block', color: 'text.secondary' }}>
+              {row.assemblyPoint || '—'}
+            </Typography>
+          </Tooltip>
         </Stack>
       </TableCell>
 

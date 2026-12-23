@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import LoadingButton from '@mui/lab/LoadingButton';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -34,7 +35,7 @@ import { ResidentDetailSkeleton } from '../resident-detail-skeleton';
 import { ResidentSecurityDialog } from '../resident-security-dialog';
 import { ResidentRestrictionDialog } from '../resident-restriction-dialog';
 import { ResidentOutDialog, isResidentOut } from '../resident-out-dialog';
-import { formatPeepAnswerText } from '../peep-utils';
+import { formatPeepAnswerText, useResidentPeepPdfDownload } from '../peep-utils';
 import { ResidentPeepHistory } from '../resident-peep-history';
 
 export function ResidentDetailView() {
@@ -67,6 +68,9 @@ export function ResidentDetailView() {
     const resident = localResident || apiResident || mockResident;
 
     const isOut = isResidentOut(resident);
+
+    const { downloadPeepPdf, downloadingId: downloadingPdfId } = useResidentPeepPdfDownload(organizationId);
+    const residentId = resident?._id || id;
 
     // This view is mounted under three different dashboards (site manager,
     // line manager, owner) — resolve the right breadcrumb/back links from the
@@ -111,6 +115,16 @@ export function ResidentDetailView() {
                 ]}
                 action={
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} flexWrap="wrap" useFlexGap>
+                        <LoadingButton
+                            variant="outlined"
+                            color="primary"
+                            loading={downloadingPdfId === residentId}
+                            loadingPosition="start"
+                            startIcon={<Iconify icon="solar:download-minimalistic-bold" />}
+                            onClick={() => downloadPeepPdf({ ...resident, _id: residentId })}
+                        >
+                            Download PEEP PDF
+                        </LoadingButton>
                         <Button
                             variant={resident?.restricted ? 'contained' : 'outlined'}
                             color={resident?.restricted ? 'error' : 'primary'}

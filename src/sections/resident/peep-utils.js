@@ -1,7 +1,57 @@
+import { useCallback, useRef, useState } from 'react';
+
+import { toast } from 'src/components/snackbar';
+import { useLazyGetResidentPeepPdfQuery } from 'src/store/Reducer/residents-api';
 import { humanizeKey } from 'src/utils/change-case';
+import { downloadBlob } from 'src/utils/export-helper';
 import { fDateTime } from 'src/utils/format-time';
 
 import { getPeepLevelMeta } from 'src/sections/peep-records/mocks/data';
+
+// ----------------------------------------------------------------------
+
+const PEEP_PDF_ERRORS = {
+    peep_record_not_found: 'This resident has no PEEP record yet.',
+};
+
+export function useResidentPeepPdfDownload(organizationId) {
+    const [getPeepPdf] = useLazyGetResidentPeepPdfQuery();
+    const [downloadingId, setDownloadingId] = useState(null);
+    const busyRef = useRef(false);
+
+    const downloadPeepPdf = useCallback(
+        async (resident) => {
+            const residentId = resident?._id || resident?.id;
+            if (!residentId || !organizationId || busyRef.current) return;
+
+            busyRef.current = true;
+            setDownloadingId(residentId);
+            try {
+                const result = await getPeepPdf({ organizationId, residentId }).unwrap();
+                if (!(result?.blob instanceof Blob)) {
+                    // The server answered with JSON instead of a file: surface its error code/message.
+                    throw Object.assign(new Error('Unable to download PEEP PDF'), { data: result });
+                }
+
+                const fallbackName = `${String(resident?.name || 'Resident').trim().replace(/\s+/g, '_')}_PEEP.pdf`;
+                downloadBlob(result.blob, result.filename || fallbackName);
+                toast.success(`PEEP PDF downloaded${resident?.name ? ` for ${resident.name}` : ''}`);
+            } catch (error) {
+                // Cancelled in the browser by RTK Query (not a server failure): nothing to report.
+                if (error?.name === 'ConditionError' || error?.name === 'AbortError') return;
+                const data = error?.data || {};
+                const code = data.error || data.code || data.errorCode;
+                toast.error(PEEP_PDF_ERRORS[code] || data.message || error?.message || 'Unable to download PEEP PDF');
+            } finally {
+                busyRef.current = false;
+                setDownloadingId(null);
+            }
+        },
+        [getPeepPdf, organizationId]
+    );
+
+    return { downloadPeepPdf, downloadingId };
+}
 
 // ----------------------------------------------------------------------
 

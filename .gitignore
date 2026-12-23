@@ -13,7 +13,7 @@ out/
 *.local
 
 # Environment variables
-!.env.example
+.env.example
 .env.development.local
 .env.test.local
 .env.production.local
@@ -133,5 +133,8 @@ SKILL.md
 skill.md
 security-reviewer.md
 security-reviewer/
+
+# Environment files (never commit)
 .env
 .env.local
+.env*.local

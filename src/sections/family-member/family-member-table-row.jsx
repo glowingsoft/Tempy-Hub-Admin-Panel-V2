@@ -9,7 +9,8 @@ import { fDate } from 'src/utils/format-time';
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 import { Label } from 'src/components/label';
 
-import { getFamilyMemberId, getFamilyMemberStatusMeta, getRelationshipLabel } from './utils';
+import { getFamilyMemberRowActions } from './family-member-row-actions';
+import { getFamilyMemberStatusMeta, getRelationshipLabel } from './utils';
 
 // ----------------------------------------------------------------------
 
@@ -24,51 +25,16 @@ export function FamilyMemberTableRow({
   showSite = false,
 }) {
   const router = useRouter();
-  const memberId = getFamilyMemberId(row);
   const status = getFamilyMemberStatusMeta(row.status);
-  const isActive = row.status === 'active';
-  const isInactive = row.status === 'inactive';
-  const canToggleAccess = isActive || isInactive;
 
-  const actions = [
-    {
-      key: 'view',
-      icon: 'solar:eye-bold',
-      tooltip: 'View details',
-      onClick: () => router.push(detailPath),
-    },
-    {
-      key: 'edit',
-      icon: 'solar:pen-bold',
-      tooltip: 'Edit relationship',
-      hidden: !memberId,
-      onClick: (event) => {
-        event.stopPropagation();
-        router.push(editPath);
-      },
-    },
-    {
-      key: 'deactivate',
-      icon: isActive ? 'solar:user-block-bold' : 'solar:user-check-bold',
-      tooltip: isActive ? 'Deactivate member' : 'Reactivate member',
-      color: isActive ? 'warning' : 'success',
-      hidden: !canToggleAccess,
-      onClick: (event) => {
-        event.stopPropagation();
-        onDeactivate(row);
-      },
-    },
-    {
-      key: 'delete',
-      icon: 'solar:trash-bin-trash-bold',
-      tooltip: 'Remove member',
-      color: 'error',
-      onClick: (event) => {
-        event.stopPropagation();
-        onDelete(row);
-      },
-    },
-  ];
+  const actions = getFamilyMemberRowActions({
+    row,
+    router,
+    detailPath,
+    editPath,
+    onDeactivate,
+    onDelete,
+  });
 
   return (
     <TableRow hover tabIndex={-1} sx={{ cursor: 'pointer' }} onClick={() => router.push(detailPath)}>

@@ -38,6 +38,7 @@ import { useBoolean } from 'src/hooks/use-boolean';
 import { useGetResidentsQuery, useCreateResidentMutation } from 'src/store/Reducer/residents-api';
 import { RESIDENT_ADMISSION_STATUS_OPTIONS } from '../mocks/data';
 import { ResidentTableRow } from '../resident-table-row';
+import { useResidentPeepPdfDownload } from '../peep-utils';
 import { ResidentImportDialog } from '../resident-import-dialog';
 import { ResidentSecurityDialog } from '../resident-security-dialog';
 import { ResidentAddEditDialog } from '../resident-add-edit-dialog';
@@ -79,6 +80,7 @@ export function ResidentListView({ ownerDashboard = false }) {
     });
     const { organizationId, user } = useCurrentOrganization();
     const { branchId, onBranchChange } = useOwnerBranchFilter();
+    const { downloadPeepPdf, downloadingId: downloadingPdfId } = useResidentPeepPdfDownload(organizationId);
 
     const { branches } = useOrganizationLookups({
         organizationId,
@@ -352,6 +354,8 @@ export function ResidentListView({ ownerDashboard = false }) {
                                                 // onEdit={handleOpenEdit}
                                                 onRestriction={handleOpenRestriction}
                                                 onOut={handleOpenOut}
+                                                onDownloadPdf={downloadPeepPdf}
+                                                downloadingPdf={downloadingPdfId === row._id}
                                             />
                                         ))}
                                         <TableNoData notFound={notFound} title="No residents found" />

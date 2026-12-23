@@ -17,6 +17,25 @@ import { getRoleLabel } from 'src/sections/membership/mocks/data';
 
 // ----------------------------------------------------------------------
 
+// The backend fills empty image fields with this placeholder ("No image available").
+const isPlaceholderImage = (url) => !url || /\/noimage\.png(\?|$)/i.test(String(url));
+
+/**
+ * The staff member's photo: the one uploaded in the staff profile edit form (`photoUrl`), else the
+ * user's own image. Placeholders are skipped, so a real photo is never hidden behind one.
+ * Returns '' when there is none (the avatar then shows initials).
+ * Also used by the staff profile detail page and edit form.
+ */
+export function getStaffPhoto(profile) {
+  return (
+    [profile?.photoUrl, profile?.user?.image, profile?.user?.profileIcon].find(
+      (url) => !isPlaceholderImage(url)
+    ) || ''
+  );
+}
+
+// ----------------------------------------------------------------------
+
 function getStaffRole(row) {
   return row.role || row.membership?.role || row.user?.role || '';
 }
@@ -36,8 +55,8 @@ export function StaffProfileTableRow({
 
   const staffName = row.user?.name || row.userId?.name || row.name || '—';
   const staffEmail = row.user?.email || row.userId?.email || row.email || '—';
-  // user.image is the staff member's uploaded photo; the profile's photoUrl is the backend default image.
-  const staffImage = row.user?.image || row.photoUrl || undefined;
+  // Uploaded photo first, then the user's own image; the backend's "noimage" placeholder is skipped.
+  const staffImage = getStaffPhoto(row) || undefined;
   const branchName = row.branch?.name || (typeof row.branchId === 'object' && row.branchId?.name) || '—';
   const jobTitleName = row.jobTitle?.name || (typeof row.jobTitleId === 'object' && row.jobTitleId?.name) || '—';
 
@@ -74,7 +93,9 @@ export function StaffProfileTableRow({
             sx={{
               width: 36,
               height: 36,
-              bgcolor: 'primary.lighter',
+              // A photo sits on white (same as the detail page); the tint is only for the initial.
+              bgcolor: staffImage ? 'common.white' : 'primary.lighter',
+              ...(staffImage && { border: (theme) => `1px solid ${theme.vars.palette.divider}` }),
               color: 'primary.darker',
               fontWeight: 700,
               fontSize: 16,
