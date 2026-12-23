@@ -74,6 +74,10 @@ import { createCustomFetchBaseQuery } from '../baseQuery';
 //     }],
 //     "meta": { currentPage, totalPages, totalRecords, limit }
 //   }
+//
+// GET /admin/organizations/:organizationId/residents/:residentId/peep-pdf?download=true
+//   response: the PDF file (binary); Content-Disposition carries the filename
+//   error:    JSON, e.g. { "error": "peep_record_not_found", "message": "string" }
 // ----------------------------------------------------------------------
 
 const listTag = (organizationId) => ({
@@ -153,6 +157,30 @@ export const residentsApi = createApi({
       providesTags: (result, error, { residentId } = {}) => [{ type: 'ResidentPeepHistory', id: residentId }],
     }),
 
+    getResidentPeepPdf: builder.query({
+      query: ({ organizationId, residentId }) => ({
+        url: API_ROUTES.RESIDENT_PEEP_PDF(organizationId, residentId),
+        method: 'GET',
+        params: { download: true },
+        headers: organizationId ? { 'x-org-id': organizationId } : undefined,
+        // Read the PDF as a Blob; errors come back as JSON so their code/message reach the UI.
+        responseHandler: async (response) => {
+          const contentType = response.headers.get('content-type') || '';
+          if (!response.ok || contentType.includes('application/json')) {
+            return response.json().catch(() => ({ message: 'Unable to download PEEP PDF' }));
+          }
+          const disposition = response.headers.get('content-disposition') || '';
+          const filename = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i)?.[1];
+          return {
+            blob: await response.blob(),
+            filename: filename ? decodeURIComponent(filename.replace(/"/g, '').trim()) : '',
+          };
+        },
+      }),
+      extraOptions: { disableToast: true },
+      keepUnusedDataFor: 0,
+    }),
+
     updateResidentVisitorPasscode: builder.mutation({
       query: ({ residentId, organizationId, visitorPasscode }) => ({
         url: API_ROUTES.RESIDENT_VISITOR_PASSCODE(residentId),
@@ -228,4 +256,5 @@ export const {
   useUpdateResidentRestrictionMutation,
   useUpdateResidentOutMutation,
   useGetResidentPeepHistoryQuery,
+  useLazyGetResidentPeepPdfQuery,
 } = residentsApi;

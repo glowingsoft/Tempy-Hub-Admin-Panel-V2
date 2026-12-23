@@ -9,9 +9,9 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import Typography from '@mui/material/Typography';
-import Grid from '@mui/material/Unstable_Grid2';
 
 import { CONFIG } from 'src/config-global';
+import { useRouter } from 'src/routes/hooks';
 import { useCurrentOrganization } from 'src/hooks/use-current-organization';
 import { useFamilyEngagementPaths } from 'src/sections/family-engagement/hooks/use-family-engagement-paths';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -21,24 +21,29 @@ import { Label } from 'src/components/label';
 import { Scrollbar } from 'src/components/scrollbar';
 import { LoadingScreen } from 'src/components/loading-screen';
 import { TableNoData } from 'src/components/table';
-import { CourseWidgetSummary } from 'src/sections/overview/course/course-widget-summary';
+import { FamilyMemberActionDialog } from 'src/sections/family-member/family-member-action-dialog';
+import { getFamilyMemberRowActions } from 'src/sections/family-member/family-member-row-actions';
+import { useFamilyMemberActions } from 'src/sections/family-member/use-family-member-actions';
 import { useGetFamilyRelationshipsQuery } from 'src/store/Reducer/family-invitations-api';
 import { useGetFamilyGroupQuery } from 'src/store/Reducer/family-groups-api';
 
-import { FAMILY_GROUP_MEMBER_TABLE_HEAD, widgetIcon } from './constants';
+import { FAMILY_GROUP_MEMBER_TABLE_HEAD } from './constants';
 import {
   FamilyGroupDetailCard,
   FamilyGroupDetailGrid,
   FamilyGroupDetailItem,
 } from './family-group-detail-card';
 import { FamilyGroupMemberTableRow } from './family-group-member-table-row';
+import { FamilyGroupSummaryCards } from './family-group-summary-cards';
 import { getFamilyGroupStatusMeta, getInvitationId, getRelationshipLabel, toResidentOption } from './mocks/data';
 
 // ----------------------------------------------------------------------
 
 export function FamilyGroupDetails({ residentId, onBack, onInvite, onEdit, onResend, onRevoke }) {
+  const router = useRouter();
   const familyPaths = useFamilyEngagementPaths();
   const { organizationId } = useCurrentOrganization();
+  const { askDeactivate, askDelete, confirmProps } = useFamilyMemberActions({ organizationId });
   const { data: relationshipOptions = [] } = useGetFamilyRelationshipsQuery();
 
   const { data: group, isLoading } = useGetFamilyGroupQuery(
@@ -52,6 +57,44 @@ export function FamilyGroupDetails({ residentId, onBack, onInvite, onEdit, onRes
   const members = group?.members ?? [];
   const pendingInvitations = group?.pendingInvitations ?? [];
   const summary = group?.summary ?? {};
+
+  const summaryCards = [
+    {
+      title: 'Linked members',
+      total: summary.totalLinkedMembers ?? members.length,
+      color: 'primary',
+      icon: 'ic-users',
+    },
+    {
+      title: 'Active portal users',
+      total: summary.activePortalUsers ?? 0,
+      color: 'success',
+      icon: 'ic-user',
+    },
+    {
+      title: 'Pending invites',
+      total: summary.pendingInvites ?? pendingInvitations.length,
+      color: 'warning',
+      icon: 'ic-mail',
+    },
+  ];
+
+  // Only active members of an active family group can be managed from here.
+  const getMemberActions = (member) => {
+    const { memberId } = member;
+    if (group?.status !== 'active' || member.status !== 'active' || !memberId) return [];
+
+    const memberPaths = familyPaths.familyMemberships?.members;
+
+    return getFamilyMemberRowActions({
+      row: { ...member, _id: memberId, residentId },
+      router,
+      detailPath: memberPaths?.detail(memberId) || '#',
+      editPath: memberPaths?.edit(memberId) || '#',
+      onDeactivate: askDeactivate,
+      onDelete: askDelete,
+    });
+  };
 
   return (
     <>
@@ -89,37 +132,15 @@ export function FamilyGroupDetails({ residentId, onBack, onInvite, onEdit, onRes
         />
 
         {isLoading && !group ? (
-          <LoadingScreen />
+          <Stack spacing={3}>
+            <FamilyGroupSummaryCards cards={summaryCards} loading />
+            <LoadingScreen />
+          </Stack>
         ) : !group ? (
           <Typography color="text.secondary">Family group not found.</Typography>
         ) : (
           <Stack spacing={3}>
-            <Grid container spacing={3}>
-              <Grid xs={12} sm={6} md={3}>
-                <CourseWidgetSummary
-                  title="Linked members"
-                  total={summary.totalLinkedMembers ?? members.length}
-                  color="primary"
-                  icon={widgetIcon('ic-users')}
-                />
-              </Grid>
-              <Grid xs={12} sm={6} md={3}>
-                <CourseWidgetSummary
-                  title="Active portal users"
-                  total={summary.activePortalUsers ?? 0}
-                  color="success"
-                  icon={widgetIcon('ic-user')}
-                />
-              </Grid>
-              <Grid xs={12} sm={6} md={3}>
-                <CourseWidgetSummary
-                  title="Pending invites"
-                  total={summary.pendingInvites ?? pendingInvitations.length}
-                  color="warning"
-                  icon={widgetIcon('ic-mail')}
-                />
-              </Grid>
-            </Grid>
+            <FamilyGroupSummaryCards cards={summaryCards} />
 
             <FamilyGroupDetailCard title="Resident">
               <FamilyGroupDetailGrid>
@@ -190,6 +211,7 @@ export function FamilyGroupDetails({ residentId, onBack, onInvite, onEdit, onRes
                         key={member.memberId || member.userId}
                         member={member}
                         relationshipOptions={relationshipOptions}
+                        actions={getMemberActions(member)}
                       />
                     ))}
                     {pendingInvitations.map((invitation) => (
@@ -235,6 +257,8 @@ export function FamilyGroupDetails({ residentId, onBack, onInvite, onEdit, onRes
           </Stack>
         )}
       </DashboardContent>
+
+      <FamilyMemberActionDialog {...confirmProps} />
     </>
   );
 }

@@ -17,6 +17,8 @@ import { useSettingsContext } from 'src/components/settings';
 import { useSelector } from 'react-redux';
 
 import { filterNavByModules } from 'src/auth/permissions';
+import { PeepExportProvider } from 'src/sections/floor-plans/peep-export-dialog';
+import { NotificationClickHandler } from 'src/layouts/components/notifications-drawer/notification-click-handler';
 
 import { Main } from './main';
 import { NavMobile } from './nav-mobile';
@@ -242,7 +244,12 @@ export function DashboardLayout({ sx, children, data }) {
         }}
       >
         <Main isNavHorizontal={isNavHorizontal}>
-          {children}
+          {/* Keeps a PEEP ZIP export tracked across pages; its ready dialog shows wherever the user is. */}
+          <PeepExportProvider>
+            {children}
+            {/* Clicking a push notification opens its page (same pages as the bell). */}
+            <NotificationClickHandler />
+          </PeepExportProvider>
         </Main>
       </LayoutSection>
     </DashboardThemeProvider>

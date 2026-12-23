@@ -157,6 +157,8 @@ export const API_ROUTES = {
     RESIDENT_OUT: (residentId) => `/admin/residents/${residentId}/out`,
     RESIDENT_PEEP_HISTORY: (organizationId, residentId) =>
         `/admin/organizations/${organizationId}/residents/${residentId}/peep-history`,
+    RESIDENT_PEEP_PDF: (organizationId, residentId) =>
+        `/admin/organizations/${organizationId}/residents/${residentId}/peep-pdf`,
 
     // External people (visitors / contractors / professionals) — General Directory.
     ORGANIZATION_EXTERNAL_PEOPLE: (organizationId) =>
@@ -213,6 +215,12 @@ export const API_ROUTES = {
     FLOOR_PLAN_PINS: (floorPlanId) => `/admin/floor-plans/${floorPlanId}/pins`,
     FLOOR_PLAN_PIN_BY_ID: (floorPlanId, floorPlanPinId) =>
         `/admin/floor-plans/${floorPlanId}/pins/${floorPlanPinId}`,
+    ORGANIZATION_PEEP_EXPORTS: (organizationId) =>
+        `/admin/organizations/${organizationId}/peep-exports`,
+    PEEP_EXPORT_BY_ID: (organizationId, exportId) =>
+        `/admin/organizations/${organizationId}/peep-exports/${exportId}`,
+    PEEP_EXPORT_FILE: (organizationId, exportId) =>
+        `/admin/organizations/${organizationId}/peep-exports/${exportId}/file`,
 
     // Supervision & Appraisal
     ORGANIZATION_SUPERVISION: (organizationId) =>

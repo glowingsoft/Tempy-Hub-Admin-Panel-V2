@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 
 import { GenericTableRowActions } from 'src/components/generic-table/table-row-actions';
 import { Label } from 'src/components/label';
+import { getZipActionState } from 'src/sections/floor-plans/peep-export-dialog';
 
 // ----------------------------------------------------------------------
 
@@ -22,11 +23,39 @@ function getFloorSummaryMeta({ total, uploaded }) {
 // for the single-site detail panel.
 // ----------------------------------------------------------------------
 
-export function OrgRollupSiteTableRow({ row, serialNumber, onSelect }) {
+export function OrgRollupSiteTableRow({
+  row,
+  serialNumber,
+  onSelect,
+  onExportZip,
+  exportingZip = false,
+  zipBlocked = false,
+  zipStatus = null,
+}) {
   const { site, levels, floorsSummary } = row;
   const floorMeta = getFloorSummaryMeta(floorsSummary);
+  // The ZIP icon shows preparing / ready / failed: this page's tracked export first, else the list's.
+  const zip = getZipActionState({
+    status: zipStatus || row.peepExport?.status,
+    hasData: (levels?.total ?? 0) > 0,
+    blocked: zipBlocked,
+    busy: exportingZip,
+  });
 
-  const actions = [{ key: 'view', icon: 'solar:eye-bold', tooltip: 'View site', onClick: onSelect }];
+  const actions = [
+    { key: 'view', icon: 'solar:eye-bold', tooltip: 'View site', onClick: onSelect },
+    {
+      key: 'download-zip',
+      icon: zip.icon,
+      color: zip.color,
+      sx: zip.sx,
+      tooltip: zip.tooltip,
+      hidden: !onExportZip,
+      loading: zip.loading,
+      disabled: zip.disabled,
+      onClick: () => onExportZip?.(row),
+    },
+  ];
 
   return (
     <TableRow hover tabIndex={-1} sx={{ cursor: 'pointer' }} onClick={onSelect}>

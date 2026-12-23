@@ -21,7 +21,6 @@ import { Iconify } from 'src/components/iconify';
 import { useDispatch } from 'react-redux';
 import { useAdminLoginMutation } from 'src/store/Reducer/auth';
 import { setUser } from 'src/store/slices/userSlice';
-import { getDeviceType } from 'src/utils/getDeviceType';
 import { getLoginDeviceId } from 'src/lib/firebase-messaging';
 import { AppSurface } from 'src/auth/constants';
 
@@ -86,13 +85,13 @@ export function AdminSignInView() {
   };
 
   const onSubmit = handleSubmit(async (data) => {
-    const deviceType = getDeviceType();
 
     const payload = {
       email: data.email.trim().toLowerCase(),
       password: data.password,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi',
-      deviceType: deviceType || 'desktop',
+      // The admin panel always runs in a browser, so its push token is always a web-push token.
+      deviceType: 'web',
       surface: AppSurface.PLATFORM_ADMIN,
     };
 

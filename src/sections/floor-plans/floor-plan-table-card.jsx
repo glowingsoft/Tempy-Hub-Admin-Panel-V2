@@ -40,7 +40,7 @@ const TABLE_HEAD = [
     { id: 'version', label: 'Version', width: 90, align: 'center' },
     { id: 'pinsCount', label: 'Pins', width: 80, align: 'center' },
     { id: 'uploadedAt', label: 'Uploaded At', width: 170 },
-    { id: 'actions', label: 'Actions', width: 90, align: 'center' },
+    { id: 'actions', label: 'Actions', width: 140, align: 'center' },
 ];
 
 const BASE_FILTER_FIELDS = [
@@ -54,6 +54,11 @@ const BASE_FILTER_FIELDS = [
  * @param {string} organizationId - required; every floor-plan call is org-scoped
  * @param {string} branchId - '' lists all sites the org can see
  * @param {number} reloadKey - bump to reload mock data and reset to page 1 (e.g. after a floor is created)
+ * @param {Function} onExportFloor - optional; shows a "Download floor ZIP" action on floors with a plan
+ * @param {string} exportingFloorId - floor whose ZIP export is being started (button loading state)
+ * @param {Set} exportDisabledFloorIds - floors the backend said have nothing to download (icon disabled)
+ * @param {string} siteZipStatus - the site ZIP's status; floors with no state of their own show it
+ * @param {object} trackedExport - { floorPlanId, status } of the floor ZIP being tracked (its icon shows the state)
  */
 export function FloorPlanTableCard({
     ownerDashboard = true,
@@ -61,6 +66,11 @@ export function FloorPlanTableCard({
     branchId = '',
     canManage = false,
     reloadKey = 0,
+    onExportFloor,
+    exportingFloorId = null,
+    exportDisabledFloorIds = null,
+    trackedExport = null,
+    siteZipStatus = null,
     sx,
 }) {
     const table = useTable({ defaultOrderBy: 'name', defaultDense: true });
@@ -260,6 +270,15 @@ export function FloorPlanTableCard({
                                                 row={row}
                                                 serialNumber={table.page * table.rowsPerPage + index + 1}
                                                 onUpload={canManage ? setUploadTarget : undefined}
+                                                onExportZip={onExportFloor}
+                                                exportingZip={!!exportingFloorId && exportingFloorId === (row.id || row._id)}
+                                                zipBlocked={!!exportDisabledFloorIds?.has(row.id || row._id)}
+                                                siteZipStatus={siteZipStatus}
+                                                zipStatus={
+                                                    trackedExport?.floorPlanId === (row.id || row._id)
+                                                        ? trackedExport.status
+                                                        : null
+                                                }
                                                 ownerDashboard={ownerDashboard}
                                                 clickable
                                             />

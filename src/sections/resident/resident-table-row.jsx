@@ -30,6 +30,8 @@ export function ResidentTableRow({
     onEdit,
     onRestriction,
     onOut,
+    onDownloadPdf,
+    downloadingPdf = false,
 }) {
     const router = useRouter();
     const pathname = usePathname();
@@ -69,6 +71,18 @@ export function ResidentTableRow({
             color: 'default',
             onClick: () => router.push(detailPath),
         },
+        ...(onDownloadPdf
+            ? [
+                {
+                    key: 'download-pdf',
+                    icon: 'solar:download-minimalistic-bold',
+                    tooltip: downloadingPdf ? 'Downloading PEEP PDF…' : 'Download PEEP PDF',
+                    color: 'default',
+                    loading: downloadingPdf,
+                    onClick: () => onDownloadPdf?.(row),
+                },
+            ]
+            : []),
         ...(onEdit
             ? [
                 {
@@ -99,7 +113,7 @@ export function ResidentTableRow({
             sx: isOut ? { color: 'error.main' } : undefined,
             onClick: () => onOut?.(row),
         },
-    ], [detailPath, isOut, isRestricted, onEdit, onOut, onRestriction, outDestination, router, row]);
+    ], [detailPath, downloadingPdf, isOut, isRestricted, onDownloadPdf, onEdit, onOut, onRestriction, outDestination, router, row]);
 
     return (
         <TableRow hover tabIndex={-1} sx={{ cursor: 'pointer' }} onClick={() => router.push(detailPath)}>
@@ -215,4 +229,6 @@ ResidentTableRow.propTypes = {
     onEdit: PropTypes.func,
     onRestriction: PropTypes.func,
     onOut: PropTypes.func,
+    onDownloadPdf: PropTypes.func,
+    downloadingPdf: PropTypes.bool,
 };

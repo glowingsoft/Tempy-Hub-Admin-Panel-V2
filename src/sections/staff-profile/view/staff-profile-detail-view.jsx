@@ -33,6 +33,7 @@ import {
 } from 'src/store/Reducer/staff-profiles-api';
 import { getMockStaffProfileById } from '../mocks/data';
 import { StaffProfileDetailSkeleton } from '../staff-profile-detail-skeleton';
+import { getStaffPhoto } from '../staff-profile-table-row';
 
 // ----------------------------------------------------------------------
 
@@ -157,8 +158,8 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
 
   const statusValue = profile.status || '';
   const statusColor = STATUS_COLOR[statusValue] || 'default';
-  // user.image is the uploaded photo; the profile's photoUrl is the backend default image.
-  const avatarSrc = profile.user?.image || profile.photoUrl || profile.user?.profileIcon || '';
+  // Uploaded photo first, then the user's own image; the backend's "noimage" placeholder is skipped.
+  const avatarSrc = getStaffPhoto(profile);
   const initials = staffName
     .split(' ')
     .filter(Boolean)
@@ -265,7 +266,16 @@ export function StaffProfileDetailView({ pathsConfig, organizationId: propOrgId 
           <Avatar
             src={avatarSrc}
             alt={staffName}
-            sx={{ width: 72, height: 72, typography: 'h4', bgcolor: 'primary.main', color: 'white' }}
+            sx={{
+              width: 72,
+              height: 72,
+              typography: 'h4',
+              color: 'white',
+              // A photo sits on white (like the staff table), so a transparent image isn't tinted;
+              // the coloured background is only for the initials.
+              bgcolor: avatarSrc ? 'common.white' : 'primary.main',
+              ...(avatarSrc && { border: (theme) => `1px solid ${theme.vars.palette.divider}` }),
+            }}
           >
             {initials}
           </Avatar>

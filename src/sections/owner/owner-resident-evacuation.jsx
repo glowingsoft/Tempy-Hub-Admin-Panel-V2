@@ -7,12 +7,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 
 import { fNumber } from 'src/utils/format-number';
 
-import { Label } from 'src/components/label';
-
 // ----------------------------------------------------------------------
-
-// Used per field when the dashboard API does not return it; that tile gets a "Mock data" tag.
-const MOCK_VALUES = { high: 5, medium: 11, low: 6, notSet: 6, totalResidents: 28 };
 
 const LEVEL_TILES = [
   { key: 'high', label: 'High PEEP', color: 'error.main' },
@@ -23,19 +18,11 @@ const LEVEL_TILES = [
 
 const isNumber = (value) => value != null && value !== '' && Number.isFinite(Number(value));
 
-/** Real value when the API sent one, otherwise the mock value (flagged). */
-function resolveValue(raw, key) {
-  if (isNumber(raw)) return { value: Number(raw), isMock: false };
-  return { value: MOCK_VALUES[key], isMock: true };
-}
+/** The API value as a number, or null when the API did not send it. */
+const toNumber = (raw) => (isNumber(raw) ? Number(raw) : null);
 
-function MockTag() {
-  return (
-    <Label variant="soft" color="warning" sx={{ height: 20, px: 0.75, fontSize: 10, flexShrink: 0 }}>
-      Mock data
-    </Label>
-  );
-}
+/** Shows "—" for a value the API did not send. */
+const formatValue = (value) => (value == null ? '—' : fNumber(value));
 
 function Tile({ label, children, sx }) {
   return (
@@ -73,28 +60,18 @@ const valueSx = { fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 };
  * @param {number} [totalResidents] - raw `summary.totalResidents` from the dashboard API
  */
 export function OwnerResidentEvacuation({ evacuation, totalResidents, sx, ...other }) {
-  const levels = Object.fromEntries(
-    LEVEL_TILES.map((tile) => [tile.key, resolveValue(evacuation?.[tile.key], tile.key)])
-  );
-  const total = resolveValue(totalResidents, 'totalResidents');
+  const levels = Object.fromEntries(LEVEL_TILES.map((tile) => [tile.key, toNumber(evacuation?.[tile.key])]));
+  const total = toNumber(totalResidents);
 
-  const assessed = levels.high.value + levels.medium.value + levels.low.value;
-  const totalRecords = Math.max(total.value, assessed + levels.notSet.value);
+  const assessed = (levels.high ?? 0) + (levels.medium ?? 0) + (levels.low ?? 0);
+  const counted = assessed + (levels.notSet ?? 0);
+  const hasAnyData = total != null || Object.values(levels).some((value) => value != null);
+  const totalRecords = hasAnyData ? Math.max(total ?? 0, counted) : null;
   const assessedPercent = totalRecords ? Math.round((assessed / totalRecords) * 100) : 0;
-  // One tag on the card whenever any figure falls back to mock data.
-  const hasMock = total.isMock || Object.values(levels).some((level) => level.isMock);
 
   return (
     <Card sx={{ height: 1, display: 'flex', flexDirection: 'column', ...sx }} {...other}>
-      <CardHeader
-        title={
-          <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
-            <span>Resident evacuation overview</span>
-            {hasMock && <MockTag />}
-          </Stack>
-        }
-        subheader="PEEP status across the organisation"
-      />
+      <CardHeader title="Resident evacuation overview" subheader="PEEP status across the organisation" />
 
       <Box sx={{ p: 3, pt: 2.5, display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
         <Box
@@ -107,7 +84,7 @@ export function OwnerResidentEvacuation({ evacuation, totalResidents, sx, ...oth
           {LEVEL_TILES.map((tile) => (
             <Tile key={tile.key} label={tile.label}>
               <Typography variant="h4" sx={{ ...valueSx, color: tile.color }}>
-                {fNumber(levels[tile.key].value)}
+                {formatValue(levels[tile.key])}
               </Typography>
             </Tile>
           ))}
@@ -117,7 +94,7 @@ export function OwnerResidentEvacuation({ evacuation, totalResidents, sx, ...oth
             sx={{ gridColumn: { xs: 'span 2', sm: 'span 2' } }}
           >
             <Typography variant="h5" sx={valueSx}>
-              {fNumber(totalRecords)} total records
+              {totalRecords == null ? '—' : `${fNumber(totalRecords)} total records`}
             </Typography>
             <LinearProgress
               variant="determinate"
