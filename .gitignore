@@ -133,4 +133,5 @@ SKILL.md
 skill.md
 security-reviewer.md
 security-reviewer/
-config.bat
+.env
+.env.local
